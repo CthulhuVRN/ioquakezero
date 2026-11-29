@@ -1909,7 +1909,7 @@ static void CG_PlayerSplash(centity_t* cent) {
 }
 
 void CG_AddRefEntityWithPowerups(refEntity_t* ent, entityState_t* state, int team) {
-    if ((cgs.customSettings & 0x2000000) && state->number != cg.snap->ps.clientNum) {
+    if ((cgs.customSettings & 0x2000000) && state->clientNum != cg.clientNum) {
         ent->customShader = cgs.media.noPlayerClipShader;
         trap_R_AddRefEntityToScene(ent);
         return;

@@ -953,7 +953,10 @@ static void CG_Missile(centity_t* cent) {
         }
     }
 
-    CG_AddRefEntityWithPowerups(&ent, s1, TEAM_FREE);
+    if ((cgs.customSettings & 0x2000000) && s1->otherEntityNum != cg.clientNum) {
+        ent.customShader = cgs.media.noPlayerClipShader;
+    }
+    trap_R_AddRefEntityToScene(&ent);
 }
 
 static void CG_Grapple(centity_t* cent) {
