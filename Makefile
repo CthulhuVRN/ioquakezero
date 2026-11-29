@@ -1079,7 +1079,7 @@ BASE_CFLAGS += -Wstrict-aliasing=2 -Wmissing-format-attribute
 BASE_CFLAGS += -Wdisabled-optimization
 BASE_CFLAGS += -Werror-implicit-function-declaration
 
-BASE_CFLAGS += -ffp-contract=off
+BASE_CFLAGS += -ffp-contract=off -fsigned-char
 
 ifeq ($(V),1)
 echo_cmd=@:
