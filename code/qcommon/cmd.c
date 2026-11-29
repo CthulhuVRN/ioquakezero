@@ -31,9 +31,15 @@ typedef struct {
     int cursize;
 } cmd_t;
 
+#define WAIT_TICK_MS 2
+#define WAIT_BUDGET_MAX_MS (4 * WAIT_TICK_MS)
+
 int cmd_wait;
 cmd_t cmd_text;
 byte cmd_text_buf[MAX_CMD_BUFFER];
+
+static int cmd_waitLastMs;
+static int cmd_waitBudgetMs;
 
 void Cmd_Wait_f(void) {
     if (Cmd_Argc() == 2) {
@@ -43,6 +49,27 @@ void Cmd_Wait_f(void) {
     } else {
         cmd_wait = 1;
     }
+    cmd_waitLastMs = Sys_Milliseconds();
+    cmd_waitBudgetMs = WAIT_TICK_MS;
+}
+
+static qboolean Cbuf_WaitTick(void) {
+    int now;
+
+    if (!com_dedicated || com_dedicated->integer) {
+        return qtrue;
+    }
+    now = Sys_Milliseconds();
+    cmd_waitBudgetMs += now - cmd_waitLastMs;
+    cmd_waitLastMs = now;
+    if (cmd_waitBudgetMs > WAIT_BUDGET_MAX_MS) {
+        cmd_waitBudgetMs = WAIT_BUDGET_MAX_MS;
+    }
+    if (cmd_waitBudgetMs < WAIT_TICK_MS) {
+        return qfalse;
+    }
+    cmd_waitBudgetMs -= WAIT_TICK_MS;
+    return qtrue;
 }
 
 static qboolean cmd_waitTimed;
@@ -138,7 +165,9 @@ void Cbuf_Execute(void) {
     qboolean in_slash_comment = qfalse;
     while (cmd_text.cursize) {
         if (cmd_wait > 0) {
-            cmd_wait--;
+            if (Cbuf_WaitTick()) {
+                cmd_wait--;
+            }
             break;
         }
         if (cmd_waitTimed) {
