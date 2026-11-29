@@ -161,8 +161,6 @@ void Cbuf_Execute(void) {
     char line[MAX_CMD_LINE];
     int quotes;
 
-    qboolean in_star_comment = qfalse;
-    qboolean in_slash_comment = qfalse;
     while (cmd_text.cursize) {
         if (cmd_wait > 0) {
             if (Cbuf_WaitTick()) {
@@ -183,26 +181,10 @@ void Cbuf_Execute(void) {
         for (i = 0; i < cmd_text.cursize; i++) {
             if (text[i] == '"')
                 quotes++;
-
-            if (!(quotes & 1)) {
-                if (i < cmd_text.cursize - 1) {
-                    if (!in_star_comment && text[i] == '/' && text[i + 1] == '/')
-                        in_slash_comment = qtrue;
-                    else if (!in_slash_comment && text[i] == '/' && text[i + 1] == '*')
-                        in_star_comment = qtrue;
-                    else if (in_star_comment && text[i] == '*' && text[i + 1] == '/') {
-                        in_star_comment = qfalse;
-                        i++;
-                        break;
-                    }
-                }
-                if (!in_slash_comment && !in_star_comment && text[i] == ';')
-                    break;
-            }
-            if (!in_star_comment && (text[i] == '\n' || text[i] == '\r')) {
-                in_slash_comment = qfalse;
+            if (!(quotes & 1) && text[i] == ';')
                 break;
-            }
+            if (text[i] == '\n' || text[i] == '\r')
+                break;
         }
 
         if (i >= (MAX_CMD_LINE - 1)) {
