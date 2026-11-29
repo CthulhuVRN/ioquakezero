@@ -1041,7 +1041,7 @@ static void CG_CalculateWeaponPosition(vec3_t origin, vec3_t angles) {
     }
 }
 
-#define LIGHTNING_OPACITY_MIN 0.0f
+#define LIGHTNING_OPACITY_MIN 0.3f
 
 static float CG_LightningOpacity(int clientNum) {
     int viewer = cg.predictedPlayerState.clientNum;
