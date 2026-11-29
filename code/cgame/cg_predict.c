@@ -421,7 +421,7 @@ static void CG_CheckAutoFire(void) {
         return;
     }
 
-    cg.predictedPlayerState.weaponTime -= cg.frametime;
+    cg.predictedPlayerState.weaponTime -= cmd.serverTime - cg.predictedPlayerState.commandTime;
 
     if ((cmd.buttons & BUTTON_ATTACK) &&
         cg.predictedPlayerState.weapon == WP_RAILGUN &&
