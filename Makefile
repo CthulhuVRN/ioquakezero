@@ -2214,6 +2214,9 @@ $(B)/client/%.o: $(SDIR)/%.c
 $(B)/client/%.o: $(CMDIR)/%.c
 	$(DO_CC)
 
+$(B)/client/cm_load.o $(B)/client/cm_patch.o $(B)/client/cm_polylib.o $(B)/client/cm_test.o \
+  $(B)/client/cm_trace.o $(B)/client/q_math.o $(B)/client/sv_world.o: override OPTIMIZE = $(OPTIMIZEVM)
+
 $(B)/client/%.o: $(BLIBDIR)/%.c
 	$(DO_BOT_CC)
 
