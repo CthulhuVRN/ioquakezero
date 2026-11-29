@@ -50,6 +50,7 @@ typedef struct {
 	int numfiles;
 	int referenced;
 	unsigned long long workshopId;
+	qboolean engine;
 	int hashSize;
 	fileInPack_t** hashTable;
 	fileInPack_t* buildBuffer;
@@ -98,7 +99,7 @@ static qboolean FS_IsGamecodePak(const char* pakBasename) {
 #define ENGINE_CONTENT_PAKNAME "pak01"
 
 static qboolean FS_IsEnginePak(const pack_t* pack) {
-	return pack && (FS_IsGamecodePak(pack->pakBasename) || !Q_stricmp(pack->pakBasename, ENGINE_CONTENT_PAKNAME));
+	return pack && pack->engine;
 }
 
 typedef union qfile_gus {
@@ -2505,6 +2506,21 @@ static int QDECL paksort(const void* a, const void* b) {
 	return FS_PathCmp(aa, bb);
 }
 
+static qboolean FS_IsEngineDirectory(const char* path, const char* dir) {
+	if (Q_stricmp(dir, BASEGAME_DIR)) {
+		return qfalse;
+	}
+	if (!Q_stricmp(path, fs_basepath->string)) {
+		return qtrue;
+	}
+#ifdef __APPLE__
+	if (fs_apppath && fs_apppath->string[0] && !Q_stricmp(path, fs_apppath->string)) {
+		return qtrue;
+	}
+#endif
+	return qfalse;
+}
+
 void FS_AddGameDirectory(const char* path, const char* dir) {
 	searchpath_t* sp;
 	searchpath_t* search;
@@ -2563,12 +2579,7 @@ void FS_AddGameDirectory(const char* path, const char* dir) {
 		}
 
 		if (pakwhich) {
-			if (!Q_stricmp(pakfiles[pakfilesi], IOBIN_FILENAME) &&
-			    Q_stricmp(path, fs_basepath->string) != 0
-#ifdef __APPLE__
-			    && (!fs_apppath->string[0] || Q_stricmp(path, fs_apppath->string) != 0)
-#endif
-			    ) {
+			if (!Q_stricmp(pakfiles[pakfilesi], IOBIN_FILENAME) && !FS_IsEngineDirectory(path, dir)) {
 				Com_DPrintf("FS_AddGameDirectory: rejecting %s from non-canonical path '%s'\n",
 				            pakfiles[pakfilesi], path);
 				pakfilesi++;
@@ -2583,6 +2594,8 @@ void FS_AddGameDirectory(const char* path, const char* dir) {
 
 			Q_strncpyz(pak->pakPathname, curpath, sizeof(pak->pakPathname));
 			Q_strncpyz(pak->pakGamename, dir, sizeof(pak->pakGamename));
+			pak->engine = FS_IsEngineDirectory(path, dir) &&
+			              (FS_IsGamecodePak(pak->pakBasename) || !Q_stricmp(pak->pakBasename, ENGINE_CONTENT_PAKNAME));
 
 			fs_packFiles += pak->numfiles;
 
@@ -2644,6 +2657,13 @@ qboolean FS_InvalidGameDir(const char* gamedir) {
 	return qfalse;
 }
 
+static qboolean FS_IsReservedPakName(const char* name) {
+	const char* base = strrchr(name, '/');
+
+	base = base ? base + 1 : name;
+	return FS_IsGamecodePak(base) || !Q_stricmp(base, ENGINE_CONTENT_PAKNAME) || !Q_stricmp(base, "pak00");
+}
+
 qboolean FS_ComparePaks(char* neededpaks, int len, qboolean dlstring) {
 	searchpath_t* sp;
 	qboolean havepak;
@@ -2658,7 +2678,7 @@ qboolean FS_ComparePaks(char* neededpaks, int len, qboolean dlstring) {
 	for (i = 0; i < fs_numServerReferencedPaks; i++) {
 		havepak = qfalse;
 
-		if (FS_CheckDirTraversal(fs_serverReferencedPakNames[i])) {
+		if (FS_CheckDirTraversal(fs_serverReferencedPakNames[i]) || FS_IsReservedPakName(fs_serverReferencedPakNames[i])) {
 			Com_Printf("WARNING: Invalid download name %s\n", fs_serverReferencedPakNames[i]);
 			continue;
 		}
@@ -3643,46 +3663,20 @@ qboolean FS_ExtractGamecode(const char* module, char* outOSPath) {
 	void* buffer;
 	int fileLen;
 
+	if (Q_stricmp(module, "ui") && Q_stricmp(module, "cgame") && Q_stricmp(module, "qagame")) {
+		Com_Error(ERR_FATAL, "FS_ExtractGamecode: invalid module name '%s'.", module);
+	}
+
 	Com_sprintf(filename, sizeof(filename), "%s" ARCH_STRING DLL_EXT, module);
 
 	for (search = fs_searchpaths; search != NULL; search = search->next) {
 		pak = search->pack;
 
-		if (!pak)
+		if (!FS_IsEnginePak(pak) || !FS_IsGamecodePak(pak->pakBasename))
 			continue;
 
 		checksum = pak->checksum;
-		if (fs_numServerPaks > 0 && !FS_IsEnginePak(pak)) {
-			qboolean matched = qfalse;
-
-			for (int i = 0; i < fs_numServerPaks; i++) {
-				if (fs_serverPaks[i] == checksum) {
-					matched = qtrue;
-					break;
-				}
-			}
-			if (!matched)
-				continue;
-		}
-
-		int refFlag = 0;
-		if (Q_stricmp(module, "ui") == 0) {
-			refFlag = FS_UI_REF;
-		} else if (Q_stricmp(module, "cgame") == 0) {
-			refFlag = FS_CGAME_REF;
-		} else if (Q_stricmp(module, "qagame") == 0) {
-			refFlag = FS_QAGAME_REF;
-		} else {
-			Com_Error(ERR_FATAL, "FS_ExtractGamecode: invalid module name '%s'.", module);
-		}
-
-		if (FS_IsGamecodePak(pak->pakBasename)) {
-			pak->referenced |= FS_UI_REF | FS_CGAME_REF | FS_QAGAME_REF;
-		}
-
-		if (!(pak->referenced & refFlag)) {
-			continue;
-		}
+		pak->referenced |= FS_UI_REF | FS_CGAME_REF | FS_QAGAME_REF;
 
 		hash = FS_HashFileName(filename, pak->hashSize);
 		for (fileEntry = pak->hashTable[hash]; fileEntry; fileEntry = fileEntry->next) {
