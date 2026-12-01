@@ -376,14 +376,14 @@ static void CG_ItemTimerFace(const gitem_t* item, qboolean teamItem, qhandle_t* 
     }
 }
 
-static void CG_DrawItemTimer(centity_t* cent, const gitem_t* item) {
+static void CG_DrawItemTimer(centity_t* cent, const gitem_t* item, int now) {
     entityState_t* es = &cent->currentState;
     qhandle_t icon, slice, current;
     vec3_t origin, delta, color;
     float alpha, dist;
     int total, lit, art, angle, i;
 
-    if (!cg_itemTimers.integer || !item->itemTimer || cg.time >= es->time || es->time2 <= 0) {
+    if (!cg_itemTimers.integer || !item->itemTimer || now >= es->time || es->time2 <= 0) {
         return;
     }
 
@@ -408,7 +408,7 @@ static void CG_DrawItemTimer(centity_t* cent, const gitem_t* item) {
 
     CG_ItemTimerSprite(origin, icon, ITEM_TIMER_ROTATION(180), color, alpha);
 
-    lit = (es->time2 - (es->time - cg.time)) / 5000 + 1;
+    lit = (es->time2 - (es->time - now)) / 5000 + 1;
 
     art = (total <= 5) ? 0 : (total <= 7) ? 1 : (total <= 12) ? 2 : 3;
     slice = cgs.media.timerSlices[art][0];
@@ -604,6 +604,7 @@ static void CG_FlagMarker(centity_t* cent, const gitem_t* item) {
 static void CG_Item(centity_t* cent) {
     refEntity_t ent;
     entityState_t* es;
+    int now;
     gitem_t* item;
     int msec;
     float frac;
@@ -620,7 +621,9 @@ static void CG_Item(centity_t* cent) {
     }
     item = &bg_itemlist[es->modelindex];
 
-    CG_DrawItemTimer(cent, item);
+    now = cgs.freezeEnd ? cgs.freezeEnd : cg.time;
+
+    CG_DrawItemTimer(cent, item, now);
 
     CG_DrawPowerupPoi(cent, item);
 

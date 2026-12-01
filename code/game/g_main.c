@@ -3554,6 +3554,7 @@ static void G_HoldRoundCountdown(void) {
 void G_RunFrame(int levelTime) {
     int i;
     gentity_t* ent;
+    qboolean paused;
 
     if (level.restarted) {
         return;
@@ -3561,6 +3562,7 @@ void G_RunFrame(int levelTime) {
 
     level.frametime = levelTime - level.time;
     level.time = levelTime;
+    paused = (qboolean)(level.timePauseBegin != 0);
 
     if (level.timePauseBegin) {
         level.startTime += level.frametime;
@@ -3629,6 +3631,17 @@ void G_RunFrame(int levelTime) {
     ent = &g_entities[0];
     for (i = 0; i < level.num_entities; i++, ent++) {
         if (!ent->inuse) {
+            continue;
+        }
+
+        if (paused) {
+            if (ent->s.eType == ET_MISSILE || ent->s.eType == ET_MOVER) {
+                ent->s.pos.trTime += level.frametime;
+            }
+            if (ent->nextthink) {
+                ent->nextthink += level.frametime;
+            }
+            ent->eventTime += level.frametime;
             continue;
         }
 
