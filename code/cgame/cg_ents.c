@@ -445,55 +445,80 @@ static qhandle_t CG_PowerupPoiShader(int giTag, qboolean volviendo) {
     }
 }
 
-static void CG_DrawPowerupPoi(centity_t* cent, const gitem_t* item) {
-    entityState_t* es = &cent->currentState;
+static qboolean CG_PowerupPoiVisible(centity_t* cent) {
+    trace_t tr;
+
+    CG_Trace(&tr, cg.refdef.vieworg, NULL, NULL, cent->lerpOrigin, cent->currentState.clientNum,
+             CONTENTS_SOLID | CONTENTS_LAVA | CONTENTS_SLIME);
+    return (qboolean)(tr.fraction == 1.0f);
+}
+
+static void CG_AddPowerupPoi(centity_t* cent, qhandle_t shader, float zOffset, int now) {
     floatingEffect_t* fx;
-    qboolean volviendo;
-    qhandle_t shader;
-    vec3_t origin;
-
-    if (!cg_powerupPOIs.integer || item->giType != IT_POWERUP) {
-        return;
-    }
-
-    volviendo = (qboolean)(cg.time < es->time);
-    if (volviendo && cg.time < es->time - 10000) {
-        return;
-    }
-
-    shader = CG_PowerupPoiShader(item->giTag, volviendo);
-    if (!shader) {
-        return;
-    }
-
-    VectorCopy(es->pos.trBase, origin);
-
-    if (cg_powerupPOIs.integer == 1) {
-        trace_t tr;
-
-        CG_Trace(&tr, cg.refdef.vieworg, NULL, NULL, origin, -1, CONTENTS_SOLID);
-        if (tr.fraction < 1.0f) {
-            return;
-        }
-    }
+    vec3_t origin, delta;
+    float dist, cerca, lejos, alpha;
 
     fx = CG_AllocFloatingEffect();
     if (!fx) {
         return;
     }
 
-    fx->type = FE_SPRITE;
+    VectorCopy(cent->lerpOrigin, origin);
+    origin[2] += 8.0f;
+    VectorSubtract(origin, cg.refdef.vieworg, delta);
+    dist = VectorLength(delta);
+    cerca = (now <= cent->currentState.time) ? 256.0f : 512.0f;
+    lejos = cerca + 256.0f;
+    if (dist <= cerca) {
+        alpha = 0.0f;
+    } else if (dist < lejos) {
+        alpha = (dist - cerca) * (1.0f / 256.0f);
+    } else {
+        alpha = 1.0f - (dist - lejos) * (1.0f / 2048.0f);
+        if (alpha < 0.25f) {
+            alpha = 0.25f;
+        }
+    }
+
+    fx->type = FE_POI;
     fx->owner = cent;
-    VectorCopy(origin, fx->origin);
+    VectorCopy(cent->lerpOrigin, fx->origin);
+    fx->color[0] = fx->color[1] = fx->color[2] = 1.0f;
+    fx->color[3] = alpha;
     fx->shader = shader;
-    fx->color[0] = fx->color[1] = fx->color[2] = fx->color[3] = 1.0f;
-    fx->clientNum = -1;
-    fx->followNum = -1;
-    fx->zOffset = 48.0f;
+    fx->zOffset = zOffset;
     fx->worldSize = cg_poiMaxWidth.value;
     fx->minPixels = cg_poiMinWidth.value;
-    fx->lifeRate = 1.0f;
-    fx->doFade = 0;
+}
+
+static void CG_DrawPowerupPoi(centity_t* cent, const gitem_t* item, int now) {
+    entityState_t* es = &cent->currentState;
+
+    if (item->giType != IT_POWERUP) {
+        return;
+    }
+
+    if (cgs.gametype == GT_FFA && (cgs.customSettings & 0x40000) && item->giTag == PW_QUAD) {
+        if (cg_powerupPOIs.integer && (cg_powerupPOIs.integer != 1 || !CG_PowerupPoiVisible(cent))) {
+            CG_AddPowerupPoi(cent, CG_PowerupPoiShader(PW_QUAD, qfalse), 64.0f, now);
+        }
+        return;
+    }
+
+    if (!cgs.itemTimers || !cg_powerupPOIs.integer || !CG_PowerupPoiShader(item->giTag, qfalse)) {
+        return;
+    }
+    if (cg_powerupPOIs.integer == 1 && CG_PowerupPoiVisible(cent)) {
+        return;
+    }
+    if ((es->time < cg.time && es->modelindex2) || cg.time < es->time - 10000) {
+        return;
+    }
+    if (cg.time < es->time && es->generic1 && (es->eFlags & EF_NODRAW)) {
+        return;
+    }
+
+    CG_AddPowerupPoi(cent, CG_PowerupPoiShader(item->giTag, (qboolean)(now <= es->time)), 48.0f, now);
 }
 
 static void CG_FlagMarkerAt(centity_t* cent, const vec4_t color, qhandle_t shader) {
@@ -625,8 +650,6 @@ static void CG_Item(centity_t* cent) {
 
     CG_DrawItemTimer(cent, item, now);
 
-    CG_DrawPowerupPoi(cent, item);
-
     {
         char skip[32];
 
@@ -635,6 +658,8 @@ static void CG_Item(centity_t* cent) {
             return;
         }
     }
+
+    CG_DrawPowerupPoi(cent, item, now);
 
     if (es->eFlags & EF_NODRAW) {
         return;
