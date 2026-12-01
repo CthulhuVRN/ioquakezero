@@ -1208,7 +1208,14 @@ static qboolean CL_DemoRewind(int pos) {
 		}
 	}
 	if (!b) {
-		return qfalse;
+		for (i = 0; i < DEMO_BACKUPS; i++) {
+			if (demoBackups[i].valid && (!b || demoBackups[i].pos < b->pos)) {
+				b = &demoBackups[i];
+			}
+		}
+		if (!b || pos < demoStretchAt[b->stretch] || b->pos - demoStretchAt[b->stretch] > 1000) {
+			return qfalse;
+		}
 	}
 
 	S_StopAllSounds();
