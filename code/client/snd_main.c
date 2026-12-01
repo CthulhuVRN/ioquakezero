@@ -319,7 +319,7 @@ void S_Init(void) {
     s_doppler = Cvar_Get("s_doppler", "0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     cv = Cvar_Get("s_initsound", "1", 0);
     s_mixahead = Cvar_Get("s_mixahead", "0.140", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
-    s_mixPreStep = Cvar_Get("s_mixPreStep", "0.05", CVAR_ARCHIVE | CVAR_REPLICATE);
+    s_mixPreStep = Cvar_Get("s_mixPreStep", "0.02", CVAR_ARCHIVE | CVAR_REPLICATE);
     s_musicVolume = Cvar_Get("s_musicvolume", "0.5", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     Cvar_CheckRange(s_musicVolume, 0.0f, 2.0f, qfalse);
     s_pvs = Cvar_Get("s_pvs", "0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);

@@ -69,6 +69,12 @@ int s_rawend[MAX_RAW_STREAMS];
 portable_samplepair_t s_rawsamples[MAX_RAW_STREAMS][MAX_RAW_SAMPLES];
 voiceChannel_t s_voiceChannels[MAX_VOICE_CHANNELS];
 
+static int S_PreStepSamples(void) {
+    int step = (int)(s_mixPreStep->value * dma.speed);
+
+    return step > dma.writeLead ? step : dma.writeLead;
+}
+
 void S_Base_SoundInfo(void) {
     Com_Printf("----- Sound Info -----\n");
     if (!s_soundStarted) {
@@ -727,7 +733,7 @@ void S_Base_VoiceSamples(int client, int samples, int rate, const short* data, f
     ch->volume = volume;
 
     if (ch->end <= ch->start) {
-        ch->start = (int)(((double)s_voiceStep->value + s_mixPreStep->value) * dma.speed + s_soundtime);
+        ch->start = (int)((double)s_voiceStep->value * dma.speed) + S_PreStepSamples() + s_soundtime;
         ch->end = ch->start;
         Com_DPrintf("voice channel %d: start samples at time %d\n", num, ch->start);
     }
@@ -883,9 +889,10 @@ static void S_VideoResync(int shift) {
     SNDDMA_Submit();
 }
 
-void S_GetSoundtime(void) {
+static qboolean S_GetSoundtime(void) {
     int samplepos;
     int videoPainted = s_paintedtime;
+    qboolean wrapped = qfalse;
     static int buffers;
     static int oldsamplepos;
     static qboolean recorded;
@@ -899,7 +906,7 @@ void S_GetSoundtime(void) {
         clc.aviSoundFrameRemainder = frameDuration - msec;
         recorded = qtrue;
 
-        return;
+        return qfalse;
     }
 
     samplepos = SNDDMA_GetDMAPos();
@@ -909,7 +916,7 @@ void S_GetSoundtime(void) {
         if (s_paintedtime > 0x40000000) {
             buffers = 0;
             s_paintedtime = dma.fullsamples;
-            S_Base_StopAllSounds();
+            wrapped = qtrue;
         }
     }
     oldsamplepos = samplepos;
@@ -925,7 +932,7 @@ void S_GetSoundtime(void) {
 #endif
 
     if (dma.submission_chunk < 256) {
-        s_paintedtime = s_soundtime + s_mixPreStep->value * dma.speed;
+        s_paintedtime = s_soundtime + S_PreStepSamples();
     } else {
         s_paintedtime = s_soundtime + dma.submission_chunk;
     }
@@ -933,6 +940,7 @@ void S_GetSoundtime(void) {
         recorded = qfalse;
         S_VideoResync(s_paintedtime - videoPainted);
     }
+    return wrapped;
 }
 
 void S_Update_(void) {
@@ -943,11 +951,18 @@ void S_Update_(void) {
         return;
     }
 
-    S_GetSoundtime();
+    SNDDMA_BeginPainting();
+
+    if (S_GetSoundtime()) {
+        SNDDMA_Submit();
+        S_Base_StopAllSounds();
+        return;
+    }
 
     endtime = (int)floor(s_mixahead->value * (double)dma.speed + (double)s_soundtime + 0.5);
 
     if (s_soundtime == ot) {
+        SNDDMA_Submit();
         return;
     }
     ot = s_soundtime;
@@ -958,8 +973,6 @@ void S_Update_(void) {
 
     if (endtime - s_soundtime > dma.fullsamples)
         endtime = s_soundtime + dma.fullsamples;
-
-    SNDDMA_BeginPainting();
 
     S_PaintChannels(endtime);
 

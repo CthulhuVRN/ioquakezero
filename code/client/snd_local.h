@@ -57,6 +57,7 @@ typedef struct {
     int samplebits;
     int isfloat;
     int speed;
+    int writeLead;
     byte* buffer;
 } dma_t;
 

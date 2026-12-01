@@ -1817,7 +1817,7 @@ void Com_Setenv_f(void) {
     }
 }
 
-#define COM_CONFIG_VERSION 6
+#define COM_CONFIG_VERSION 7
 
 static void Com_MigrateConfig(void) {
     cvar_t* version;
@@ -1911,6 +1911,11 @@ static void Com_MigrateConfig(void) {
     if (version->integer < 6) {
         if (Cvar_Flags("ch_drawSpectators") != CVAR_NONEXISTENT && !strcmp(Cvar_VariableString("ch_drawSpectators"), "0"))
             Cvar_Set("ch_drawSpectators", "1");
+    }
+
+    if (version->integer < 7) {
+        if (Cvar_Flags("s_mixPreStep") != CVAR_NONEXISTENT && !strcmp(Cvar_VariableString("s_mixPreStep"), "0.05"))
+            Cvar_Set("s_mixPreStep", "0.02");
     }
 
     if (version->integer != COM_CONFIG_VERSION)

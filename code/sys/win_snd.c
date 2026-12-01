@@ -246,6 +246,8 @@ int SNDDMA_GetDMAPos(void) {
 
     IDirectSoundBuffer_GetCurrentPosition(pDSBuf, &play, &write);
 
+    dma.writeLead = (int)((write - play) & (SECONDARY_BUFFER_SIZE - 1)) / (dma.channels * (dma.samplebits / 8)) + dma.speed / 100;
+
     s = play;
     s >>= sample16;
     s &= (dma.samples - 1);
