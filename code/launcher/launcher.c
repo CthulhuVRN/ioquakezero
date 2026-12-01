@@ -3319,14 +3319,38 @@ static bool Link_Save(const char* exe, const char* dir, const char* path, const 
     return ok;
 }
 
-static bool Shortcut_Make(const char* exe, const char* dir, const char* desktop) {
-    char path[1200];
+#ifdef LAUNCHER_SHOT
+static bool Programs_Folder(char* out, size_t size) {
+    const char* option = SDL_getenv("LAUNCHER_PROGRAMAS");
 
-    if (!desktop) {
+    if (!option || !option[0]) {
         return false;
     }
-    SDL_snprintf(path, sizeof(path), "%s" LINK_NAME, desktop);
-    return Link_Save(exe, dir, path, NULL, 0);
+    SDL_strlcpy(out, option, size);
+    return true;
+}
+#else
+static bool Programs_Folder(char* out, size_t size) {
+    wchar_t wide[MAX_PATH];
+
+    return SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_PROGRAMS, NULL, 0, wide)) &&
+           WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, (int)size, NULL, NULL) != 0;
+}
+#endif
+
+static bool Shortcut_Make(const char* exe, const char* dir, const char* desktop) {
+    char path[1200];
+    bool ok = false;
+
+    if (Programs_Folder(path, sizeof(path))) {
+        SDL_strlcat(path, "\\" LINK_NAME, sizeof(path));
+        ok = Link_Save(exe, dir, path, NULL, 0);
+    }
+    if (desktop) {
+        SDL_snprintf(path, sizeof(path), "%s" LINK_NAME, desktop);
+        ok = Link_Save(exe, dir, path, NULL, 0) && ok;
+    }
+    return ok;
 }
 
 static bool Autostart_Path(char* out, size_t size) {
