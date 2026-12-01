@@ -65,6 +65,7 @@ cvar_t	*r_fastsky;
 cvar_t	*r_fastSkyColor;
 cvar_t	*r_prefetchTextures;
 cvar_t	*r_maxQueuedFrames;
+cvar_t	*r_lowLatency;
 cvar_t	*r_drawSkyFloor;
 cvar_t	*r_neatsky;
 cvar_t	*r_drawSun;
@@ -1299,6 +1300,13 @@ static void R_Register( void )
 
 	r_maxQueuedFrames = ri.Cvar_Get( "r_maxQueuedFrames", "0", CVAR_ARCHIVE );
 
+	r_lowLatency = ri.Cvar_Get( "r_lowLatency", "1", CVAR_ARCHIVE_ND );
+	RI_Cvar_CheckRange( r_lowLatency, "0", "2", CV_INTEGER );
+	ri.Cvar_SetDescription( r_lowLatency, "Low latency mode:\n" \
+		" 0: off\n" \
+		" 1: on: NVIDIA Reflex or AMD Anti-Lag 2 when the driver has them, otherwise the game waits for the card before reading input\n" \
+		" 2: on, asking the card for its highest clocks, and the game always waits for the card before reading input\n" );
+
 	r_fastSkyColor = ri.Cvar_Get( "r_fastSkyColor", "0x000000", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE );
 	r_drawSkyFloor = ri.Cvar_Get( "r_drawSkyFloor", "1", CVAR_ARCHIVE | CVAR_USERSAVE );
 
@@ -1933,6 +1941,7 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.ShaderImageSize = RE_ShaderImageSize;
 	re.BeginFrame = RE_BeginFrame;
 	re.EndFrame = RE_EndFrame;
+	re.LowLatencyWait = RE_LowLatencyWait;
 
 	re.MarkFragments = R_MarkFragments;
 	re.LerpTag = R_LerpTag;

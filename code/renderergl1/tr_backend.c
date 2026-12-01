@@ -1339,6 +1339,23 @@ static const void *RB_SwapBuffers( const void *data ) {
 		backEnd.screenshotMask = 0;
 	}
 
+	if ( qglFenceSync ) {
+		if ( backEnd.latencyFence ) {
+			if ( qglClientWaitSync( backEnd.latencyFence, 0, 0 ) == GL_TIMEOUT_EXPIRED ) {
+				backEnd.pacingDelay = MIN( backEnd.pacingDelay + 30.0f, 10000.0f );
+			} else {
+				backEnd.pacingDelay = MAX( backEnd.pacingDelay - 15.0f, 0.0f );
+			}
+			qglDeleteSync( backEnd.latencyFence );
+			backEnd.latencyFence = NULL;
+		}
+		if ( r_lowLatency->integer && !RI_CL_IsMinimized() ) {
+			backEnd.latencyFence = qglFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
+		} else {
+			backEnd.pacingDelay = 0.0f;
+		}
+	}
+
 	if ( r_maxQueuedFrames->integer > 0 && qglFenceSync ) {
 		int depth = r_maxQueuedFrames->integer;
 		int slot;
@@ -1448,4 +1465,24 @@ void RB_ClearFrameFences( void ) {
 		backEnd.frameFences[i] = NULL;
 	}
 	backEnd.fenceIndex = 0;
+	if ( backEnd.latencyFence && qglDeleteSync ) {
+		qglDeleteSync( backEnd.latencyFence );
+	}
+	backEnd.latencyFence = NULL;
+	backEnd.pacingDelay = 0.0f;
+}
+
+void RE_LowLatencyWait( void ) {
+	int64_t now, end;
+
+	if ( !r_lowLatency->integer || backEnd.pacingDelay < 50.0f || RI_CL_IsMinimized() ) {
+		return;
+	}
+	now = ri.Microseconds();
+	end = now + (int64_t)backEnd.pacingDelay;
+	if ( end - now > 1500 && ri.SleepMicroseconds ) {
+		ri.SleepMicroseconds( end - now - 1000 );
+	}
+	while ( ri.Microseconds() < end ) {
+	}
 }

@@ -967,6 +967,8 @@ typedef struct {
 
 	GLsync	frameFences[MAX_FRAME_FENCES];
 	int		fenceIndex;
+	GLsync	latencyFence;
+	float	pacingDelay;
 
 	int		smpFrame;
 	int		frameCount;
@@ -1696,7 +1698,9 @@ void FBO_ResolveMultisample( void );
 extern qboolean textureNonPowerOfTwo;
 
 extern cvar_t *r_maxQueuedFrames;
+extern cvar_t *r_lowLatency;
 void RB_ClearFrameFences( void );
+void RE_LowLatencyWait( void );
 
 extern GLint fboInternalFormat;
 extern GLint fboTextureFormat;

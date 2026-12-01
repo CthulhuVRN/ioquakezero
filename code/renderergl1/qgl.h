@@ -250,6 +250,7 @@ typedef char GLchar;
 typedef struct __GLsync *GLsync;
 #define GL_SYNC_GPU_COMMANDS_COMPLETE		0x9117
 #define GL_SYNC_FLUSH_COMMANDS_BIT			0x00000001
+#define GL_TIMEOUT_EXPIRED					0x911B
 #endif
 
 #define QGL_ARB_SYNC_PROCS \
