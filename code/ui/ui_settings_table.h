@@ -50,6 +50,7 @@ static const stOption_t stOpts_cg_specteamvitals[] = {{"None", "0"}, {"On", "1"}
 static const stOption_t stOpts_cg_specteamvitalshealthcolor[] = {{"Team Colors", "0"}, {"Health Colors", "1"}};
 static const stOption_t stOpts_cg_specitemtimers[] = {{"None", "0"}, {"Power-ups", "1"}, {"Power-ups & Red Armor", "7"}, {"All", "15"}};
 static const stOption_t stOpts_cg_drawinputcmds[] = {{"Off", "0"}, {"Always On", "1"}, {"Spectate Only", "2"}};
+static const stOption_t stOpts_cg_specfov[] = {{"Off", "0"}, {"On", "1"}, {"Zoom Only", "2"}};
 
 static const stOption_t stOpts_r_lowlatency[] = {{"Off", "0"}, {"On", "1"}, {"On + Boost", "2"}};
 static const stOption_t stOpts_r_ext_multisample[] = {{"Off", "0"}, {"2x", "2"}, {"4x", "4"}, {"8x", "8"}};
@@ -324,7 +325,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_SPECTATING, "Team Vitals", "cg_specteamvitals", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_specteamvitals, 3, "Enable the team vitals display.", 0},
     {ST_TAB_SPECTATING, "Vitals Style", "cg_specteamvitalshealthcolor", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_specteamvitalshealthcolor, 2, "Choose the color style for the team vitals display.", 0},
     {ST_TAB_SPECTATING, "Item Timers", "cg_specitemtimers", ST_SELECT, 0.0f, 15.0f, 0.0f, stOpts_cg_specitemtimers, 4, "Display the item respawn timers for major map items.", 0},
-    {ST_TAB_SPECTATING, "Spec FOV", "cg_specfov", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Render the view with the spectated player's FOV.", 0},
+    {ST_TAB_SPECTATING, "Spec FOV", "cg_specfov", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_specfov, 3, "Use the player's FOV or follow their zoom only.", 0},
     {ST_TAB_SPECTATING, "Draw Input", "cg_drawinputcmds", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_drawinputcmds, 3, "Display the player's movement input commands.", 0},
     {ST_TAB_SPECTATING, "Target Status", "ch_drawtargetstatus", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show the health and armor of any player under the crosshair, not only teammates.", 0},
     {ST_TAB_SPECTATING, "Follow Frags", "ch_followkiller", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Switch to whoever gets a frag, at most once every two seconds.", 0},

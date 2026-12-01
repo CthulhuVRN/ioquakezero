@@ -37,7 +37,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_zoomScaling", "zooms in and out gradually instead of at once"},
     {"cg_zoomSensitivity", "mouse sensitivity factor while zoomed"},
     {"cg_zoomOutOnDeath", "zooms back out when you die or freeze"},
-    {"cg_specFov", "a spectator following a player sees with that player's field of view"},
+    {"cg_specFov", "0 = own FOV, 1 = followed player's FOV, 2 = own FOV with the followed player's zoom"},
     {"cg_viewsize", "size of the 3D view, in percent of the screen"},
     {"cg_drawGun", "the weapon in your hand\n"
                    HV("0") "Hidden\n"

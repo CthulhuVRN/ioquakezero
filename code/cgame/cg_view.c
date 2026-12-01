@@ -478,6 +478,22 @@ static float CG_AspectFovX(float fov_x, float fov_y) {
 #define WAVE_AMPLITUDE 1
 #define WAVE_FREQUENCY 0.4
 
+static int cg_followFovClient = -1;
+static int cg_followFovBase;
+
+static qboolean CG_FollowZoomed(void) {
+    int fov = cg.snap->ps.fov;
+
+    if (cg.snap->ps.clientNum != cg_followFovClient) {
+        cg_followFovClient = cg.snap->ps.clientNum;
+        cg_followFovBase = fov;
+    }
+    if (fov > cg_followFovBase) {
+        cg_followFovBase = fov;
+    }
+    return fov < cg_followFovBase;
+}
+
 static int CG_CalcFov(void) {
     float x;
     float phase;
@@ -488,12 +504,13 @@ static int CG_CalcFov(void) {
     float f;
     int zoomDuration;
     int inwater;
+    qboolean follow;
 
+    follow = cg.snap->ps.fov && ((cg.snap->ps.pm_flags & PMF_FOLLOW) || cg.demoPlayback);
     if (cg.predictedPlayerState.pm_type == PM_INTERMISSION) {
         fov_x = 90;
         cg.fovTarget = 90;
-    } else if (cg.snap->ps.fov && cg_specFov.integer &&
-               ((cg.snap->ps.pm_flags & PMF_FOLLOW) || cg.demoPlayback)) {
+    } else if (follow && (cg_specFov.integer == 1 || (cg_specFov.integer == 2 && CG_FollowZoomed()))) {
         fov_x = (float)cg.snap->ps.fov;
         cg.fovTarget = cg.snap->ps.fov;
     } else {
