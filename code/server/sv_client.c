@@ -90,6 +90,9 @@ void SV_GetChallenge(netadr_t from, msg_t* msg) {
 
     if (i == MAX_CHALLENGES) {
         challenge = &svs.challenges[oldest];
+    }
+
+    if (i == MAX_CHALLENGES || challenge->wasRefused[0]) {
         challenge->challenge = (((unsigned int)rand() << 16) ^ (unsigned int)rand()) ^ svs.time;
         challenge->adr = from;
         challenge->firstTime = svs.time;
