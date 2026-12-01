@@ -3503,6 +3503,7 @@ static const vec4_t demoBack = { 0, 0, 0, 0.5f };
 static const vec4_t demoTrack = { 1, 1, 1, 0.25f };
 static const vec4_t demoRestart = { 1, 1, 1, 0.5f };
 static const vec4_t demoGhost = { 1, 1, 1, 0.7f };
+static const vec4_t demoCapture = { 0.365f, 0.722f, 0.447f, 1 };
 
 #define MAX_DEMO_BUTTONS	16
 static struct {
@@ -3701,6 +3702,7 @@ static void CG_DrawDemoHUD(void) {
 		CG_FillRect(DEMOBAR_X + 10, DEMOBAR_LINE, x, 3, colorWhite);
 		CG_DrawDemoMarks("cl_demoMarks", length, DEMOBAR_LINE - 2, 1, 7, demoRestart);
 		CG_DrawDemoMarks("cl_demoFrags", length, DEMOBAR_LINE + 4, 2, 3, colorRed);
+		CG_DrawDemoMarks("cl_demoCaptures", length, DEMOBAR_LINE + 4, 3, 5, demoCapture);
 		CG_FillRect(DEMOBAR_X + 10 + x - 1, DEMOBAR_LINE - 4, 2, 11, colorYellow);
 
 		if (demoDragging) {

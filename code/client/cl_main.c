@@ -934,13 +934,14 @@ static void CL_DemoScan(const char *name) {
 	qboolean		pauseOpen = qfalse;
 	int				pos;
 	static byte		data[MAX_MSGLEN];
-	char			marks[MAX_STRING_CHARS], frags[MAX_STRING_CHARS];
+	char			marks[MAX_STRING_CHARS], frags[MAX_STRING_CHARS], caps[MAX_STRING_CHARS];
 	demoScan_t		*scan;
 	demoScanFrame_t	*frame;
 	entityState_t	*es;
 	fileHandle_t	f;
 	msg_t			buf;
 	int				seq, len, cmd, t, n, i, last = 0, lastSeq = -1, start = Sys_Milliseconds();
+	int				capClient = -1, capCount = 0;
 	qboolean		mark = qfalse, gamestate = qfalse, fresh;
 
 	demoStretches = 0;
@@ -949,6 +950,7 @@ static void CL_DemoScan(const char *name) {
 	Com_sprintf(pauseCmd, sizeof(pauseCmd), "cs %i ", CS_PAUSE_START_TIME);
 	marks[0] = '\0';
 	frags[0] = '\0';
+	caps[0] = '\0';
 
 	scan = Z_Malloc(sizeof(*scan));
 	FS_FOpenFileRead(name, &f, qtrue);
@@ -983,6 +985,7 @@ static void CL_DemoScan(const char *name) {
 				if (cmd == svc_gamestate) {
 					CL_DemoScanGamestate(&buf, scan);
 					gamestate = qtrue;
+					capClient = -1;
 					continue;
 				}
 				if (cmd != svc_snapshot) {
@@ -1034,6 +1037,14 @@ static void CL_DemoScan(const char *name) {
 							demoStretchAt[n] + demoStretchLength[n]));
 					}
 				}
+				if (frame) {
+					if (frame->ps.clientNum == capClient && frame->ps.persistant[PERS_CAPTURES] > capCount
+						&& strlen(caps) < sizeof(caps) - 16) {
+						Q_strcat(caps, sizeof(caps), va("%s%d", caps[0] ? " " : "", pos));
+					}
+					capClient = frame->ps.clientNum;
+					capCount = frame->ps.persistant[PERS_CAPTURES];
+				}
 				lastSeq = seq;
 				break;
 			}
@@ -1046,6 +1057,7 @@ static void CL_DemoScan(const char *name) {
 	Cvar_Set("cl_demoLength", va("%d", demoStretches ? demoStretchAt[n] + demoStretchLength[n] : 0));
 	Cvar_Set("cl_demoMarks", marks);
 	Cvar_Set("cl_demoFrags", frags);
+	Cvar_Set("cl_demoCaptures", caps);
 	pauses[0] = '\0';
 	for (i = 0; i < demoPauses; i++) {
 		Q_strcat(pauses, sizeof(pauses), va("%s%d %d", i ? " " : "", demoPauseBegin[i], demoPauseEnd[i]));
@@ -3991,6 +4003,7 @@ void CL_Init(void) {
     Cvar_Get("cl_demoPos", "0", CVAR_ROM);
     Cvar_Get("cl_demoMarks", "", CVAR_ROM);
     Cvar_Get("cl_demoFrags", "", CVAR_ROM);
+    Cvar_Get("cl_demoCaptures", "", CVAR_ROM);
     Cvar_Get("cl_demoPauses", "", CVAR_ROM);
     Cvar_Get("cl_demorecording", "0", CVAR_ROM);
     Cvar_Get("vid_resizeCount", "0", CVAR_ROM);
