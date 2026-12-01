@@ -347,7 +347,7 @@ static void S_HrtfAim(channel_t* ch, hrtfState_t* st, int entnum, vec3_t origin,
 
     VectorSubtract(origin, listener_origin, source_vec);
     dist = VectorNormalize(source_vec);
-    if (dist >= SOUND_MAX_DISTANCE) {
+    if (Q_isnan(dist) || dist >= SOUND_MAX_DISTANCE) {
         return;
     }
 
@@ -355,6 +355,9 @@ static void S_HrtfAim(channel_t* ch, hrtfState_t* st, int entnum, vec3_t origin,
         VectorSet(st->dir, 1.0f, 0.0f, 0.0f);
     } else {
         VectorRotate(source_vec, listener_axis, st->dir);
+    }
+    if (Q_isnan(st->dir[0]) || Q_isnan(st->dir[1]) || Q_isnan(st->dir[2])) {
+        return;
     }
     st->gain = 127.0f * (1.0f - dist * SOUND_ATTENUATE);
     ch->hrtf = st;

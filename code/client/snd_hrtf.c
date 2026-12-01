@@ -213,7 +213,9 @@ static void S_HrtfBuild(const vec3_t dir, float gain, hrtfFilter_t* f) {
         fe = hrtf.numEl - 1;
     }
     e0 = (int)fe;
-    if (e0 > hrtf.numEl - 2) {
+    if (e0 < 0) {
+        e0 = 0;
+    } else if (e0 > hrtf.numEl - 2) {
         e0 = hrtf.numEl - 2;
     }
     te = fe - e0;
@@ -222,6 +224,9 @@ static void S_HrtfBuild(const vec3_t dir, float gain, hrtfFilter_t* f) {
     a0 = (int)fa;
     ta = fa - a0;
     a0 %= hrtf.numAz;
+    if (a0 < 0) {
+        a0 += hrtf.numAz;
+    }
     a1 = (a0 + 1) % hrtf.numAz;
 
     idx[0] = e0 * hrtf.numAz + a0;
