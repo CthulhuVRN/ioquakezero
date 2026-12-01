@@ -122,6 +122,7 @@ typedef struct {
     qboolean lobby;
     char nickname[64];
     char status[128];
+    char connect[64];
 } steamFriend_t;
 
 const char* Steam_PersonaName(void);

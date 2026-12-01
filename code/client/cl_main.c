@@ -4673,10 +4673,8 @@ static void CL_FriendsList(void) {
         }
 
         where[0] = '\0';
-        if (fr.sameGame && fr.ip) {
-            Com_sprintf(where, sizeof(where), "^2%u.%u.%u.%u:%u",
-                        (fr.ip >> 24) & 0xff, (fr.ip >> 16) & 0xff,
-                        (fr.ip >> 8) & 0xff, fr.ip & 0xff, fr.port);
+        if (fr.connect[0]) {
+            Com_sprintf(where, sizeof(where), "^2%s", fr.connect);
         } else if (fr.sameGame) {
             Q_strncpyz(where, "^2in Quake Live", sizeof(where));
         } else if (fr.playing) {
@@ -4693,14 +4691,12 @@ static void CL_FriendsList(void) {
 void CL_FriendDo(const steamFriend_t* fr, int action) {
     switch (action) {
         case UI_FRIEND_JOIN:
-            if (!fr->sameGame || !fr->ip) {
+            if (!fr->connect[0]) {
                 Com_Printf("%s is not on a Quake Live server.\n", fr->name);
                 return;
             }
             Com_Printf("Joining %s's server...\n", fr->name);
-            Cbuf_AddText(va("connect %u.%u.%u.%u:%u\n",
-                            (fr->ip >> 24) & 0xff, (fr->ip >> 16) & 0xff,
-                            (fr->ip >> 8) & 0xff, fr->ip & 0xff, fr->port));
+            Cbuf_AddText(va("connect %s\n", fr->connect));
             return;
         case UI_FRIEND_INVITE: {
             char connect[128];

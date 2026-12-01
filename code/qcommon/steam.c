@@ -3569,6 +3569,15 @@ qboolean Steam_FriendGet(int index, steamFriend_t* out) {
         out->port = game.port;
         out->lobby = (qboolean)(game.lobby != 0);
     }
+    if (out->sameGame) {
+        name = st.GetFriendRichPresence ? st.GetFriendRichPresence(st.friends, id, "ioql_connect") : NULL;
+        if (name && name[0] && strlen(name) < sizeof(out->connect) && Steam_ValidServerAddress(name)) {
+            Q_strncpyz(out->connect, name, sizeof(out->connect));
+        } else if (out->ip && out->port) {
+            Com_sprintf(out->connect, sizeof(out->connect), "%u.%u.%u.%u:%u", (out->ip >> 24) & 0xff,
+                        (out->ip >> 16) & 0xff, (out->ip >> 8) & 0xff, out->ip & 0xff, out->port);
+        }
+    }
     return qtrue;
 }
 
