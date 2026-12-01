@@ -354,7 +354,7 @@ void CheckAlmostScored(gentity_t* self, gentity_t* attacker) {
     vec3_t dir;
     char* classname;
 
-    if (self->client->ps.generic1) {
+    if (self->client->ps.generic1 & 0x3f) {
         if (self->client->sess.sessionTeam == TEAM_BLUE) {
             classname = "team_redobelisk";
         } else {
