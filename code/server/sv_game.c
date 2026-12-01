@@ -1264,6 +1264,7 @@ static void SV_LoadGameProgs(void) {
     var = Cvar_Get("bot_enable", SV_BOT_ENABLE, CVAR_LATCH);
     bot_enable = var ? var->integer : 0;
 
+    dllPath[0] = '\0';
     if (FS_ExtractGamecode("qagame", dllPath) && dllPath[0] != '\0') {
         Com_Printf("Loading game DLL from pk3: %s\n", dllPath);
         sv_gameLibHandle = Sys_LoadLibrary(dllPath);
@@ -1283,7 +1284,17 @@ static void SV_LoadGameProgs(void) {
     }
 #endif
     if (!sv_gameLibHandle) {
-        Com_Error(ERR_FATAL, "Failed to load game DLL");
+        if (dllPath[0]) {
+            Com_Error(ERR_FATAL,
+                "Failed to load game DLL.\n%s\n"
+                "Your antivirus may have quarantined this file, or a cloud-synced folder such as "
+                "OneDrive or Dropbox may have left it incomplete. Restore the file, add the "
+                "ioquakelive folder as an antivirus exclusion, and install the game outside any "
+                "synced folder",
+                Sys_LibraryError());
+        }
+        Com_Error(ERR_FATAL, "Failed to load game DLL.\n%s is missing or damaged. Reinstall ioquakelive",
+                  FS_BuildOSPath(Cvar_VariableString("fs_basepath"), BASEGAME_DIR, "iobin.pk3"));
     }
 
     dllEntry = (dllEntryProc)Sys_LoadFunction(sv_gameLibHandle, "dllEntry");
