@@ -12504,9 +12504,9 @@ static void Friends_Draw(void) {
         return;
     }
     Button_Set(BTN_FR_PANEL, FR_X, FR_Y, FR_W, FR_H, true);
-    slideFade = hubFonts ? SDL_clamp(1.0f - hubHeat / 0.4f, 0.0f, 1.0f) : 1.0f;
     Draw_Sheet(px, py, FR_W, FR_H, COL_P1);
     Draw_Strip(px, py, FR_W, COL_P2);
+    slideFade = hubFonts ? SDL_clamp(1.0f - hubHeat / 0.4f, 0.0f, 1.0f) : 1.0f;
     Friends_Head(px, py);
     Friends_List(px, py);
     slideFade = keep;
