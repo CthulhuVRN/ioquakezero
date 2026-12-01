@@ -129,7 +129,11 @@
 #define NOTES_LINE 24.0f
 #define CHECK_ICON 16.0f
 #define CLOSE_ICON 12.0f
+#ifdef _WIN32
+#define OPTS_ROWS 7
+#else
 #define OPTS_ROWS 6
+#endif
 #define OPTS_W 320.0f
 #define OPTS_ROW 40.0f
 #define OPTS_GAP 9.0f
@@ -273,6 +277,8 @@
 #define ZIP_BLOCK 0x10000
 #define PAK_GAME "baseq3/pak00.pk3"
 #define ART_CUSTOM "baseq3/launcher.jpg"
+#define OPEN_FILE "ioquakelive-abrir.txt"
+#define OPEN_NAME 112
 #define PAK_MAX_FILE 0x4000000
 #define HTTP_MAX 0x40000
 #define NOTES_MAX 16384
@@ -373,6 +379,7 @@ enum {
     BTN_OPT_A,
     BTN_OPT_B,
     BTN_OPT_C,
+    BTN_OPT_D,
     BTN_ME,
     BTN_DISCORD,
     BTN_LANG,
@@ -640,7 +647,7 @@ static Uint64 stepStart;
 static float panelTop = PANEL_LOW;
 static float colW = COL_WIDE, colX = COL_LEFT, cardTop = PANEL_LOW;
 static bool slideClip;
-static bool optsOpen, betaChannel, startMinimized, startupOn, autoTried, prefStartup, prefBeta, prefShortcut, checkPending;
+static bool optsOpen, betaChannel, startMinimized, startupOn, autoTried, prefStartup, prefBeta, prefShortcut, prefDemos, demosOn, checkPending;
 static float optsHeat;
 static char connectTo[64], demoTo[128], joinNow[64];
 static SDL_Thread* checkThread;
@@ -3368,6 +3375,65 @@ static bool Autostart_Path(char* out, size_t size) {
 static bool Autostart_Make(const char* path) {
     return Link_Save(selfPath, basePath, path, L"--startup", SW_SHOWMINNOACTIVE);
 }
+
+#ifdef LAUNCHER_SHOT
+#define CLASSES L"Software\\ioquakelive-prueba\\Classes\\"
+#else
+#define CLASSES L"Software\\Classes\\"
+#endif
+#define DEMO_EXT CLASSES L".dm_91"
+#define DEMO_PROGID L"ioquakelive.demo"
+#define DEMO_CLASS CLASSES DEMO_PROGID
+
+static bool Reg_Read(const wchar_t* key, const wchar_t* name, wchar_t* out, DWORD size) {
+    DWORD bytes = size * sizeof(wchar_t);
+
+    if (RegGetValueW(HKEY_CURRENT_USER, key, name, RRF_RT_REG_SZ, NULL, out, &bytes) != ERROR_SUCCESS) {
+        out[0] = L'\0';
+        return false;
+    }
+    return true;
+}
+
+static bool Reg_Write(const wchar_t* key, const wchar_t* name, const wchar_t* value) {
+    return RegSetKeyValueW(HKEY_CURRENT_USER, key, name, REG_SZ, value, (DWORD)((wcslen(value) + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
+}
+
+static bool Demos_Command(wchar_t* out, size_t size) {
+    wchar_t self[1024];
+
+    return MultiByteToWideChar(CP_UTF8, 0, selfPath, -1, self, 1024) && _snwprintf(out, size, L"\"%ls\" \"%%1\"", self) > 0;
+}
+
+static bool Demos_On(void) {
+    wchar_t want[1100], have[1100];
+
+    return Demos_Command(want, 1100) && Reg_Read(DEMO_EXT, NULL, have, 1100) && !wcscmp(have, DEMO_PROGID) &&
+           Reg_Read(DEMO_CLASS L"\\shell\\open\\command", NULL, have, 1100) && !wcscmp(have, want);
+}
+
+static bool Demos_Set(bool on) {
+    wchar_t command[1100], icon[1100], have[64];
+    bool ok;
+
+    if (!on) {
+        if (Reg_Read(DEMO_EXT, NULL, have, 64) && !wcscmp(have, DEMO_PROGID)) {
+            RegDeleteKeyValueW(HKEY_CURRENT_USER, DEMO_EXT, NULL);
+        }
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, DEMO_EXT L"\\OpenWithProgids", DEMO_PROGID);
+        RegDeleteTreeW(HKEY_CURRENT_USER, DEMO_CLASS);
+        SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL);
+        return true;
+    }
+    if (!Demos_Command(command, 1100) || !MultiByteToWideChar(CP_UTF8, 0, selfPath, -1, icon, 1024)) {
+        return false;
+    }
+    wcscat(icon, L",0");
+    ok = Reg_Write(DEMO_CLASS L"\\shell\\open\\command", NULL, command) && Reg_Write(DEMO_CLASS L"\\DefaultIcon", NULL, icon) &&
+         Reg_Write(DEMO_EXT L"\\OpenWithProgids", DEMO_PROGID, L"") && Reg_Write(DEMO_EXT, NULL, DEMO_PROGID);
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL);
+    return ok;
+}
 #else
 #define CURL_WRITEDATA 10001
 #define CURL_URL 10002
@@ -3578,6 +3644,14 @@ static bool Autostart_Make(const char* path) {
     return Desktop_Write(path, selfPath, " --startup", basePath, icon);
 }
 #endif
+
+static bool Demos_On(void) {
+    return false;
+}
+
+static bool Demos_Set(bool on) {
+    return !on;
+}
 #endif
 
 static bool Autostart_On(void) {
@@ -4888,6 +4962,7 @@ static void Setup_Enter(int step) {
     }
     if (step == STEP_PREFS) {
         prefShortcut = true;
+        prefDemos = false;
         prefStartup = Autostart_On();
         prefBeta = betaChannel;
     }
@@ -7592,6 +7667,7 @@ static void Setup_Primary(void) {
                 Shortcut_Make(selfPath, basePath, Desktop_Folder());
             }
             Autostart_Set(prefStartup);
+            Demos_Set(prefDemos);
             Beta_Set(prefBeta);
             Setup_Next();
             break;
@@ -7890,7 +7966,7 @@ typedef struct {
 
 static SDL_Thread* demoThread;
 static SDL_AtomicInt demoState, demoGot;
-static char demoUrl[400], demoFile[1024], demoName[128], demoFail[128], demoNow[128];
+static char demoUrl[400], demoFile[1024], demoName[128], demoFail[128], demoNow[128], openDemo[1024];
 static int demoBytes;
 static bool demoWatch;
 
@@ -7984,6 +8060,108 @@ static void Demo_Begin(const hubDemo_t* d, bool watch) {
     }
 }
 
+static bool Demo_IsFile(const char* path) {
+    const char* ext = SDL_strrchr(path, '.');
+    SDL_PathInfo info;
+
+    return ext && !SDL_strncasecmp(ext, ".dm_", 4) && SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_FILE &&
+           info.size > 0;
+}
+
+static void Open_FromArgs(void) {
+    int i, n = 0;
+
+    for (i = 0; i < gameArgCount; i++) {
+        if (!openDemo[0] && Demo_IsFile(gameArgs[i])) {
+            SDL_strlcpy(openDemo, gameArgs[i], sizeof(openDemo));
+            continue;
+        }
+        gameArgs[n++] = gameArgs[i];
+    }
+    gameArgCount = n;
+}
+
+static void Open_Forward(void) {
+    char path[1100], tmp[1110];
+
+    SDL_snprintf(path, sizeof(path), "%s" OPEN_FILE, basePath);
+    SDL_snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    if (!SDL_SaveFile(tmp, openDemo, SDL_strlen(openDemo)) || !SDL_RenamePath(tmp, path)) {
+        SDL_RemovePath(tmp);
+    }
+}
+
+static bool Open_Copy(char* local, size_t size) {
+    char name[400], stem[400], dir[1024], dest[1100];
+    const char *base = openDemo, *p, *ext;
+    SDL_PathInfo from, to;
+    int k;
+
+    for (p = openDemo; *p; p++) {
+        if (*p == '/' || *p == '\\') {
+            base = p + 1;
+        }
+    }
+    Demo_Local(base, name, sizeof(name));
+    if (!name[0] || !SDL_GetPathInfo(openDemo, &from)) {
+        return false;
+    }
+    ext = SDL_strrchr(name, '.');
+    if (!ext || SDL_strlen(ext) > 16) {
+        return false;
+    }
+    SDL_strlcpy(stem, name, SDL_min((size_t)(ext - name) + 1, (size_t)(OPEN_NAME - 8 - SDL_strlen(ext))));
+    SDL_snprintf(dir, sizeof(dir), "%sbaseq3/demos", basePath);
+    SDL_CreateDirectory(dir);
+    for (k = 1; k < 100; k++) {
+        if (k == 1) {
+            SDL_snprintf(local, size, "%s%s", stem, ext);
+        } else {
+            SDL_snprintf(local, size, "%s-%d%s", stem, k, ext);
+        }
+        Demo_Path(local, dest, sizeof(dest));
+        if (!SDL_GetPathInfo(dest, &to)) {
+            if (!SDL_CopyFile(openDemo, dest)) {
+                return false;
+            }
+            return true;
+        }
+        if (to.type == SDL_PATHTYPE_FILE && to.size == from.size) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void Open_Poll(void) {
+    static Uint64 next;
+    char path[1100], local[OPEN_NAME];
+    size_t size = 0;
+    char* text;
+    Uint64 now = SDL_GetTicks();
+
+    if (!openDemo[0] && now >= next) {
+        next = now + 250;
+        SDL_snprintf(path, sizeof(path), "%s" OPEN_FILE, basePath);
+        text = SDL_LoadFile(path, &size);
+        if (text) {
+            SDL_RemovePath(path);
+            SDL_strlcpy(openDemo, text, SDL_min(size + 1, sizeof(openDemo)));
+            SDL_free(text);
+            if (!Demo_IsFile(openDemo)) {
+                openDemo[0] = '\0';
+            }
+        }
+    }
+    if (!openDemo[0] || install.active || setup.step != STEP_NONE || demoNow[0] || (gameProcess ? !joinPath[0] : !Play_Ready())) {
+        return;
+    }
+    if (Open_Copy(local, sizeof(local))) {
+        SDL_strlcpy(demoNow, local, sizeof(demoNow));
+    }
+    openDemo[0] = '\0';
+}
+
 static bool Launch_Poll(void) {
     int state = SDL_GetAtomicInt(&demoState);
     Uint64 now = SDL_GetTicks();
@@ -8032,6 +8210,14 @@ static bool Launch_Poll(void) {
         }
     }
     if (!demoNow[0]) {
+        return false;
+    }
+    if (gameProcess) {
+        char line[OPEN_NAME + 8];
+
+        SDL_snprintf(line, sizeof(line), "demo:%s", demoNow);
+        Join_Send(line);
+        demoNow[0] = '\0';
         return false;
     }
     SDL_strlcpy(demoTo, demoNow, sizeof(demoTo));
@@ -8889,10 +9075,22 @@ static bool Setup_Body(int step, bool scanning, const char** next, const char** 
             break;
         case STEP_PREFS:
             y = Draw_Para(FONT_TEXT, x, y, w, 28.0f, COL_W85, T(TXT_PREFS_INTRO)) + 12.0f;
+#ifdef _WIN32
+            {
+                float half = (w + 24.0f) * 0.5f;
+
+                Draw_Check(BTN_OPT_A, x - 12.0f, y, half - 6.0f, prefShortcut, T(TXT_SHORTCUT), "");
+                Draw_Check(BTN_OPT_D, x - 6.0f + half, y, half - 6.0f, prefDemos, T(TXT_DEMOS_OPEN), "");
+                Draw_Check(BTN_OPT_B, x - 12.0f, y + 48.0f, half - 6.0f, prefStartup, T(TXT_STARTUP), "");
+                Draw_Check(BTN_OPT_C, x - 6.0f + half, y + 48.0f, half - 6.0f, prefBeta, T(TXT_BETA), "");
+                y += 96.0f;
+            }
+#else
             Draw_Check(BTN_OPT_A, x - 12.0f, y, w + 24.0f, prefShortcut, T(TXT_SHORTCUT), "");
             Draw_Check(BTN_OPT_B, x - 12.0f, y + 48.0f, w + 24.0f, prefStartup, T(TXT_STARTUP), "");
             Draw_Check(BTN_OPT_C, x - 12.0f, y + 96.0f, w + 24.0f, prefBeta, T(TXT_BETA), "");
             y += 144.0f;
+#endif
             *next = T(TXT_FINISH);
             break;
         default:
@@ -8932,7 +9130,7 @@ static void Draw_Setup(void) {
     const char* note;
     int i;
 
-    Buttons_Hide(BTN_PLAY, BTN_OPT_C);
+    Buttons_Hide(BTN_PLAY, BTN_OPT_D);
     for (i = 0; i < GUIDE_STEPS; i++) {
         float bx = SIDE_X + (MARK_HEAD + gap) * (float)i;
 
@@ -8967,7 +9165,7 @@ static void Draw_Setup(void) {
         Slide_End();
         SDL_snprintf(work, sizeof(work), T(TXT_WORKING), (int)(Job_Done() * 100.0f));
         Draw_Big(BTN_NEXT, next, false, Job_Done(), work, NULL);
-        Buttons_Hide(BTN_NEXT, BTN_OPT_C);
+        Buttons_Hide(BTN_NEXT, BTN_OPT_D);
         return;
     }
     Setup_Note(note);
@@ -8987,7 +9185,7 @@ static void Draw_Install(void) {
     bool busy = SDL_GetAtomicInt(&jobRun) == RUN_BUSY || install.done;
     const char* note;
 
-    Buttons_Hide(BTN_PLAY, BTN_OPT_C);
+    Buttons_Hide(BTN_PLAY, BTN_OPT_D);
     note = install.fail != FAIL_NONE ? T(TXT_FAIL_FOLDER + install.fail - 1) : install.adopt ? T(TXT_ADOPT) : Local_Fresh() ? T(TXT_FROM_FILE) : NULL;
     y = Draw_Title(NULL, T(TXT_INSTALL_TITLE));
     if (!install.adopt) {
@@ -9013,7 +9211,11 @@ static void Draw_Install(void) {
 }
 
 static void Draw_Options(void) {
-    static const int labels[OPTS_ROWS] = {TXT_OPEN_FOLDER, TXT_RUN_SETUP, TXT_REPAIR, TXT_CHECK_NOW, TXT_BETA, TXT_STARTUP};
+    static const int labels[OPTS_ROWS] = {TXT_OPEN_FOLDER, TXT_RUN_SETUP, TXT_REPAIR, TXT_CHECK_NOW, TXT_BETA, TXT_STARTUP,
+#ifdef _WIN32
+                                          TXT_DEMOS_OPEN
+#endif
+    };
     float open = optsHeat * optsHeat * (3.0f - 2.0f * optsHeat);
     float drop = (open - 1.0f) * 6.0f;
     int i;
@@ -9034,7 +9236,7 @@ static void Draw_Options(void) {
     for (i = 0; i < OPTS_ROWS; i++) {
         const button_t* b = &buttons[BTN_MENU_0 + i];
         float mid = b->y + drop + b->h * 0.5f, hot = heat[BTN_MENU_0 + i];
-        bool on = i == 4 ? betaChannel : i == 5 ? startupOn : false;
+        bool on = i == 4 ? betaChannel : i == 5 ? startupOn : i == 6 ? demosOn : false;
 
         if (hot > 0.0f) {
             Draw_Round(b->x, b->y + drop, b->w, b->h, ITEM_R, Col_Alpha(COL_P4, open * hot));
@@ -11797,7 +11999,7 @@ static void Hub_Wheel(float amount) {
 }
 
 static void Draw_Content(void) {
-    Buttons_Hide(BTN_NEXT, BTN_OPT_C);
+    Buttons_Hide(BTN_NEXT, BTN_OPT_D);
     Draw_Feed(notesHeat);
     Draw_Card();
 }
@@ -12777,7 +12979,7 @@ static void Draw_Frame(void) {
         }
     }
     if (hubHeat > 0.0f) {
-        Buttons_Hide(BTN_PLAY, BTN_OPT_C);
+        Buttons_Hide(BTN_PLAY, BTN_OPT_D);
         Buttons_Hide(BTN_SIDE_0, BTN_SIDE_LAST);
     }
     Hub_Draw();
@@ -13062,9 +13264,14 @@ static void Option_Pick(int i) {
             Beta_Set(!betaChannel);
             optsOpen = true;
             break;
-        default:
+        case 5:
             Autostart_Set(!startupOn);
             startupOn = Autostart_On();
+            optsOpen = true;
+            break;
+        default:
+            Demos_Set(!demosOn);
+            demosOn = Demos_On();
             optsOpen = true;
             break;
     }
@@ -13218,6 +13425,7 @@ static bool Button_Press(int index) {
             optsOpen = !wasOpts;
             if (optsOpen) {
                 startupOn = Autostart_On();
+                demosOn = Demos_On();
             }
             break;
         case BTN_SERVERS:
@@ -13264,6 +13472,7 @@ static bool Button_Press(int index) {
         case BTN_OPT_A:
         case BTN_OPT_B:
         case BTN_OPT_C:
+        case BTN_OPT_D:
             if (install.active) {
                 break;
             }
@@ -13272,10 +13481,12 @@ static bool Button_Press(int index) {
                     prefShortcut = !prefShortcut;
                 } else if (index == BTN_OPT_B) {
                     prefStartup = !prefStartup;
-                } else {
+                } else if (index == BTN_OPT_C) {
                     prefBeta = !prefBeta;
+                } else {
+                    prefDemos = !prefDemos;
                 }
-            } else if (index != BTN_OPT_C) {
+            } else if (index < BTN_OPT_C) {
                 setup.want[index - BTN_OPT_A] = !setup.want[index - BTN_OPT_A];
             }
             break;
@@ -13608,8 +13819,12 @@ int main(int argc, char** argv) {
 #endif
     SDL_snprintf(stale, sizeof(stale), "%s" SELF_NAME ".old", basePath);
     SDL_RemovePath(stale);
+    Open_FromArgs();
 #ifndef LAUNCHER_SHOT
     if (!Instance_Take()) {
+        if (openDemo[0]) {
+            Open_Forward();
+        }
         SDL_Quit();
         return 0;
     }
@@ -13659,6 +13874,7 @@ int main(int argc, char** argv) {
     Image_Vignette();
     Settings_Load();
     startupOn = Autostart_On();
+    demosOn = Demos_On();
 #ifdef LAUNCHER_SHOT
     option = SDL_getenv("LAUNCHER_UPDATE");
     autoUpdate = option && option[0] == '1';
@@ -13687,6 +13903,7 @@ int main(int argc, char** argv) {
         SDL_snprintf(pak, sizeof(pak), "%s" PAK_GAME, basePath);
         setup.step = Pak_Valid(pak) ? setupSaved : STEP_FILES;
         prefShortcut = true;
+        prefDemos = false;
         prefStartup = startupOn;
         prefBeta = betaChannel;
         if (setup.step != STEP_NONE) {
@@ -13808,6 +14025,7 @@ int main(int argc, char** argv) {
         }
         lastState = SDL_GetAtomicInt(&checkState);
         Pick_Poll();
+        Open_Poll();
         if (Job_Poll() || (Launch_Poll() && !Game_Stay())) {
             running = false;
         }

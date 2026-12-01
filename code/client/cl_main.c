@@ -3075,6 +3075,21 @@ static void CL_LauncherJoinFrame(void) {
     if (!Sys_LauncherJoin(text, sizeof(text))) {
         return;
     }
+    if (!Q_strncmp(text, "demo:", 5)) {
+        for (i = 5; text[i] && text[i] != '\r' && text[i] != '\n'; i++) {
+            char c = text[i];
+
+            if (!(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && c != '.' && c != '-' &&
+                c != '_' && c != '~') {
+                return;
+            }
+        }
+        text[i] = '\0';
+        if (i > 5) {
+            Cbuf_AddText(va("demo %s\n", text + 5));
+        }
+        return;
+    }
     for (i = 0; text[i] && text[i] != '\r' && text[i] != '\n'; i++) {
         char c = text[i];
 

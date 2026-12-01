@@ -68,6 +68,7 @@
   "TXT_BACK": "Back",
   "TXT_PREFS_INTRO": "If the launcher opens when your computer starts, it keeps ioquakelive up to date without you doing anything. Experimental versions bring new things sooner, but they are still being tested. You can change this from the launcher menu.",
   "TXT_STARTUP": "Open when the computer starts",
+  "TXT_DEMOS_OPEN": "Open demos with ioquakelive",
   "TXT_BETA": "Experimental versions",
   "TXT_OPEN_FOLDER": "Open the game folder",
   "TXT_RUN_SETUP": "Initial setup",

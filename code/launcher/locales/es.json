@@ -68,6 +68,7 @@
   "TXT_BACK": "Atrás",
   "TXT_PREFS_INTRO": "Si el launcher se abre al iniciar el equipo, mantiene ioquakelive actualizado sin que hagas nada. Las versiones experimentales traen lo nuevo antes, pero aún están en prueba. Puedes cambiar esto desde el menú del launcher.",
   "TXT_STARTUP": "Abrir al iniciar el equipo",
+  "TXT_DEMOS_OPEN": "Abrir demos con ioquakelive",
   "TXT_BETA": "Versiones experimentales",
   "TXT_OPEN_FOLDER": "Abrir la carpeta del juego",
   "TXT_RUN_SETUP": "Configuración inicial",
