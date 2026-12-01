@@ -3280,11 +3280,7 @@ static void UI_RunMenuScript(char** args) {
                 trap_Cmd_ExecuteText(EXEC_APPEND, va("callvote g_gametype %i\n", uiInfo.gameTypes[ui_netGameType.integer].gtEnum));
             }
         } else if (Q_stricmp(name, "addBot") == 0) {
-            if (trap_Cvar_VariableValue("g_gametype") >= GT_TEAM) {
-                trap_Cmd_ExecuteText(EXEC_APPEND, va("addbot %s %i %s\n", uiInfo.characterList[uiInfo.botIndex].base, uiInfo.skillIndex + 1, (uiInfo.redBlue == 0) ? "Red" : "Blue"));
-            } else {
-                trap_Cmd_ExecuteText(EXEC_APPEND, va("addbot %s %i %s\n", UI_GetBotNameByNumber(uiInfo.botIndex), uiInfo.skillIndex + 1, (uiInfo.redBlue == 0) ? "Red" : "Blue"));
-            }
+            trap_Cmd_ExecuteText(EXEC_APPEND, va("addbot %s %i %s\n", UI_GetBotNameByNumber(uiInfo.botIndex), uiInfo.skillIndex + 1, (uiInfo.redBlue == 0) ? "Red" : "Blue"));
         } else if (Q_stricmp(name, "orders") == 0) {
             const char* orders;
             if (String_Parse(args, &orders)) {
