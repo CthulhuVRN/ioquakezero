@@ -1268,6 +1268,7 @@ static void CG_DrawRewardIcon(float x, float y, float w, float h, qhandle_t shad
 #define REWARD_COUNT_SCALE 0.2f
 #define REWARD_X 320.0f
 #define REWARD_CLEARANCE 10.0f
+#define REWARD_FRAG_GAP 12.0f
 #define REWARD_UNDER 6.0f
 #define REWARD_MIN_Y 4.0f
 #define TITLE_STALE 100
@@ -1276,7 +1277,7 @@ static void CG_DrawRewardIcon(float x, float y, float w, float h, qhandle_t shad
 #define CENTER_TEXT_FACTOR 0.8f
 #define CENTER_PRINT_GROWTH 1.1f
 #define FRAG_MESSAGE_SCALE 0.26f
-#define REWARD_SCALE 0.6f
+#define REWARD_SCALE 0.7f
 #define FIGHT_Y 101
 #define CENTER_ROW_Y 110.0f
 #define CENTER_GAP_TITLE 16.0f
@@ -1370,20 +1371,29 @@ static float CG_FragMessageTop(void) {
 static float CG_RewardY(float h) {
 	static int latchedFor;
 	static float latched;
-	float y, top, bottom;
+	float y, top, bottom, frag, limit;
 	qboolean title, print;
 	int age, pass;
 
-	y = CG_FragMessageTop() - REWARD_CLEARANCE - h;
+	frag = CG_FragMessageTop();
+	y = frag - REWARD_FRAG_GAP - h;
 	age = cg.time - cg_titleTime;
 	title = cg_titleTime && age >= 0 && age < TITLE_STALE;
 	print = CG_CenterPrintSpan(&top, &bottom);
+	limit = frag - REWARD_UNDER;
+	if (print && top - REWARD_CLEARANCE < limit) {
+		limit = top - REWARD_CLEARANCE;
+	}
 	for (pass = 0; pass < 2; pass++) {
 		if (print && top < y + h + REWARD_CLEARANCE && bottom > y - REWARD_CLEARANCE) {
 			y = top - REWARD_CLEARANCE - h;
 		}
 		if (title && cg_titleTop < y + h + REWARD_CLEARANCE && cg_titleBottom > y - REWARD_UNDER) {
-			y = cg_titleTop - REWARD_CLEARANCE - h;
+			if (cg_titleBottom + REWARD_UNDER + h <= limit) {
+				y = cg_titleBottom + REWARD_UNDER;
+			} else {
+				y = cg_titleTop - REWARD_CLEARANCE - h;
+			}
 		}
 	}
 	if (y < REWARD_MIN_Y) {
