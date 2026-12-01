@@ -793,6 +793,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"s_musicvolume", "volume of the music"},
     {"s_voiceVolume", "volume of voice chat"},
     {"s_doppler", "moving sounds change their pitch"},
+    {"s_hrtf", "enables HRTF-based 3D sound for headphones"},
     {"s_initsound", "turns sound on"},
     {"s_mixahead", "seconds of sound mixed ahead"},
     {"s_mixPreStep", "extra sound mixed ahead each frame, in seconds"},

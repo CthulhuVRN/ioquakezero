@@ -23,6 +23,7 @@
     <ClCompile Include="..\..\code\client\snd_codec_ogg.c" />
     <ClCompile Include="..\..\code\client\snd_codec_wav.c" />
     <ClCompile Include="..\..\code\client\snd_dma.c" />
+    <ClCompile Include="..\..\code\client\snd_hrtf.c" />
     <ClCompile Include="..\..\code\client\snd_main.c" />
     <ClCompile Include="..\..\code\client\snd_mem.c" />
     <ClCompile Include="..\..\code\client\snd_mix.c" />

@@ -299,6 +299,10 @@ static void S_PaintChannelFrom16_scalar(channel_t* ch, const sfx_t* sc, int coun
 }
 
 static void S_PaintChannelFrom16(channel_t* ch, const sfx_t* sc, int count, int sampleOffset, int bufferOffset) {
+    if (ch->hrtf &&
+        S_HrtfPaint(ch, sc, count, sampleOffset, &paintbuffer[bufferOffset], snd_vol, ch >= loop_channels && ch < loop_channels + MAX_CHANNELS)) {
+        return;
+    }
     S_PaintChannelFrom16_scalar(ch, sc, count, sampleOffset, bufferOffset);
 }
 

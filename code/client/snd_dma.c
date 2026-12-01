@@ -63,6 +63,7 @@ cvar_t* s_mixPreStep;
 cvar_t* s_pvs;
 
 static loopSound_t loopSounds[MAX_GENTITIES];
+static hrtfState_t s_channelHrtf[MAX_CHANNELS];
 static channel_t* freelist = NULL;
 
 int s_rawend[MAX_RAW_STREAMS];
@@ -335,6 +336,30 @@ void S_SpatializeOrigin(vec3_t origin, int master_vol, int* left_vol, int* right
         *left_vol = 0;
 }
 
+static void S_HrtfAim(channel_t* ch, hrtfState_t* st, int entnum, vec3_t origin, qboolean hrtf) {
+    vec3_t source_vec;
+    vec_t dist;
+
+    ch->hrtf = NULL;
+    if (!hrtf || entnum == listener_number) {
+        return;
+    }
+
+    VectorSubtract(origin, listener_origin, source_vec);
+    dist = VectorNormalize(source_vec);
+    if (dist >= SOUND_MAX_DISTANCE) {
+        return;
+    }
+
+    if (dist < 1.0f) {
+        VectorSet(st->dir, 1.0f, 0.0f, 0.0f);
+    } else {
+        VectorRotate(source_vec, listener_axis, st->dir);
+    }
+    st->gain = 127.0f * (1.0f - dist * SOUND_ATTENUATE);
+    ch->hrtf = st;
+}
+
 static void S_Base_StartSoundEx(vec3_t origin, int entityNum, int entchannel, sfxHandle_t sfxHandle, float volume) {
     channel_t* ch;
     sfx_t* sfx;
@@ -419,6 +444,9 @@ static void S_Base_StartSoundEx(vec3_t origin, int entityNum, int entchannel, sf
     ch->startSample = START_SAMPLE_IMMEDIATE;
     ch->entchannel = entchannel;
     ch->doppler = qfalse;
+
+    s_channelHrtf[ch - s_channels].painted = qfalse;
+    S_HrtfAim(ch, &s_channelHrtf[ch - s_channels], entityNum, origin ? origin : loopSounds[entityNum].origin, S_HrtfActive());
 }
 
 void S_Base_StartSound(vec3_t origin, int entityNum, int entchannel, sfxHandle_t sfxHandle) {
@@ -515,6 +543,9 @@ void S_Base_AddLoopingSound(int entityNum, const vec3_t origin, const vec3_t vel
     }
 
     loop = &loopSounds[entityNum];
+    if (loop->sfx != sfx || loop->framenum < cls.framecount - 1) {
+        loop->hrtf.painted = qfalse;
+    }
     VectorCopy(origin, loop->origin);
     VectorCopy(velocity, loop->velocity);
     loop->active = qtrue;
@@ -555,6 +586,35 @@ void S_AddLoopSounds(void) {
     numLoopChannels = 0;
 
     time = Com_Milliseconds();
+
+    if (S_HrtfActive()) {
+        for (i = 0; i < MAX_GENTITIES; i++) {
+            loop = &loopSounds[i];
+            if (!loop->active) {
+                continue;
+            }
+
+            S_SpatializeOrigin(loop->origin, 127, &left, &right);
+            loop->sfx->lastTimeUsed = time;
+            if (left == 0 && right == 0) {
+                continue;
+            }
+
+            ch = &loop_channels[numLoopChannels];
+            ch->leftvol = left;
+            ch->rightvol = right;
+            ch->thesfx = loop->sfx;
+            ch->doppler = loop->doppler;
+            ch->dopplerScale = loop->dopplerScale;
+            ch->oldDopplerScale = loop->oldDopplerScale;
+            S_HrtfAim(ch, &loop->hrtf, i, loop->origin, qtrue);
+            numLoopChannels++;
+            if (numLoopChannels == MAX_CHANNELS) {
+                return;
+            }
+        }
+        return;
+    }
 
     loopFrame++;
     for (i = 0; i < MAX_GENTITIES; i++) {
@@ -597,6 +657,7 @@ void S_AddLoopSounds(void) {
         ch->doppler = loop->doppler;
         ch->dopplerScale = loop->dopplerScale;
         ch->oldDopplerScale = loop->oldDopplerScale;
+        ch->hrtf = NULL;
         numLoopChannels++;
         if (numLoopChannels == MAX_CHANNELS) {
             return;
@@ -775,10 +836,13 @@ void S_Base_Respatialize(int entityNum, const vec3_t head, vec3_t axis[3], int i
     int i;
     channel_t* ch;
     vec3_t origin;
+    qboolean hrtf;
 
     if (!s_soundStarted || s_soundMuted) {
         return;
     }
+
+    hrtf = S_HrtfActive();
 
     listener_number = entityNum;
     VectorCopy(head, listener_origin);
@@ -808,6 +872,7 @@ void S_Base_Respatialize(int entityNum, const vec3_t head, vec3_t axis[3], int i
         }
 
         S_SpatializeOrigin(origin, 127, &ch->leftvol, &ch->rightvol);
+        S_HrtfAim(ch, &s_channelHrtf[i], ch->entnum, origin, hrtf);
     }
 
     S_AddLoopSounds();
@@ -1139,6 +1204,7 @@ void S_Base_Shutdown(void) {
 
     SNDDMA_Shutdown();
     SND_shutdown();
+    S_HrtfShutdown();
 
     s_soundStarted = 0;
     if (s_keepSfx) {

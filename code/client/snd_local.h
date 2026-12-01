@@ -63,6 +63,14 @@ typedef struct {
 
 #define START_SAMPLE_IMMEDIATE 0x7fffffff
 
+typedef struct {
+    vec3_t dir;
+    float gain;
+    vec3_t paintedDir;
+    float paintedGain;
+    qboolean painted;
+} hrtfState_t;
+
 typedef struct loopSound_s {
     vec3_t origin;
     sfx_t* sfx;
@@ -73,6 +81,7 @@ typedef struct loopSound_s {
     qboolean doppler;
     float dopplerScale;
     float oldDopplerScale;
+    hrtfState_t hrtf;
 } loopSound_t;
 
 typedef struct
@@ -89,6 +98,7 @@ typedef struct
     qboolean doppler;
     float dopplerScale;
     float oldDopplerScale;
+    hrtfState_t* hrtf;
 } channel_t;
 
 #define WAV_FORMAT_PCM 1
@@ -177,6 +187,7 @@ extern cvar_t* s_voiceVolume;
 extern cvar_t* s_voiceStep;
 extern cvar_t* s_muted;
 extern cvar_t* s_doppler;
+extern cvar_t* s_hrtf;
 
 extern cvar_t* s_testsound;
 
@@ -188,6 +199,10 @@ void SND_setup(void);
 void SND_shutdown(void);
 
 void S_PaintChannels(int endtime);
+
+qboolean S_HrtfActive(void);
+qboolean S_HrtfPaint(const channel_t* ch, const sfx_t* sc, int count, int sampleOffset, portable_samplepair_t* samp, int vol, qboolean loop);
+void S_HrtfShutdown(void);
 
 void S_memoryLoad(sfx_t* sfx);
 
