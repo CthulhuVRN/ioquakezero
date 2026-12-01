@@ -62,6 +62,8 @@ typedef struct {
     char file[MAX_QPATH];
     char guid[64];
     char date[64];
+    char clock[16];
+    char group[64];
     char label[256];
     char mode[64];
     char map[64];
@@ -73,6 +75,7 @@ static struct {
     int count;
     rpDemo_t demo[RP_MAX_DEMOS];
     int order[RP_MAX_DEMOS];
+    qboolean head[RP_MAX_DEMOS];
     int shown;
     int range;
     int sort;
@@ -83,6 +86,8 @@ static struct {
 } rp;
 
 static const char* const rpRanges[RP_NUM_RANGES] = {"All", "Today", "Yesterday", "Last 7 Days"};
+static const char* const rpMonths[12] = {"January", "February", "March",     "April",   "May",      "June",
+                                         "July",    "August",   "September", "October", "November", "December"};
 static const char* const rpSorts[RP_NUM_SORTS] = {"Newest", "Oldest", "Map", "Game Type", "File Name"};
 static const char* const rpGametypes[] = {"Free For All", "Duel",       "Race",      "Team Deathmatch", "Clan Arena",
                                           "Capture The Flag", "One Flag CTF", "Overload", "Harvester", "Freeze Tag",
@@ -136,34 +141,136 @@ static int RP_DayStart(time_t t) {
     return (int)mktime(&day);
 }
 
-static void RP_Date(int seconds, char* out, int size) {
-    static const char* const months[12] = {"January", "February", "March",     "April",   "May",      "June",
-                                           "July",    "August",   "September", "October", "November", "December"};
-    time_t t = (time_t)seconds;
+static void RP_Date(rpDemo_t* demo) {
+    time_t t = (time_t)demo->time;
     struct tm* now = localtime(&t);
     struct tm lt;
     int d, h, today;
     const char* th;
 
-    if (!seconds || !now) {
-        out[0] = '\0';
+    demo->date[0] = '\0';
+    demo->clock[0] = '\0';
+    if (!demo->time || !now) {
         return;
     }
     lt = *now;
     d = lt.tm_mday;
     h = lt.tm_hour % 12;
+    Com_sprintf(demo->clock, sizeof(demo->clock), "%i:%02i %s", h ? h : 12, lt.tm_min, lt.tm_hour < 12 ? "am" : "pm");
     today = RP_DayStart(time(NULL));
-    if (seconds >= today) {
-        Com_sprintf(out, size, "Today, %i:%02i %s", h ? h : 12, lt.tm_min, lt.tm_hour < 12 ? "am" : "pm");
+    if (demo->time >= today) {
+        Com_sprintf(demo->date, sizeof(demo->date), "Today, %s", demo->clock);
         return;
     }
-    if (seconds >= RP_DayStart((time_t)today - 43200)) {
-        Com_sprintf(out, size, "Yesterday, %i:%02i %s", h ? h : 12, lt.tm_min, lt.tm_hour < 12 ? "am" : "pm");
+    if (demo->time >= RP_DayStart((time_t)today - 43200)) {
+        Com_sprintf(demo->date, sizeof(demo->date), "Yesterday, %s", demo->clock);
         return;
     }
     th = (d % 10 == 1 && d != 11) ? "st" : (d % 10 == 2 && d != 12) ? "nd" : (d % 10 == 3 && d != 13) ? "rd" : "th";
-    Com_sprintf(out, size, "%s %i%s %i, %i:%02i %s", months[lt.tm_mon], d, th, lt.tm_year + 1900, h ? h : 12,
-                lt.tm_min, lt.tm_hour < 12 ? "am" : "pm");
+    Com_sprintf(demo->date, sizeof(demo->date), "%s %i%s %i, %s", rpMonths[lt.tm_mon], d, th, lt.tm_year + 1900,
+                demo->clock);
+}
+
+static qboolean RP_Match(const char* s, const char* pattern) {
+    for (; *pattern; s++, pattern++) {
+        if (*pattern == '9' ? (*s < '0' || *s > '9') : *s != *pattern) {
+            return qfalse;
+        }
+    }
+    return (qboolean)(*s < '0' || *s > '9');
+}
+
+static int RP_Number(const char* s, int digits) {
+    int v = 0;
+
+    while (digits--) {
+        v = v * 10 + *s++ - '0';
+    }
+    return v;
+}
+
+static int RP_NameTime(const char* file) {
+    static const struct {
+        const char* pattern;
+        int at[6];
+    } forms[] = {
+        {"9999_99_99-99_99_99", {0, 5, 8, 11, 14, 17}},
+        {"99999999-999999", {0, 4, 6, 9, 11, 13}},
+        {"99999999999999", {0, 4, 6, 8, 10, 12}},
+    };
+    const char* p;
+    struct tm t;
+    time_t when;
+    int i;
+
+    for (p = file; *p; p++) {
+        if (p > file && p[-1] >= '0' && p[-1] <= '9') {
+            continue;
+        }
+        for (i = 0; i < (int)ARRAY_LEN(forms); i++) {
+            if (!RP_Match(p, forms[i].pattern)) {
+                continue;
+            }
+            Com_Memset(&t, 0, sizeof(t));
+            t.tm_year = RP_Number(p + forms[i].at[0], 4) - 1900;
+            t.tm_mon = RP_Number(p + forms[i].at[1], 2) - 1;
+            t.tm_mday = RP_Number(p + forms[i].at[2], 2);
+            t.tm_hour = RP_Number(p + forms[i].at[3], 2);
+            t.tm_min = RP_Number(p + forms[i].at[4], 2);
+            t.tm_sec = RP_Number(p + forms[i].at[5], 2);
+            t.tm_isdst = -1;
+            if (t.tm_year < 100 || t.tm_year > 200 || t.tm_mon < 0 || t.tm_mon > 11 || t.tm_mday < 1 || t.tm_mday > 31 ||
+                t.tm_hour > 23 || t.tm_min > 59 || t.tm_sec > 60) {
+                continue;
+            }
+            when = mktime(&t);
+            if (when > 0) {
+                return (int)when;
+            }
+        }
+    }
+    return 0;
+}
+
+static void RP_Group(rpDemo_t* d) {
+    time_t t = (time_t)d->time;
+    struct tm* lt;
+    int today;
+
+    d->group[0] = '\0';
+    switch (rp.sort) {
+        case RP_SORT_MAP:
+            Q_strncpyz(d->group, d->map, sizeof(d->group));
+            return;
+        case RP_SORT_MODE:
+            Q_strncpyz(d->group, d->mode, sizeof(d->group));
+            return;
+        case RP_SORT_FILE:
+            return;
+        default:
+            break;
+    }
+    lt = d->time ? localtime(&t) : NULL;
+    if (!lt) {
+        return;
+    }
+    Com_sprintf(d->group, sizeof(d->group), "%s %i", rpMonths[lt->tm_mon], lt->tm_year + 1900);
+    today = RP_DayStart(time(NULL));
+    if (d->time >= today) {
+        Q_strncpyz(d->group, rpRanges[RP_RANGE_TODAY], sizeof(d->group));
+    } else if (d->time >= RP_DayStart((time_t)today - 43200)) {
+        Q_strncpyz(d->group, rpRanges[RP_RANGE_YESTERDAY], sizeof(d->group));
+    } else if (d->time >= (int)time(NULL) - 7 * 86400) {
+        Q_strncpyz(d->group, rpRanges[RP_RANGE_WEEK], sizeof(d->group));
+    }
+}
+
+static const char* RP_When(const rpDemo_t* d) {
+    if ((rp.sort == RP_SORT_NEWEST || rp.sort == RP_SORT_OLDEST) &&
+        (!strcmp(d->group, rpRanges[RP_RANGE_TODAY]) || !strcmp(d->group, rpRanges[RP_RANGE_YESTERDAY]))) {
+        return d->clock;
+    }
+    return d->date;
 }
 
 static int RP_ReadFile(const char* name, char* buf, int size) {
@@ -210,7 +317,10 @@ static void RP_ReadDemo(rpDemo_t* d) {
     int gametype;
 
     trap_DemoInfo(d->file, info, sizeof(info));
-    d->time = atoi(Info_ValueForKey(info, "time"));
+    d->time = RP_NameTime(d->file);
+    if (!d->time) {
+        d->time = atoi(Info_ValueForKey(info, "time"));
+    }
     Q_strncpyz(map, Info_ValueForKey(info, "map"), sizeof(map));
     if (map[0]) {
         Q_strncpyz(d->map, RP_MapName(map), sizeof(d->map));
@@ -284,7 +394,7 @@ static void RP_Load(void) {
         if (rp.demo[i].guid[0]) {
             RP_Describe(&rp.demo[i]);
         }
-        RP_Date(rp.demo[i].time, rp.demo[i].date, sizeof(rp.demo[i].date));
+        RP_Date(&rp.demo[i]);
     }
 }
 
@@ -314,6 +424,12 @@ static void RP_Filter(void) {
         }
     }
     qsort(rp.order, rp.shown, sizeof(rp.order[0]), RP_Compare);
+    for (i = 0; i < rp.shown; i++) {
+        rpDemo_t* d = &rp.demo[rp.order[i]];
+
+        RP_Group(d);
+        rp.head[i] = (qboolean)(d->group[0] && (!i || strcmp(d->group, rp.demo[rp.order[i - 1]].group)));
+    }
 }
 
 void UI_Replays_Open(void) {
@@ -428,9 +544,19 @@ void UI_Replays_Paint(void) {
     y = top + SM_TITLE_H + RP_BAR_H + SM_Len(10.0f);
     for (i = 0; i < rp.shown; i++) {
         const rpDemo_t* d = &rp.demo[rp.order[i]];
-        float baseline = SM_Baseline(FONT_SANS, 15, y + RP_PAD, RP_LINE);
+        const char* when = RP_When(d);
+        float baseline;
         qboolean over = SM_Over(RP_HIT_ROW, i) || SM_Over(RP_HIT_INFO, i);
 
+        if (rp.head[i]) {
+            y += i ? SM_Len(10.0f) : 0.0f;
+            baseline = SM_Baseline(FONT_SANS, 15, y + RP_PAD, RP_LINE);
+            if (SM_TextInside(baseline, 15, &clip)) {
+                SM_TextRaw(x0 + infoW, baseline, FONT_SANS, 15, rpYellow, d->group, -1, qfalse);
+            }
+            y += RP_ROW_H;
+        }
+        baseline = SM_Baseline(FONT_SANS, 15, y + RP_PAD, RP_LINE);
         if (y + RP_ROW_H >= clip.y && y <= clip.y + clip.h) {
             SM_Fill(x0, y, w0, RP_ROW_H, over ? rpHover : (i & 1) ? rpEven : rpOdd, &clip);
             SM_Hit(x0 + infoW, y, w0 - infoW, RP_ROW_H, RP_HIT_ROW, i, &clip);
@@ -444,11 +570,11 @@ void UI_Replays_Paint(void) {
                     SM_Icon(ix, baseline, 15, rpYellow, 0xf05a);
                     SM_Hit(ix, y, SM_IconWidth(15, 0xf05a), RP_ROW_H, RP_HIT_INFO, i, &clip);
                 }
+                if (when[0]) {
+                    SM_TextRaw(nx, baseline, FONT_SANS, 15, rpGrey, va("%s:", when), -1, qfalse);
+                    nx += SM_AdvanceRaw(FONT_SANS, 15, va("%s:", when), -1, qfalse);
+                }
                 if (d->label[0]) {
-                    if (d->date[0]) {
-                        SM_TextRaw(nx, baseline, FONT_SANS, 15, rpGrey, va("%s:", d->date), -1, qfalse);
-                        nx += SM_AdvanceRaw(FONT_SANS, 15, va("%s:", d->date), -1, qfalse);
-                    }
                     SM_TextRaw(nx, baseline, FONT_SANS, 15, smText, d->label, -1, qfalse);
                     SM_TextRaw(x0 + w0 - SM_Len(10.0f) - SM_AdvanceRaw(FONT_SANS, 15, d->file, -1, qfalse), baseline,
                                FONT_SANS, 15, rpGrey, d->file, -1, qfalse);

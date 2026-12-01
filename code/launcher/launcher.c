@@ -27,6 +27,7 @@
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <unistd.h>
 #endif
 #ifdef __APPLE__
@@ -4045,6 +4046,35 @@ static bool File_Link(const char* from, const char* to) {
 #endif
 }
 
+static void File_Stamp(const char* from, const char* to) {
+#ifdef _WIN32
+    wchar_t a[1024], b[1024];
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    HANDLE h;
+
+    if (!MultiByteToWideChar(CP_UTF8, 0, from, -1, a, 1024) || !MultiByteToWideChar(CP_UTF8, 0, to, -1, b, 1024) ||
+        !GetFileAttributesExW(a, GetFileExInfoStandard, &data)) {
+        return;
+    }
+    h = CreateFileW(b, FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h != INVALID_HANDLE_VALUE) {
+        SetFileTime(h, NULL, NULL, &data.ftLastWriteTime);
+        CloseHandle(h);
+    }
+#else
+    struct stat st;
+    struct timeval tv[2];
+
+    if (stat(from, &st) == 0) {
+        tv[0].tv_sec = st.st_atime;
+        tv[0].tv_usec = 0;
+        tv[1].tv_sec = st.st_mtime;
+        tv[1].tv_usec = 0;
+        utimes(to, tv);
+    }
+#endif
+}
+
 static bool File_Copy(const char* from, const char* to) {
     char part[1210];
     SDL_IOStream* in = SDL_IOFromFile(from, "rb");
@@ -4128,6 +4158,8 @@ static SDL_EnumerationResult SDLCALL Tree_Each(void* userdata, const char* dir, 
     SDL_snprintf(to, sizeof(to), "%s/%s", walk->to, name);
     if (!File_Place(from, to, (Sint64)info.size, walk->link)) {
         walk->ok = false;
+    } else if (walk->kind == KIND_DEMOS) {
+        File_Stamp(from, to);
     }
     return SDL_ENUM_CONTINUE;
 }
@@ -8124,6 +8156,7 @@ static bool Open_Copy(char* local, size_t size) {
             if (!SDL_CopyFile(openDemo, dest)) {
                 return false;
             }
+            File_Stamp(openDemo, dest);
             return true;
         }
         if (to.type == SDL_PATHTYPE_FILE && to.size == from.size) {
