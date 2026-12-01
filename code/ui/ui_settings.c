@@ -84,7 +84,9 @@ typedef enum {
     ST_HIT_RESET,
     ST_HIT_BLOCK,
     ST_HIT_RGBOK,
-    ST_HIT_RGBCANCEL
+    ST_HIT_RGBCANCEL,
+    ST_HIT_CODECOPY,
+    ST_HIT_CODEPASTE
 } stHitType_t;
 
 #define ST_MAX_SKINS 10
@@ -474,6 +476,8 @@ static float ST_ContentHeight(int widget) {
         case ST_BOOL:
         case ST_PALETTE:
             return SM_Len(36.0f);
+        case ST_CODE:
+            return SM_Len(36.0f) + SM_WEB_BUTTON_H;
         case ST_MODEL:
         case ST_MODELSKIN:
             return SM_Len(48.0f);
@@ -772,6 +776,26 @@ static void ST_DrawBool(int i, float x, float y, const smRect_t* clip) {
         SM_Text(x + pad, base, FONT_SANS, 15, on ? strOn : strOff, on ? "On" : "Off", -1, on);
     }
     SM_Hit(x, y, pad + tw, h, ST_HIT_BOOL, i, clip);
+}
+
+static void ST_DrawCode(int i, float x, float y, const smRect_t* clip) {
+    const char* code = st.values[i][0] ? st.values[i] : "-";
+    float pad = SM_Len(8.0f), gap = SM_Len(8.0f);
+    float base = y + SM_Len(9.0f) + SM_Ascent(FONT_SANS, 15);
+    float by = y + SM_Len(36.0f);
+    float bx = x + pad;
+    float copyW = SM_WebButtonWidth("Copy"), pasteW = SM_WebButtonWidth("Paste");
+
+    if (SM_TextInside(base, 15, clip)) {
+        SM_Text(x + pad, base, FONT_SANS, 15, smText, code, -1, qfalse);
+    }
+    SM_WebButton(bx, by, copyW, "Copy", (qboolean)!st.values[i][0], SM_Over(ST_HIT_CODECOPY, i), clip);
+    if (st.values[i][0]) {
+        SM_Hit(bx, by, copyW, SM_WEB_BUTTON_H, ST_HIT_CODECOPY, i, clip);
+    }
+    bx += copyW + gap;
+    SM_WebButton(bx, by, pasteW, "Paste", qfalse, SM_Over(ST_HIT_CODEPASTE, i), clip);
+    SM_Hit(bx, by, pasteW, SM_WEB_BUTTON_H, ST_HIT_CODEPASTE, i, clip);
 }
 
 static void ST_DrawRange(int i, float x, float y, const smRect_t* clip) {
@@ -1549,7 +1573,7 @@ static void ST_DrawRow(int i, float y, const smRect_t* clip) {
         float tw = cx - x - STR_ROW_PAD - 10;
 
         SM_Text(x + STR_ROW_PAD, base, FONT_SANS, 15, smText, cv->title, SM_Fit(FONT_SANS, 15, cv->title, tw), qfalse);
-        if (hovered) {
+        if (hovered && cv->widget != ST_CODE) {
             float after = x + STR_ROW_PAD + SM_Advance(FONT_SANS, 15, va("%s ", cv->title), -1);
 
             SM_Text(after, base, FONT_SANS, 15, SM_Over(ST_HIT_RESET, i) ? strLinkHover : strLink, "(Reset)", -1,
@@ -1585,6 +1609,9 @@ static void ST_DrawRow(int i, float y, const smRect_t* clip) {
             break;
         case ST_CROSSHAIR:
             ST_DrawCrosshair(i, cx, y + STR_ROW_PAD, clip);
+            break;
+        case ST_CODE:
+            ST_DrawCode(i, cx, y + STR_ROW_PAD, clip);
             break;
         default:
             break;
@@ -2035,6 +2062,12 @@ static void ST_Click(void) {
             break;
         case ST_HIT_BOOL:
             ST_Set(index, atoi(st.values[index]) ? "0" : "1");
+            break;
+        case ST_HIT_CODECOPY:
+            trap_Cmd_ExecuteText(EXEC_APPEND, "crosshair_code\n");
+            break;
+        case ST_HIT_CODEPASTE:
+            trap_Cmd_ExecuteText(EXEC_APPEND, "crosshair_apply\n");
             break;
         case ST_HIT_RANGE:
             st.drag = index;

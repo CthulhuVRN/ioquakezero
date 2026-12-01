@@ -3233,6 +3233,7 @@ void CL_Frame(int msec) {
         SCR_DebugGraph(cls.realFrametime * 0.25);
     }
 
+    CL_CrosshairFrame();
     CL_CheckUserinfo();
 
     CL_CheckTimeout();
@@ -3970,6 +3971,7 @@ void CL_Init(void) {
     Cvar_Get("password", "", CVAR_USERINFO);
     Cvar_Get("cg_predictItems", "1", CVAR_USERINFO | CVAR_ARCHIVE);
     Cvar_Get("ioql", PRODUCT_VERSION, CVAR_USERINFO | CVAR_ROM);
+    CL_CrosshairInit();
 #ifdef PRODUCT_BUILD
     Cvar_Get("ioql_build", PRODUCT_BUILD, CVAR_ROM);
 #endif
@@ -4103,6 +4105,7 @@ void CL_Shutdown(char* finalmsg, qboolean disconnect, qboolean quit) {
     Cmd_RemoveCommand("fs_openedList");
     Cmd_RemoveCommand("fs_referencedList");
     Cmd_RemoveCommand("model");
+    CL_CrosshairShutdown();
     Cmd_RemoveCommand("postprocess_restart");
     Cmd_RemoveCommand("userinfo");
 

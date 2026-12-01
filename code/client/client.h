@@ -446,6 +446,10 @@ int CL_VoicePlayerVolume(int clientNum, int percent);
 qboolean CL_VoicePlayerMuted(int clientNum);
 void CL_VoiceVolumesSave(void);
 void CL_FriendDo(const steamFriend_t* fr, int action);
+
+void CL_CrosshairInit(void);
+void CL_CrosshairShutdown(void);
+void CL_CrosshairFrame(void);
 void CL_FavoriteServers_f(void);
 qboolean CL_UpdateVisiblePings_f(int source);
 

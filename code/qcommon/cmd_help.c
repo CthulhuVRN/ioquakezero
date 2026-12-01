@@ -147,6 +147,10 @@ static const cmdHelp_t cmdHelp[] = {
     {"clientviewprofile", "opens a player's Steam profile\n"
                           "usage: clientviewprofile <client number>"},
 
+    {"crosshair_code", "prints and copies your crosshair code to the clipboard"},
+    {"crosshair_apply", "applies a crosshair code (usage: crosshair_apply [code]; defaults to clipboard)"},
+    {"crosshair_copy", "copies the followed player's crosshair on supported servers or demos"},
+
     {"steamstatus", "prints what Steam is doing: the library, the session, VAC and the public IP"},
     {"steamservers", "prints the state of the server list request"},
     {"steam_downloadugc", "downloads a Workshop item by id\n"

@@ -50,7 +50,8 @@ typedef enum {
     ST_MODEL,
     ST_MODELSKIN,
     ST_CROSSHAIR,
-    ST_BIND
+    ST_BIND,
+    ST_CODE
 } stWidget_t;
 
 typedef struct {

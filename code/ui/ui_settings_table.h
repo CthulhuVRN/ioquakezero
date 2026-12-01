@@ -191,6 +191,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_HUD, "Crosshair Hit Style", "cg_crosshairhitstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairhitstyle, 6, "Crosshair behavior when you obtain a hit.", 1},
     {ST_TAB_HUD, "Crosshair Hit Time", "cg_crosshairhittime", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairhittime, 3, "Length of time your crosshair hit style notification will remain on screen.", 1},
     {ST_TAB_HUD, "Crosshair Hit Color", "cg_crosshairhitcolor", ST_PALETTE, 0.0f, 0.0f, 0.0f, NULL, 0, "The color your crosshair will flash when you obtain a hit.", 1},
+    {ST_TAB_HUD, "Crosshair Code", "cl_crosshaircode", ST_CODE, 0.0f, 0.0f, 0.0f, NULL, 0, "Copy and share your crosshair code, or paste one to change your crosshair.", 1},
     {ST_TAB_HUD, "Draw Attacker", "cg_drawattacker", ST_BOOL, 0.0f, 0.0f, 0.0f, NULL, 0, "Draw the name and head of the player who last hit you on your HUD.", 1},
     {ST_TAB_HUD, "Frag Message", "cg_drawfragmessages", ST_BOOL, 0.0f, 0.0f, 0.0f, NULL, 0, "Display large center print text upon earning a frag.", 1},
     {ST_TAB_HUD, "Power-up Indicators", "cg_poweruppois", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_poweruppois, 3, NULL, 1},

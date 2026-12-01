@@ -833,6 +833,17 @@ void G_UpdatePlayQueue(void) {
 
 static qboolean clientBadUserinfo;
 
+static qboolean G_ValidCrosshairCode(const char* code) {
+    int i;
+
+    for (i = 0; code[i]; i++) {
+        if (!(code[i] >= '0' && code[i] <= '9') && !(code[i] >= 'A' && code[i] <= 'Z')) {
+            return qfalse;
+        }
+    }
+    return i == 10;
+}
+
 void ClientUserinfoChanged(int clientNum) {
     gentity_t* ent;
     int teamTask, teamLeader, health;
@@ -959,6 +970,9 @@ void ClientUserinfoChanged(int clientNum) {
                client->sess.playQueue, (unsigned long long)client->pers.steamId, client->pers.country);
         if (client->pers.ioqlClient) {
             s = va("%s\\io\\1", s);
+        }
+        if (G_ValidCrosshairCode(Info_ValueForKey(userinfo, "xh"))) {
+            s = va("%s\\xh\\%s", s, Info_ValueForKey(userinfo, "xh"));
         }
     }
 
