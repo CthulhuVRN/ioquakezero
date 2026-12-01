@@ -113,6 +113,7 @@ static void UI_SetScoreBoardCvars(const postGameInfo_t* info, qboolean redBlue);
 static void UI_SPPostgameMenu_f(const char* mapname, int gameType);
 static void UI_CheckModelBright(const char* modelCvar, const char* skinCvar, const char* targetCvar);
 static void UI_OnAnnouncerChanged(void);
+static void UI_ReadResolution(void);
 Q_EXPORT intptr_t vmMain(int command, intptr_t arg0, intptr_t arg1, intptr_t arg2, intptr_t arg3, intptr_t arg4, intptr_t arg5, intptr_t arg6, intptr_t arg7, intptr_t arg8, intptr_t arg9, intptr_t arg10, intptr_t arg11) {
     switch (command) {
         case UI_GETAPIVERSION:
@@ -174,6 +175,10 @@ Q_EXPORT intptr_t vmMain(int command, intptr_t arg0, intptr_t arg1, intptr_t arg
 
         case UI_WEB_ACTIVE:
             return UI_WebActive();
+
+        case UI_RESOLUTION_CHANGED:
+            UI_ReadResolution();
+            return 0;
     }
 
     return -1;
@@ -490,13 +495,6 @@ int startTime;
 void _UI_Refresh(int realtime) {
     static int index;
     static int previousTimes[UI_FPS_FRAMES];
-    static int lastResize = -1;
-    int resizeCount = (int)trap_Cvar_VariableValue("vid_resizeCount");
-
-    if (lastResize != resizeCount) {
-        lastResize = resizeCount;
-        UI_ReadResolution();
-    }
 
     uiInfo.uiDC.frameTime = realtime - uiInfo.uiDC.realTime;
     uiInfo.uiDC.realTime = realtime;

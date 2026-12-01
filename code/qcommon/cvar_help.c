@@ -1584,7 +1584,6 @@ static const cvarHelp_t cvarHelp[] = {
     {"sv_cylinderScale", "factor on the radius of the cylinder shots are checked against on players; 1.1 is Quake Live's"},
     {"sv_idleRestart", "kept from Quake Live (no effect in this build)"},
     {"sv_tags", "tags the server shows in the Steam server browser, separated by commas"},
-    {"vid_resizeCount", "set by the game: times the window has changed size"},
     {"web_browserActive", "set by the game: 1 while the in-game web page is open"},
 };
 

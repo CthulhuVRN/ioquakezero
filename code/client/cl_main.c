@@ -1984,7 +1984,9 @@ void CL_ResetPureClientAtServer(void) {
 }
 
 void CL_ResolutionChanged(void) {
-    Cvar_SetValue("vid_resizeCount", Cvar_VariableIntegerValue("vid_resizeCount") + 1);
+    if (uivm) {
+        VM_Call(uivm, UI_RESOLUTION_CHANGED);
+    }
     if (cls.cgameStarted && cgvm) {
         VM_Call(cgvm, CG_EVENT_HANDLING, CGAME_EVENT_RESOLUTION);
     }
@@ -4008,7 +4010,6 @@ void CL_Init(void) {
     Cvar_Get("cl_demoCaptures", "", CVAR_ROM);
     Cvar_Get("cl_demoPauses", "", CVAR_ROM);
     Cvar_Get("cl_demorecording", "0", CVAR_ROM);
-    Cvar_Get("vid_resizeCount", "0", CVAR_ROM);
     Cvar_Get("cl_demoname", "", CVAR_ROM);
     Cmd_AddCommand("stoprecord", CL_StopRecordCommand_f);
     Cmd_AddCommand("connect", CL_Connect_f);

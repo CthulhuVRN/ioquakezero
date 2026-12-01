@@ -253,6 +253,8 @@ typedef enum {
 
     UI_WEB_ACTIVE,
 
+    UI_RESOLUTION_CHANGED,
+
 } uiExport_t;
 
 #endif
