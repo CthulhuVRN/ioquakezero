@@ -695,15 +695,6 @@ static void BR_TextFit(float x, float baseline, float size, const float* color, 
     SM_TextRaw(x, baseline, font, size, color, buf, -1, bold);
 }
 
-static void BR_Verified(float x, float baseline, float size, const smRect_t* clip) {
-    static qhandle_t badge;
-
-    if (!badge) {
-        badge = trap_R_RegisterShaderNoMip("gfx/2d/ioql_verified");
-    }
-    SM_Pic(x, baseline + SM_Descent(FONT_SANS, size) - size, size, size, badge, clip);
-}
-
 static void BR_Border(float x, float y, float w, float h, float t, const float* color, const smRect_t* clip) {
     SM_Fill(x, y, w, t, color, clip);
     SM_Fill(x, y + h - t, w, t, color, clip);
@@ -1175,16 +1166,7 @@ static void BR_DrawRow(const brServer_t* s, int row, float x, float y, const brC
         if (SM_TextInside(baseline, 14.6667f, clip)) {
             float room = x + mainW - tx - pad;
 
-            if (s->verified) {
-                float gap = BR_Width(14.6667f, " ", qtrue);
-                float nameW = BR_Width(14.6667f, s->name, qtrue);
-
-                room -= 14.6667f + gap;
-                BR_TextFit(tx, baseline, 14.6667f, brYellow, s->name, room, qtrue, FONT_SANS);
-                BR_Verified(tx + (nameW < room ? nameW : room) + gap, baseline, 14.6667f, clip);
-            } else {
-                BR_TextFit(tx, baseline, 14.6667f, brRowText, s->name, room, qtrue, FONT_SANS);
-            }
+            BR_TextFit(tx, baseline, 14.6667f, brRowText, s->name, room, qtrue, FONT_SANS);
         }
     }
 
