@@ -29,11 +29,14 @@ static const stOption_t stOpts_cg_enemyoutline[] = {{"Off", "0"}, {"Thin", "1"},
 static const stOption_t stOpts_cg_forceenemyskin[] = {{"None", ""}, {"Red", "red"}, {"Blue", "blue"}, {"Bright", "bright"}, {"Sport", "sport"}, {"Sport (Red)", "sport_red"}, {"Sport (Blue)", "sport_blue"}, {"Fullbright", "fb"}};
 static const stOption_t stOpts_cg_drawgun[] = {{"Hidden", "0"}, {"Normal", "1"}, {"Still", "2"}, {"Transparent", "3"}};
 static const stOption_t stOpts_cg_guny[] = {{"Default", "0"}, {"Left", "18"}, {"Center", "3"}, {"Right", "-10"}};
+static const stOption_t stOpts_cg_gunskin[] = {{"Default", "0"}, {"Full Bright", "1"}};
 static const stOption_t stOpts_cg_brasstime[] = {{"None", "0"}, {"Short", "1000"}, {"Normal", "2500"}, {"Long", "5000"}};
 static const stOption_t stOpts_cg_impactmarktime[] = {{"Off", "0"}, {"Short", "2500"}, {"Normal", "5000"}, {"Long", "10000"}};
 static const stOption_t stOpts_cg_plasmastyle[] = {{"No Trail", "1"}, {"Particle Trails", "2"}};
 static const stOption_t stOpts_cg_rocketstyle[] = {{"No Plume", "1"}, {"Fire Plume", "2"}};
-static const stOption_t stOpts_cg_lightningstyle[] = {{"Default", "1"}, {"QuakeWorld", "2"}, {"Team Arena", "3"}, {"Thin Shaft", "4"}, {"Wide Beam", "5"}};
+static const stOption_t stOpts_cg_lightningstyle[] = {{"Default", "1"},   {"QuakeWorld", "2"}, {"Team Arena", "3"}, {"Thin Shaft", "4"}, {"Wide Beam", "5"}, {"Transparent", "6"},
+                                                           {"OSP 1", "7"},      {"OSP 2", "8"},      {"OSP 3", "9"},      {"OSP 4", "10"},     {"OSP 5", "11"},    {"OSP 6", "12"},
+                                                           {"OSP 7", "13"},     {"OSP 8", "14"}};
 static const stOption_t stOpts_cg_railstyle[] = {{"Beam", "1"}, {"Spiral", "2"}};
 static const stOption_t stOpts_r_displayrefresh[] = {{"Automatic", "0"}, {"60hz", "60"}, {"120hz", "120"}, {"144hz", "144"}};
 static const stOption_t stOpts_r_mapoverbrightbits[] = {{"Low", "1"}, {"Medium", "2"}, {"High", "3"}};
@@ -42,8 +45,10 @@ static const stOption_t stOpts_r_texturemode[] = {{"Nearest", "GL_NEAREST_MIPMAP
 static const stOption_t stOpts_r_picmip[] = {{"Low", "8"}, {"Medium", "2"}, {"High", "0"}};
 static const stOption_t stOpts_r_enablebloom[] = {{"Off", "0"}, {"On (One Pass)", "1"}, {"On (Two Passes)", "2"}};
 static const stOption_t stOpts_cg_announcer[] = {{"Default", "1"}, {"Vadrigar", "2"}, {"Daemia", "3"}, {"Classic", "4"}};
-static const stOption_t stOpts_cg_hitbeep[] = {{"None", "0"}, {"Single Pitch", "1"}, {"Ascending", "2"}, {"Descending", "3"}};
-static const stOption_t stOpts_cg_killbeep[] = {{"None", "0"}, {"Ting", "1"}, {"Tink", "2"}, {"Dramatic", "3"}, {"Voosh", "4"}, {"Drum", "5"}, {"Bang", "6"}, {"Ding", "7"}, {"Cha-Ching!", "8"}, {"Tonal D", "9"}, {"Tonal E", "10"}, {"Tonal F#", "11"}, {"Tonal G", "12"}, {"Cork Pop", "13"}, {"Cash Register", "14"}, {"Grapple", "15"}};
+static const stOption_t stOpts_cg_hitbeep[] = {{"None", "0"}, {"Single Pitch", "1"}, {"Ascending", "2"}, {"Descending", "3"},
+                                                  {"OSP (Pitch Down)", "4"}, {"OSP (Pitch Up)", "5"}, {"QC (Pitch Down)", "6"}, {"QC (Pitch Up)", "7"},
+                                                  {"QC-2 (Pitch Down)", "8"}, {"QC-2 (Pitch Up)", "9"}, {"QC-2 (Single Pitch)", "10"}};
+static const stOption_t stOpts_cg_killbeep[] = {{"None", "0"}, {"Ting", "1"}, {"Tink", "2"}, {"Dramatic", "3"}, {"Voosh", "4"}, {"Drum", "5"}, {"Bang", "6"}, {"Ding", "7"}, {"Cha-Ching!", "8"}, {"Tonal D", "9"}, {"Tonal E", "10"}, {"Tonal F#", "11"}, {"Tonal G", "12"}, {"Cork Pop", "13"}, {"Cash Register", "14"}, {"Grapple", "15"}, {"Quake Champions", "16"}};
 static const stOption_t stOpts_cg_voicechatindicator[] = {{"Off", "0"}, {"Right", "1"}, {"Left", "2"}};
 static const stOption_t stOpts_cg_specnames[] = {{"None", "0"}, {"Targeted", "1"}, {"Always On", "2"}};
 static const stOption_t stOpts_cg_specteamvitals[] = {{"None", "0"}, {"On", "1"}, {"On With HP", "2"}};
@@ -59,6 +64,23 @@ static const stOption_t stOpts_cg_drawbrightweapons[] = {{"Off", "0"}, {"Yours",
 static const stOption_t stOpts_ch_animaterewardicons[] = {{"Still", "0"}, {"Once", "1"}, {"Loop", "2"}};
 static const stOption_t stOpts_ch_drawlocaltime[] = {{"Off", "0"}, {"24 Hours", "1"}, {"12 Hours", "2"}};
 static const stOption_t stOpts_r_maxqueuedframes[] = {{"Driver", "0"}, {"1 Frame", "1"}, {"2 Frames", "2"}};
+
+static const stOption_t stOpts_cg_crosshairstyle[] = {{"Classic", "0"}, {"Custom", "1"}};
+static const stOption_t stOpts_cg_crosshairshape[] = {{"None", "0"},   {"Cross", "1"},  {"Dot", "2"},      {"X", "3"},
+                                                      {"Circle", "4"}, {"Square", "5"}, {"Diamond", "6"},  {"Triangle", "7"},
+                                                      {"Chevron", "8"}, {"Asterisk", "9"}, {"Brackets", "10"}};
+static const stOption_t stOpts_cg_crosshairsides[] = {{"All Sides", "15"},      {"T-Style (No Top)", "14"},
+                                                      {"No Bottom", "11"},      {"Horizontal Only", "10"},
+                                                      {"Vertical Only", "5"},   {"Top Only", "1"},
+                                                      {"Bottom Only", "4"}};
+static const stOption_t stOpts_cg_crosshairdynamic[] = {{"Static", "0"}, {"Movement", "1"}, {"Firing", "2"},
+                                                        {"Movement & Firing", "3"}};
+static const stOption_t stOpts_cg_crosshairpreset[] = {
+    {"Quake Classic", "1"},  {"Thin Cross", "2"},  {"Classic Cross", "3"}, {"Cross + Dot", "4"},
+    {"Dot", "5"},            {"Micro Dot", "6"},   {"Open Cross", "7"},    {"Thick Cross", "8"},
+    {"T-Style", "9"},        {"Circle", "10"},     {"Circle + Dot", "11"}, {"Triangle", "12"},
+    {"Square", "13"},        {"Diamond", "14"},    {"Chevron", "15"},      {"Asterisk", "16"},
+    {"Brackets", "17"}};
 
 static const stCvar_t stCvars[] = {
     {ST_TAB_INPUT, "Mouse Settings", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
@@ -130,7 +152,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_BASIC, "Music Volume", "s_musicvolume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the in-game music volume.", 0},
     {ST_TAB_BASIC, "Crosshair", "cg_drawcrosshair", ST_CROSSHAIR, 0.0f, 0.0f, 0.0f, NULL, 0, "Click on 'Crosshair Style' to cycle through available crosshair options.", 0},
     {ST_TAB_BASIC, "Crosshair Color", "cg_crosshaircolor", ST_PALETTE, 1.0f, 26.0f, 0.0f, NULL, 0, "Click on the color bar to select your crosshair color.", 0},
-    {ST_TAB_BASIC, "Rail Color", "color1", ST_PALETTE, 1.0f, 26.0f, 0.0f, NULL, 0, "Color of your rail beam.", 0},
+    {ST_TAB_BASIC, "Rail Color", "color1", ST_PALETTE, 1.0f, 27.0f, 0.0f, NULL, 0, "Color of your rail beam. The last color in the palette is black.", 0},
     {ST_TAB_BASIC, "Full Mode (Resolution)", "r_mode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_mode, 18, "Choose the video resolution.", 1},
     {ST_TAB_BASIC, "Windowed Mode (Resolution)", "r_windowedmode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_windowedmode, 18, NULL, 1},
     {ST_TAB_BASIC, "Play Fullscreen", "r_fullscreen", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_fullscreen, 3, "Play QUAKE LIVE windowed, fullscreen, or borderless fullscreen, which alt-tabs instantly and never changes the screen mode.", 1},
@@ -148,6 +170,8 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_GAME, "Sparks Velocity", "cg_impactsparksvelocity", ST_RANGE, -128.0f, 128.0f, 8.0f, NULL, 0, "The direction and speed in which impact spark embers float.", 0},
     {ST_TAB_GAME, "Damage Numbers", "cg_damageplum", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_damageplum, 3, "Toggle whether you see damage numbers as damage is dealt.", 0},
     {ST_TAB_GAME, "Damage Number Style", "cg_damageplumcolorstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_damageplumcolorstyle, 3, "Choose how to colorize the damage dealt numbers.", 0},
+    {ST_TAB_GAME, "Combine Damage Numbers", "cg_damageplumstack", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Add up the damage numbers of hits that land close together, like OSP.", 0},
+    {ST_TAB_GAME, "Damage Combine Window", "cg_damageplumstacktime", ST_RANGE, 0.0f, 2000.0f, 50.0f, NULL, 0, "Hits closer together than this many milliseconds are added up.", 0},
     {ST_TAB_GAME, "Player Taunts", "cg_allowtaunt", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Toggle whether you hear players' taunt gestures.", 0},
     {ST_TAB_GAME, "Darken Dead Bodies", "cg_deadbodydarken", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Desaturate and darken the corpse of a dead player using a brightskin.", 0},
     {ST_TAB_GAME, "Spectator Count", "ch_drawspectators", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show how many players are watching you, next to the FPS counter. The server has to send it.", 0},
@@ -203,6 +227,51 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_HUD, "Zoom Animation Time", "cg_zoomanimationtime", ST_RANGE, 0.0f, 500.0f, 10.0f, NULL, 0, NULL, 1},
     {ST_TAB_HUD, "Local Time", "ch_drawlocaltime", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_ch_drawlocaltime, 3, "Display the clock of your computer.", 1},
     {ST_TAB_HUD, "Demo Recording Name", "ch_recordmessage", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Display the name of the demo while it is being recorded.", 1},
+    {ST_TAB_CROSSHAIR, "Crosshair", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
+    {ST_TAB_CROSSHAIR, "Preview", NULL, ST_CROSSHAIRPREVIEW, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
+    {ST_TAB_CROSSHAIR, "Style", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
+    {ST_TAB_CROSSHAIR, "Shape", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
+    {ST_TAB_CROSSHAIR, "Crosshair Style", "cg_crosshairstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairstyle, 2, "Classic draws one of the stock crosshairs, Custom draws the one built below.", 0},
+    {ST_TAB_CROSSHAIR, "Shape", "cg_crosshairshape", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairshape, 11, "The base shape of the custom crosshair.", 1},
+    {ST_TAB_CROSSHAIR, "Preset", "cg_crosshairpreset", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairpreset, 17, "Load a ready made crosshair, then tweak it with the sliders below.", 0},
+    {ST_TAB_CROSSHAIR, "Sides", "cg_crosshairsides", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairsides, 7, "Which parts of the cross are drawn; a T-style cross hides the top line.", 1},
+    {ST_TAB_CROSSHAIR, "Classic Crosshair", "cg_drawcrosshair", ST_CROSSHAIR, 0.0f, 0.0f, 0.0f, NULL, 0, "The stock crosshair, used when the style is Classic.", 0},
+    {ST_TAB_CROSSHAIR, "Scale", "cg_crosshairscale", ST_RANGE, 0.25f, 4.0f, 0.05f, NULL, 0, "Scales the whole custom crosshair up or down.", 1},
+    {ST_TAB_CROSSHAIR, "Classic Size", "cg_crosshairsize", ST_RANGE, 8.0f, 128.0f, 4.0f, NULL, 0, "Size of the stock crosshair, used when the style is Classic.", 0},
+    {ST_TAB_CROSSHAIR, "Inner Lines", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
+    {ST_TAB_CROSSHAIR, "Outer Lines", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
+    {ST_TAB_CROSSHAIR, "Thickness", "cg_crosshairthickness", ST_RANGE, 0.5f, 16.0f, 0.5f, NULL, 0, "How thick the inner lines are, in pixels at 1920 wide.", 0},
+    {ST_TAB_CROSSHAIR, "Outer Lines", "cg_crosshairouter", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Draw a second, usually shorter set of lines further out.", 1},
+    {ST_TAB_CROSSHAIR, "Gap", "cg_crosshairgap", ST_RANGE, 0.0f, 48.0f, 0.5f, NULL, 0, "Free space between the centre and the inner lines.", 0},
+    {ST_TAB_CROSSHAIR, "Outer Thickness", "cg_crosshairouterthickness", ST_RANGE, 0.5f, 16.0f, 0.5f, NULL, 0, "How thick the outer lines are.", 1},
+    {ST_TAB_CROSSHAIR, "Length", "cg_crosshairlength", ST_RANGE, 0.0f, 48.0f, 0.5f, NULL, 0, "How long the inner lines are.", 0},
+    {ST_TAB_CROSSHAIR, "Outer Gap", "cg_crosshairoutergap", ST_RANGE, 0.0f, 48.0f, 0.5f, NULL, 0, "Free space between the centre and the outer lines.", 1},
+    {ST_TAB_CROSSHAIR, "Opacity", "cg_crosshairinneralpha", ST_RANGE, 0.0f, 1.0f, 0.05f, NULL, 0, "Transparency of the inner lines.", 0},
+    {ST_TAB_CROSSHAIR, "Outer Length", "cg_crosshairouterlength", ST_RANGE, 0.0f, 48.0f, 0.5f, NULL, 0, "How long the outer lines are.", 1},
+    {ST_TAB_CROSSHAIR, "Outer Opacity", "cg_crosshairouteralpha", ST_RANGE, 0.0f, 1.0f, 0.05f, NULL, 0, "Transparency of the outer lines.", 1},
+    {ST_TAB_CROSSHAIR, "Outline", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
+    {ST_TAB_CROSSHAIR, "Center Dot", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
+    {ST_TAB_CROSSHAIR, "Outline", "cg_crosshairoutline", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Draw a dark outline under every part of the crosshair, so it stays readable.", 0},
+    {ST_TAB_CROSSHAIR, "Center Dot", "cg_crosshairdot", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Draw a small dot in the middle of the crosshair.", 1},
+    {ST_TAB_CROSSHAIR, "Outline Thickness", "cg_crosshairoutlinethickness", ST_RANGE, 0.0f, 8.0f, 0.5f, NULL, 0, "How far the outline sticks out of the crosshair.", 0},
+    {ST_TAB_CROSSHAIR, "Dot Size", "cg_crosshairdotsize", ST_RANGE, 0.5f, 16.0f, 0.5f, NULL, 0, "Size of the centre dot.", 1},
+    {ST_TAB_CROSSHAIR, "Outline Opacity", "cg_crosshairoutlinealpha", ST_RANGE, 0.0f, 1.0f, 0.05f, NULL, 0, "Transparency of the outline.", 0},
+    {ST_TAB_CROSSHAIR, "Dot Opacity", "cg_crosshairdotalpha", ST_RANGE, 0.0f, 1.0f, 0.05f, NULL, 0, "Transparency of the centre dot.", 1},
+    {ST_TAB_CROSSHAIR, "Color", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
+    {ST_TAB_CROSSHAIR, "Behavior", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
+    {ST_TAB_CROSSHAIR, "Use Custom Color", "cg_crosshairusergb", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Ignore the palette and use the exact color below.", 0},
+    {ST_TAB_CROSSHAIR, "Dynamic Gap", "cg_crosshairdynamic", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairdynamic, 4, "Open the crosshair up when you move, when you fire, or both.", 1},
+    {ST_TAB_CROSSHAIR, "Custom Color", "cg_crosshairrgb", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "Exact color of the crosshair, used when Use Custom Color is on.", 0},
+    {ST_TAB_CROSSHAIR, "Dynamic Gap Size", "cg_crosshairdynamicsize", ST_RANGE, 0.0f, 32.0f, 1.0f, NULL, 0, "How far the crosshair opens up at full speed, and how far it jumps when firing.", 1},
+    {ST_TAB_CROSSHAIR, "Palette Color", "cg_crosshaircolor", ST_PALETTE, 1.0f, 26.0f, 0.0f, NULL, 0, "Crosshair color from the palette, used when Use Custom Color is off.", 0},
+    {ST_TAB_CROSSHAIR, "Color by Health", "cg_crosshairhealth", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Tint the crosshair by your health to warn you when you get weak.", 1},
+    {ST_TAB_CROSSHAIR, "Brightness", "cg_crosshairbrightness", ST_RANGE, 0.0f, 1.0f, 0.1f, NULL, 0, "Brightness or color intensity of the crosshair.", 0},
+    {ST_TAB_CROSSHAIR, "Pickup Pulse", "cg_crosshairpulse", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Momentarily enlarge the crosshair when an item is picked up.", 1},
+    {ST_TAB_CROSSHAIR, "Outline Color", "cg_crosshairoutlinergb", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "Exact color of the outline.", 0},
+    {ST_TAB_CROSSHAIR, "Classic Hit Style", "cg_crosshairhitstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairhitstyle, 6, "What the crosshair does for a moment after you hit someone.", 1},
+    {ST_TAB_CROSSHAIR, "Hit Color", "cg_crosshairhitcolor", ST_PALETTE, 1.0f, 26.0f, 0.0f, NULL, 0, "Crosshair color after a hit, from the palette.", 1},
+    {ST_TAB_CROSSHAIR, "Hit Time", "cg_crosshairhittime", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairhittime, 3, "How long the hit effect lasts.", 1},
+    {ST_TAB_CROSSHAIR, "Sizes are pixels at 1920 wide and scale with your resolution. A preset is a starting point: every option above stays editable.", NULL, ST_TEXT, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
     {ST_TAB_TEAM, "Teammates", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
     {ST_TAB_TEAM, "Enemies", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_TEAM, "Force Team Model", "cg_forceteammodel", ST_MODEL, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
@@ -215,6 +284,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_TEAM, "Team Damage Alpha", "cg_screendamagealpha_team", ST_RANGE, 0.0f, 255.0f, 5.0f, NULL, 0, NULL, 0},
     {ST_TAB_TEAM, "Force Enemy Model", "cg_forceenemymodel", ST_MODEL, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_TEAM, "Force Enemy Skin", "cg_forceenemyskin", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_forceenemyskin, 8, NULL, 1},
+    {ST_TAB_TEAM, "Full Bright", "cg_fullbright", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Use Full Bright skins on enemies.", 1},
     {ST_TAB_TEAM, "Enemy Head Color", "cg_enemyheadcolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_TEAM, "Enemy Upper Color", "cg_enemyuppercolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_TEAM, "Enemy Lower Color", "cg_enemylowercolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
@@ -229,20 +299,21 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_WEAPONS, NULL, NULL, ST_BREAK, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_WEAPONS, "Gun Model", "cg_drawgun", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_cg_drawgun, 4, "Alter the display of your currently held weapon.", 0},
     {ST_TAB_WEAPONS, "Gun Position", "cg_guny", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_guny, 4, "The screen alignment of your held weapon.", 0},
+    {ST_TAB_WEAPONS, "Gun Skin", "cg_gunskin", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_gunskin, 2, "Use a fullbright weapon skin for your own held weapon.", 0},
     {ST_TAB_WEAPONS, "Muzzle Flash", "cg_muzzleflash", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Toggle the display of your weapons' muzzle flash.", 0},
     {ST_TAB_WEAPONS, "Brass Ejections", "cg_brasstime", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_brasstime, 4, "The amount of time brass ejections remain in the worldspace.", 0},
     {ST_TAB_WEAPONS, "Impact Marks", "cg_impactmarktime", ST_SELECT, 0.0f, 10000.0f, 0.0f, stOpts_cg_impactmarktime, 4, NULL, 0},
     {ST_TAB_WEAPONS, "Bubble Trail", "cg_bubbletrail", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Draw a bubble trail for weapon projectiles that travel underwater.", 0},
     {ST_TAB_WEAPONS, "Plasma Style", "cg_plasmastyle", ST_SELECT, 1.0f, 2.0f, 0.0f, stOpts_cg_plasmastyle, 2, "Customize the plasma to either exclude or include a particle trail.", 0},
     {ST_TAB_WEAPONS, "Rocket Style", "cg_rocketstyle", ST_SELECT, 1.0f, 2.0f, 0.0f, stOpts_cg_rocketstyle, 2, "Customize the rocket explosion to either exclude or include a fire plume.", 0},
-    {ST_TAB_WEAPONS, "Lightning Style", "cg_lightningstyle", ST_SELECT, 1.0f, 5.0f, 0.0f, stOpts_cg_lightningstyle, 5, "Customize the lightning gun stream effect.", 0},
+    {ST_TAB_WEAPONS, "Lightning Style", "cg_lightningstyle", ST_SELECT, 1.0f, 14.0f, 0.0f, stOpts_cg_lightningstyle, 14, "Customize the lightning gun stream effect, including Transparent and the OSP beams.", 0},
     {ST_TAB_WEAPONS, "Lightning Impact", "cg_lightningimpact", ST_BOOL, 0.0f, 1.0f, 1.0f, NULL, 0, "Draw the lightning gun impact effect on surfaces.", 0},
     {ST_TAB_WEAPONS, "Lightning Impact Cap", "cg_lightningimpactcap", ST_RANGE, 0.0f, 768.0f, 32.0f, NULL, 0, NULL, 0},
     {ST_TAB_WEAPONS, "Lightning Sway", "cg_truelightning", ST_RANGE, 0.0f, 1.0f, 0.1f, NULL, 0, "Control the amount your lightninggun stream visually bends.", 0},
     {ST_TAB_WEAPONS, "Show Actual Shotgun Pattern", "cg_trueshotgun", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Choose to see a visually nice looking spread or the accurate pattern.", 0},
     {ST_TAB_WEAPONS, "Rail Style", "cg_railstyle", ST_SELECT, 1.0f, 2.0f, 0.0f, stOpts_cg_railstyle, 2, "Customize the railgun trail effect.", 0},
-    {ST_TAB_WEAPONS, "Rail Color", "color1", ST_PALETTE, 1.0f, 26.0f, 0.0f, NULL, 0, "Color of your rail beam.", 0},
-    {ST_TAB_WEAPONS, "Rail Disc Color", "color2", ST_PALETTE, 1.0f, 26.0f, 0.0f, NULL, 0, "Color of your rail disc or spiral.", 0},
+    {ST_TAB_WEAPONS, "Rail Color", "color1", ST_PALETTE, 1.0f, 27.0f, 0.0f, NULL, 0, "Color of your rail beam. The last color in the palette is black.", 0},
+    {ST_TAB_WEAPONS, "Rail Disc Color", "color2", ST_PALETTE, 1.0f, 27.0f, 0.0f, NULL, 0, "Color of your rail disc or spiral. The last color in the palette is black.", 0},
     {ST_TAB_WEAPONS, "Rail Trail Time", "cg_railtrailtime", ST_RANGE, 0.0f, 2000.0f, 100.0f, NULL, 0, "Length of time the rail trail lingers.", 0},
     {ST_TAB_WEAPONS, "Shotgun Smoke", "cg_smoke_sg", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Toggle the drawing of the shotgun's smoke puff.", 0},
     {ST_TAB_WEAPONS, "Grenade Smoke Radius", "cg_smokeradius_gl", ST_RANGE, 0.0f, 64.0f, 8.0f, NULL, 0, "Customize the radius of the grenade smoke trail.", 0},
@@ -312,8 +383,11 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_SOUND, "Mute in Background", "s_mutebackground", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, NULL, 0},
     {ST_TAB_SOUND, "Announcer Voice", "cg_announcer", ST_SELECT, 1.0f, 4.0f, 0.0f, stOpts_cg_announcer, 4, NULL, 1},
     {ST_TAB_SOUND, "Ambient Sound", "s_ambient", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Play ambient map sounds.", 1},
-    {ST_TAB_SOUND, "Hit Beep Style", "cg_hitbeep", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_cg_hitbeep, 4, "Sound played when obtaining a hit on an enemy player.", 1},
-    {ST_TAB_SOUND, "Kill Beep Style", "cg_killbeep", ST_SELECT, 0.0f, 15.0f, 0.0f, stOpts_cg_killbeep, 16, "Sound played when obtaining a frag on an enemy player.", 1},
+    {ST_TAB_SOUND, "Hit Beep Style", "cg_hitbeep", ST_SELECT, 0.0f, 10.0f, 0.0f, stOpts_cg_hitbeep, 11, "Sound played when obtaining a hit on an enemy player. Ascending and Descending use the three Quake Live hit beeps; the OSP and QC styles follow the damage of your hits.", 1},
+    {ST_TAB_SOUND, "Damage Sound", "cg_damagesound", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "OSP Quake Champions sound when you take damage, louder and longer with more damage.", 0},
+    {ST_TAB_SOUND, "Stack Hit Sounds", "cg_stackhitsounds", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Add up the damage of quick hits so the OSP hit beep climbs while you keep hitting.", 1},
+    {ST_TAB_SOUND, "Hit Sound Stack Timeout", "cg_stackhitsoundstimeout", ST_RANGE, 0.0f, 2000.0f, 50.0f, NULL, 0, "Hits closer together than this many milliseconds are added up.", 0},
+    {ST_TAB_SOUND, "Kill Beep Style", "cg_killbeep", ST_SELECT, 0.0f, 16.0f, 0.0f, stOpts_cg_killbeep, 17, "Sound played when obtaining a frag on an enemy player.", 1},
     {ST_TAB_SOUND, "Chat Beep", "cg_chatbeep", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Play a chat beep sound when a chat message is received.", 1},
     {ST_TAB_SOUND, "Team Chat Beep", "cg_teamchatbeep", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Play a chat beep sound when a teamchat message is received.", 1},
     {ST_TAB_SOUND, "Doppler Sound", "s_doppler", ST_BOOL, 0.0f, 0.0f, 0.0f, NULL, 0, "Use doppler sound effects.", 1},
@@ -341,5 +415,5 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_STREAMING, "Next Split Player", "splitnext", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, "Change the player shown on the right side of the split screen.", 1},
 };
 
-static const char* const stTabNames[] = {"INPUT", "GAMEPAD", "BASIC", "GAME", "HUD", "TEAM", "WEAPONS", "VIDEO", "SOUND", "SPECTATING", "STREAMING"};
+static const char* const stTabNames[] = {"INPUT", "GAMEPAD", "BASIC", "GAME", "CROSSHAIR", "HUD", "TEAM", "WEAPONS", "VIDEO", "SOUND", "SPECTATING", "STREAMING"};
 

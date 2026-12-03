@@ -254,6 +254,40 @@ static qboolean CG_GetRailColorByte(clientInfo_t* ci, byte* rgb) {
     return qtrue;
 }
 
+static qboolean CG_RailCoreIsBlack(const clientInfo_t* ci) {
+    return ci && ci->color1Index == 27;
+}
+
+static qboolean CG_RailDiscIsBlack(const clientInfo_t* ci) {
+    return ci && ci->color2Index == 27;
+}
+
+static qhandle_t CG_RailCoreShader(const clientInfo_t* ci) {
+    return CG_RailCoreIsBlack(ci) ? cgs.media.railCoreBlackShader : cgs.media.railCoreShader;
+}
+
+static qhandle_t CG_RailRingsShader(const clientInfo_t* ci) {
+    return CG_RailDiscIsBlack(ci) ? cgs.media.railRingsBlackShader : cgs.media.railRingsShader;
+}
+
+static void CG_RailBlackCoreColor(localEntity_t* le, const clientInfo_t* ci) {
+    if (CG_RailCoreIsBlack(ci)) {
+        le->color[0] = 0.0f;
+        le->color[1] = 0.0f;
+        le->color[2] = 0.0f;
+        le->color[3] = 1.0f;
+    }
+}
+
+static void CG_RailBlackDiscColor(localEntity_t* le, const clientInfo_t* ci) {
+    if (CG_RailDiscIsBlack(ci)) {
+        le->color[0] = 0.0f;
+        le->color[1] = 0.0f;
+        le->color[2] = 0.0f;
+        le->color[3] = 1.0f;
+    }
+}
+
 static void CG_RailTrailCore(clientInfo_t* ci, vec3_t start, vec3_t end) {
     localEntity_t* le;
     refEntity_t* re;
@@ -268,7 +302,7 @@ static void CG_RailTrailCore(clientInfo_t* ci, vec3_t start, vec3_t end) {
 
     re->shaderTime = cg.time / 1000.0f;
     re->reType = RT_RAIL_RINGS;
-    re->customShader = cgs.media.railRingsShader;
+    re->customShader = CG_RailRingsShader(ci);
 
     VectorCopy(start, re->origin);
     VectorCopy(end, re->oldorigin);
@@ -279,6 +313,7 @@ static void CG_RailTrailCore(clientInfo_t* ci, vec3_t start, vec3_t end) {
         le->color[2] = ci->color2[2] * 0.75;
     }
     le->color[3] = 1.0f;
+    CG_RailBlackDiscColor(le, ci);
 
     AxisClear(re->axis);
 }
@@ -305,7 +340,7 @@ void CG_RailTrail(clientInfo_t* ci, vec3_t start, vec3_t end) {
 
     re->shaderTime = cg.time / 1000.0f;
     re->reType = RT_RAIL_CORE;
-    re->customShader = cgs.media.railCoreShader;
+    re->customShader = CG_RailCoreShader(ci);
     re->radius = 256;
 
     VectorCopy(start, re->origin);
@@ -317,6 +352,7 @@ void CG_RailTrail(clientInfo_t* ci, vec3_t start, vec3_t end) {
         le->color[2] = ci->color1[2] * 0.75;
     }
     le->color[3] = 1.0f;
+    CG_RailBlackCoreColor(le, ci);
 
     AxisClear(re->axis);
 
@@ -390,12 +426,17 @@ void CG_RailTrail(clientInfo_t* ci, vec3_t start, vec3_t end) {
             re->shaderTime = cg.time / 1000.0f;
             re->reType = RT_SPRITE;
             re->radius = 1.1f;
-            re->customShader = cgs.media.railRingsShader;
+            re->customShader = CG_RailRingsShader(ci);
 
             if (!CG_GetRailColorByte(ci, re->shaderRGBA)) {
                 re->shaderRGBA[0] = ci->color2[0] * 255;
                 re->shaderRGBA[1] = ci->color2[1] * 255;
                 re->shaderRGBA[2] = ci->color2[2] * 255;
+            }
+            if (CG_RailDiscIsBlack(ci)) {
+                re->shaderRGBA[0] = 0;
+                re->shaderRGBA[1] = 0;
+                re->shaderRGBA[2] = 0;
             }
             re->shaderRGBA[3] = 255;
 
@@ -405,6 +446,7 @@ void CG_RailTrail(clientInfo_t* ci, vec3_t start, vec3_t end) {
                 le->color[2] = ci->color2[2] * 0.75;
             }
             le->color[3] = 1.0f;
+            CG_RailBlackDiscColor(le, ci);
 
             le->pos.trType = TR_LINEAR;
             le->pos.trTime = cg.time;
@@ -707,6 +749,11 @@ int CG_WeaponForShortName(const char* name) {
     return 0;
 }
 
+static const char* const cg_ospLightningShaders[NUM_OSP_LIGHTNING_STYLES] = {
+    "lightningBoltNew",  "lightningBolt",    "lightningBoltNew2", "lightningBoltNew3",
+    "lightningBoltNew4", "lightningBoltNew5", "lightningBoltNew6", "lightningBoltNew7",
+};
+
 void CG_RegisterWeapon(int weaponNum) {
     weaponInfo_t* weaponInfo;
     gitem_t *item, *ammo;
@@ -800,6 +847,16 @@ void CG_RegisterWeapon(int weaponNum) {
             }
             for (i = 0; i < NUM_LIGHTNING_STYLES; i++) {
                 cgs.media.lightningFadedShader[i] = trap_R_RegisterShader(va("lightningBolt%iFaded", i + 1));
+            }
+            for (i = 0; i < NUM_OSP_LIGHTNING_STYLES; i++) {
+                cgs.media.lightningShader[NUM_LIGHTNING_STYLES + i] =
+                    trap_R_RegisterShader(cg_ospLightningShaders[i]);
+                cgs.media.lightningFadedShader[NUM_LIGHTNING_STYLES + i] = 0;
+                if (!cgs.media.lightningShader[NUM_LIGHTNING_STYLES + i] &&
+                    trap_Cvar_VariableValue("developer") > 0.0f) {
+                    CG_Printf("OSP lightning shader %s not found, style %i will use the default beam\n",
+                              cg_ospLightningShaders[i], NUM_LIGHTNING_STYLES + i + 7);
+                }
             }
 
             cgs.media.lightningExplosionModel = trap_R_RegisterModel("models/weaphits/crackle.md3");
@@ -919,6 +976,8 @@ void CG_RegisterWeapon(int weaponNum) {
             cgs.media.railExplosionShader = trap_R_RegisterShader("railExplosion");
             cgs.media.railRingsShader = trap_R_RegisterShader("railDisc");
             cgs.media.railCoreShader = trap_R_RegisterShader("railCore");
+            cgs.media.railRingsBlackShader = trap_R_RegisterShader("railDiscBlack");
+            cgs.media.railCoreBlackShader = trap_R_RegisterShader("railCoreBlack");
             break;
 
         case WP_BFG:
@@ -1051,7 +1110,7 @@ static float CG_LightningOpacity(int clientNum) {
         return 1.0f;
     }
     if (clientNum == viewer) {
-        opacity = cg_lightningOpacity.value;
+        opacity = (cg_lightningStyle.integer == 6) ? 0.0f : cg_lightningOpacity.value;
     } else if (cgs.gametype < GT_TEAM || cgs.clientinfo[clientNum].team != cgs.clientinfo[viewer].team ||
                cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_SPECTATOR) {
         opacity = cg_enemyLightningOpacity.value;
@@ -1142,6 +1201,15 @@ static void CG_LightningBolt(centity_t* cent, vec3_t origin) {
     style = (cg_lightningStyle.integer >= 2 && cg_lightningStyle.integer <= NUM_LIGHTNING_STYLES)
                 ? cg_lightningStyle.integer - 1
                 : 0;
+    if (cg_lightningStyle.integer == 6) {
+        style = (cent->currentState.number == cg.clientNum) ? 0 : 3;
+    } else if (cg_lightningStyle.integer > 6) {
+        int osp = NUM_LIGHTNING_STYLES + cg_lightningStyle.integer - 7;
+
+        if (osp < NUM_LIGHTNING_SHADERS && cgs.media.lightningShader[osp]) {
+            style = osp;
+        }
+    }
     beam.customShader = cgs.media.lightningShader[style];
 
     opacity = CG_LightningOpacity(cent->currentState.number);
@@ -1271,12 +1339,16 @@ static const byte cg_brightWeaponColors[WP_NUM_WEAPONS][3] = {
 
 void CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t kind) {
     int bit, viewerTeam, ownerTeam;
+    qboolean ownSkin;
 
-    if (!cg_drawBrightWeapons.integer || weaponNum <= WP_NONE || weaponNum >= WP_NUM_WEAPONS) {
+    ownSkin = (kind == BRIGHTWEAPON_OWN_VIEW && cg_gunSkin.integer == 1);
+    if ((!cg_drawBrightWeapons.integer && !ownSkin) || weaponNum <= WP_NONE || weaponNum >= WP_NUM_WEAPONS) {
         return;
     }
 
-    if (kind == BRIGHTWEAPON_ON_MAP) {
+    if (ownSkin) {
+        bit = 1;
+    } else if (kind == BRIGHTWEAPON_ON_MAP) {
         bit = 8;
     } else if (kind == BRIGHTWEAPON_OWN_VIEW) {
         bit = 1;
@@ -1291,7 +1363,7 @@ void CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t 
             bit = 4;
         }
     }
-    if (!(cg_drawBrightWeapons.integer & bit)) {
+    if (!ownSkin && !(cg_drawBrightWeapons.integer & bit)) {
         return;
     }
 

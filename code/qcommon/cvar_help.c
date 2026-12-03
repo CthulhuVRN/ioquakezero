@@ -115,6 +115,53 @@ static const cvarHelp_t cvarHelp[] = {
                              HV("8") "Pulses and takes " HC("cg_crosshairHitColor")},
     {"cg_crosshairHitColor", "crosshair colour after a hit, from the " HC("cg_crosshairColor") " palette"},
     {"cg_crosshairHitTime", "milliseconds the crosshair hit effect lasts"},
+    {"cg_crosshairStyle", "which crosshair is drawn\n"
+                          HV("0") "One of the stock crosshairs, see " HC("cg_drawCrosshair") "\n"
+                          HV("1") "The custom crosshair built by the cg_crosshair* settings below"},
+    {"cg_crosshairShape", "shape of the custom crosshair\n"
+                          HV("0") "None\n"
+                          HV("1") "Cross\n"
+                          HV("2") "Dot\n"
+                          HV("3") "X\n"
+                          HV("4") "Circle\n"
+                          HV("5") "Square\n"
+                          HV("6") "Diamond\n"
+                          HV("7") "Triangle\n"
+                          HV("8") "Chevron\n"
+                          HV("9") "Asterisk\n"
+                          HV("10") "Brackets"},
+    {"cg_crosshairSides", "which parts of the custom crosshair are drawn, as a bit mask\n"
+                          HV("1") "Top\n"
+                          HV("2") "Right\n"
+                          HV("4") "Bottom\n"
+                          HV("8") "Left\n"
+                          "15 is all sides, 14 is a T-style cross without the top line"},
+    {"cg_crosshairScale", "scales the whole custom crosshair"},
+    {"cg_crosshairThickness", "thickness of the custom crosshair's inner lines, in pixels at 1920 wide"},
+    {"cg_crosshairGap", "space between the centre and the inner lines"},
+    {"cg_crosshairLength", "length of the inner lines"},
+    {"cg_crosshairInnerAlpha", "opacity of the inner lines"},
+    {"cg_crosshairOuter", "draws a second set of lines further out"},
+    {"cg_crosshairOuterThickness", "thickness of the outer lines"},
+    {"cg_crosshairOuterGap", "space between the centre and the outer lines"},
+    {"cg_crosshairOuterLength", "length of the outer lines"},
+    {"cg_crosshairOuterAlpha", "opacity of the outer lines"},
+    {"cg_crosshairDot", "draws a dot in the middle of the crosshair"},
+    {"cg_crosshairDotSize", "size of the centre dot"},
+    {"cg_crosshairDotAlpha", "opacity of the centre dot"},
+    {"cg_crosshairOutline", "draws a dark outline under the crosshair so it stays readable"},
+    {"cg_crosshairOutlineThickness", "how far the outline sticks out of the crosshair"},
+    {"cg_crosshairOutlineAlpha", "opacity of the outline"},
+    {"cg_crosshairOutlineRGB", "colour of the outline, as 0xRRGGBBFF"},
+    {"cg_crosshairRGB", "colour of the crosshair when " HC("cg_crosshairUseRGB") " is 1, as 0xRRGGBBFF"},
+    {"cg_crosshairUseRGB", "uses " HC("cg_crosshairRGB") " instead of the " HC("cg_crosshairColor") " palette"},
+    {"cg_crosshairDynamic", "opens the crosshair up while you move, fire, or both\n"
+                            HV("0") "Static\n"
+                            HV("1") "Movement\n"
+                            HV("2") "Firing\n"
+                            HV("3") "Movement and firing"},
+    {"cg_crosshairDynamicSize", "how far the crosshair opens up, see " HC("cg_crosshairDynamic")},
+    {"cg_crosshairPreset", "loads a ready made custom crosshair, from the Crosshair settings tab"},
     {"cg_enemyCrosshairNames", "shows an enemy's name under the crosshair"},
     {"cg_enemyCrosshairNamesOpacity", "opacity of an enemy's name under the crosshair"},
     {"cg_teammateCrosshairNames", "shows a teammate's name under the crosshair, when " HC("cg_teammateNames") " is 0"},
@@ -176,6 +223,10 @@ static const cvarHelp_t cvarHelp[] = {
                                 HV("1") "One colour that fades\n"
                                 HV("2") "By damage\n"
                                 HV("3") "By weapon"},
+    {"cg_damagePlumStack", "add up the damage numbers of hits that land close together, so sustained\n"
+                           "fire shows one growing number; a shot that hit several players at once keeps\n"
+                           "separate numbers"},
+    {"cg_damagePlumStackTime", "how long " HC("cg_damagePlumStack") " keeps adding up damage, in milliseconds"},
     {"cg_levelTimerDirection", "the match clock\n"
                                HV("0") "Counts up\n"
                                HV("1") "Counts down when there is a time limit"},
@@ -278,8 +329,22 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_hitBeep", "sound when you hit someone\n"
                    HV("0") "Off\n"
                    HV("1") "One pitch\n"
-                   HV("2") "Pitch falling with the damage\n"
-                   HV("3") "Pitch rising with the damage"},
+                   HV("2") "Ascending: one of the three Quake Live hit beeps (hit1, hit2, hit3), up with the hit\n"
+                   HV("3") "Descending: the same three beeps, down with the hit\n"
+                   HV("4") "OSP: hit25, hit50, hit75 or hit100 by damage, lower pitch with more damage\n"
+                   HV("5") "OSP: the same sounds, higher pitch with more damage\n"
+                   HV("6") "QC: hit25QC, hit50QC, hit75QC or hit100QC, lower pitch with more damage\n"
+                   HV("7") "QC: the same sounds, higher pitch with more damage\n"
+                   HV("8") "QC-2: damage_qc25, 50, 75 or 100, lower pitch with more damage\n"
+                   HV("9") "QC-2: the same sounds, higher pitch with more damage\n"
+                   HV("10") "QC-2 at one pitch: always damage_qc25\n"
+                   "The OSP and QC styles need the damage of the hit, which the server sends with "
+                   HC("cg_damagePlum") " on;\n" HC("cg_stackHitSounds") " adds up quick hits so the sound climbs."},
+    {"cg_damageSound", "OSP Quake Champions damage_qc25, 50, 75 or 100 sounds when you take damage,\n"
+                       "picked by how much damage you took"},
+    {"cg_stackHitSounds", "add up the damage of hits that land within " HC("cg_stackHitSoundsTimeout") " milliseconds,\n"
+                          "so the OSP hit beep styles climb while you keep hitting"},
+    {"cg_stackHitSoundsTimeout", "how long the OSP hit beep styles keep adding up damage, in milliseconds"},
     {"cg_killBeep", "sound when you frag someone\n"
                     HV("0") "Off\n"
                     HV("1") "Ting\n"
@@ -296,7 +361,8 @@ static const cvarHelp_t cvarHelp[] = {
                     HV("12") "Tonal G\n"
                     HV("13") "Cork pop\n"
                     HV("14") "Cash register\n"
-                    HV("15") "Grapple"},
+                    HV("15") "Grapple\n"
+                    HV("16") "Quake Champions"},
     {"cg_raceBeep", "race: sound at each checkpoint, one of the " HC("cg_killBeep") " sounds"},
     {"cg_buzzerSound", "plays the buzzer when the time runs out"},
     {"cg_allowTaunt", "plays other players' taunts"},
@@ -311,6 +377,7 @@ static const cvarHelp_t cvarHelp[] = {
                           HV("bright") "A flat skin in your enemy colours\n"
                           HV("sport") "The sport skin\n"
                           "Empty leaves each of them their own."},
+    {"cg_fullbright", "1 uses the fullbright skin on enemy players"},
     {"cg_forceTeamModel", "model every teammate is drawn with; empty for their own"},
     {"cg_forceTeamSkin", "skin every teammate is drawn with, like " HC("cg_forceEnemySkin")},
     {"cg_forceRedTeamModel", "model the red team is drawn with, for spectators"},
@@ -352,7 +419,17 @@ static const cvarHelp_t cvarHelp[] = {
                           HV("2") "QuakeWorld\n"
                           HV("3") "Team Arena\n"
                           HV("4") "Thin\n"
-                          HV("5") "Wide"},
+                          HV("5") "Wide\n"
+                          HV("6") "Transparent\n"
+                          HV("7") "OSP 1, lightning0 from the OSP lightning shafts\n"
+                          HV("8") "OSP 2, lightning1\n"
+                          HV("9") "OSP 3, lightning2\n"
+                          HV("10") "OSP 4, lightning3\n"
+                          HV("11") "OSP 5, lightning4\n"
+                          HV("12") "OSP 6, lightning5\n"
+                          HV("13") "OSP 7, lightning6\n"
+                          HV("14") "OSP 8, lightning7\n"
+                          "The OSP beams are only drawn when their shader and textures are installed."},
     {"cg_trueLightning", "how closely the lightning beam follows your aim: 1 exactly, 0 as the server sees it,\n"
                          "values in between mix the two"},
     {"cg_lightningImpact", "draws where the lightning beam hits"},
@@ -1481,6 +1558,7 @@ static const cvarHelp_t cvarHelp[] = {
                              HV("4") "Enemies'\n"
                              HV("8") "The ones lying on the map\n"
                              HV("16") "Everyone's while you spectate with the free camera"},
+    {"cg_gunSkin", "0 draws your held weapon normally; 1 draws it with the fullbright weapon skin"},
     {"cg_filter_angles", "smooths the view by averaging its angles over this many frames, up to 31; 0 for none"},
     {"cg_lightningImpactCap", "closer than this distance the lightning gun's impact gets smaller; 0 keeps it whole"},
     {"cg_skipItems", "hides the items lying on the map; their timers stay"},

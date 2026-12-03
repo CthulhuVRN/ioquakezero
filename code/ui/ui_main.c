@@ -31,6 +31,13 @@ static char* netnames[] = {
 static int gamecodetoui[] = {4, 2, 3, 0, 5, 1, 6};
 static int uitogamecode[] = {4, 6, 2, 3, 1, 5, 7};
 
+static int UI_EffectsColorFromCvar(int color) {
+    if (color < 1 || color > 7) {
+        return 0;
+    }
+    return gamecodetoui[color - 1];
+}
+
 static const char *skillLevels[] = {
     "I Can Win",
     "Bring It On",
@@ -1246,7 +1253,7 @@ static void UI_DrawRedBlue(rectDef_t* rect, float scale, vec4_t color, int textS
     Text_Paint(rect->x, rect->y, scale, color, (uiInfo.redBlue == 0) ? "Red" : "Blue", 0, 0, textStyle);
 }
 
-static const vec4_t ui_crosshairPalette[26] = {
+static const vec4_t ui_crosshairPalette[27] = {
     {1.0f, 0.0f, 0.0f, 1.0f},       {1.0f, 0.2734375f, 0.0f, 1.0f}, {1.0f, 0.5f, 0.0f, 1.0f},
     {1.0f, 0.734375f, 0.0f, 1.0f},  {1.0f, 1.0f, 0.0f, 1.0f},       {0.734375f, 1.0f, 0.0f, 1.0f},
     {0.5f, 1.0f, 0.0f, 1.0f},       {0.2734375f, 1.0f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f, 1.0f},
@@ -1255,7 +1262,7 @@ static const vec4_t ui_crosshairPalette[26] = {
     {0.0f, 0.2734375f, 1.0f, 1.0f}, {0.0f, 0.0f, 1.0f, 1.0f},       {0.2734375f, 0.0f, 1.0f, 1.0f},
     {0.5f, 0.0f, 1.0f, 1.0f},       {0.734375f, 0.0f, 1.0f, 1.0f},  {1.0f, 0.0f, 1.0f, 1.0f},
     {1.0f, 0.0f, 0.734375f, 1.0f},  {1.0f, 0.0f, 0.5f, 1.0f},       {1.0f, 0.0f, 0.2734375f, 1.0f},
-    {1.0f, 1.0f, 1.0f, 1.0f},       {0.5f, 0.5f, 0.5f, 1.0f},
+    {1.0f, 1.0f, 1.0f, 1.0f},       {0.5f, 0.5f, 0.5f, 1.0f},       {0.0f, 0.0f, 0.0f, 1.0f},
 };
 
 const vec4_t* UI_CrosshairPalette(void) {
@@ -4987,7 +4994,7 @@ void _UI_Init(qboolean inGameLoad) {
     UI_BuildQ3Model_List();
     UI_LoadBots();
 
-    uiInfo.effectsColor = gamecodetoui[(int)trap_Cvar_VariableValue("color1") - 1];
+    uiInfo.effectsColor = UI_EffectsColorFromCvar((int)trap_Cvar_VariableValue("color1"));
     uiInfo.currentCrosshair = (int)trap_Cvar_VariableValue("cg_drawCrosshair") % NUM_CROSSHAIRS;
     if (uiInfo.currentCrosshair < 0) {
         uiInfo.currentCrosshair = 0;
@@ -5095,7 +5102,7 @@ void _UI_SetActiveMenu(uiMenuCommand_t menu) {
                 return;
             case UIMENU_MAIN:
                 trap_Key_SetCatcher(KEYCATCH_UI);
-                uiInfo.effectsColor = gamecodetoui[(int)trap_Cvar_VariableValue("color1") - 1];
+                uiInfo.effectsColor = UI_EffectsColorFromCvar((int)trap_Cvar_VariableValue("color1"));
                 uiInfo.currentCrosshair = (int)trap_Cvar_VariableValue("cg_drawCrosshair");
                 if (uiInfo.inGameLoad) {
                     UI_LoadNonIngame();
@@ -5118,7 +5125,7 @@ void _UI_SetActiveMenu(uiMenuCommand_t menu) {
                 trap_Cvar_Set("cl_paused", "1");
                 trap_Key_SetCatcher(KEYCATCH_UI);
                 UI_BuildPlayerList();
-                uiInfo.effectsColor = gamecodetoui[(int)trap_Cvar_VariableValue("color1") - 1];
+                uiInfo.effectsColor = UI_EffectsColorFromCvar((int)trap_Cvar_VariableValue("color1"));
                 uiInfo.currentCrosshair = (int)trap_Cvar_VariableValue("cg_drawCrosshair");
 
                 Menus_CloseAll();
@@ -5147,7 +5154,7 @@ void _UI_SetActiveMenu(uiMenuCommand_t menu) {
                 Menus_ActivateByName("endofgame");
                 return;
             case UIMENU_INGAME:
-                uiInfo.effectsColor = gamecodetoui[(int)trap_Cvar_VariableValue("color1") - 1];
+                uiInfo.effectsColor = UI_EffectsColorFromCvar((int)trap_Cvar_VariableValue("color1"));
                 uiInfo.currentCrosshair = (int)trap_Cvar_VariableValue("cg_drawCrosshair");
                 trap_Cvar_Set("ui_mousePitch", (trap_Cvar_VariableValue("m_pitch") >= 0) ? "0" : "1");
                 trap_Cvar_Set("ui_cvGameType", "-1");
@@ -5893,6 +5900,54 @@ static void UI_OnAnnouncerChanged(void) {
     trap_Cvar_Set("ui_announcer", va("%i", ui_cg_announcer.integer));
 }
 
+static void UI_RegisterCrosshairCvars(void) {
+    static const struct {
+        const char* name;
+        const char* value;
+    } crosshairCvars[] = {
+        {"cg_crosshairX", "0"},
+        {"cg_crosshairY", "0"},
+        {"cg_crosshairSize", "32"},
+        {"cg_crosshairColor", "25"},
+        {"cg_crosshairBrightness", "1.0"},
+        {"cg_crosshairHealth", "0"},
+        {"cg_crosshairPulse", "1"},
+        {"cg_crosshairHitStyle", "1"},
+        {"cg_crosshairHitColor", "1"},
+        {"cg_crosshairHitTime", "200.0"},
+        {"cg_crosshairStyle", "0"},
+        {"cg_crosshairShape", "1"},
+        {"cg_crosshairSides", "15"},
+        {"cg_crosshairScale", "1"},
+        {"cg_crosshairThickness", "2"},
+        {"cg_crosshairGap", "4"},
+        {"cg_crosshairLength", "6"},
+        {"cg_crosshairInnerAlpha", "1"},
+        {"cg_crosshairOuter", "0"},
+        {"cg_crosshairOuterThickness", "1.5"},
+        {"cg_crosshairOuterGap", "9"},
+        {"cg_crosshairOuterLength", "3"},
+        {"cg_crosshairOuterAlpha", "0.6"},
+        {"cg_crosshairDot", "0"},
+        {"cg_crosshairDotSize", "2"},
+        {"cg_crosshairDotAlpha", "1"},
+        {"cg_crosshairOutline", "1"},
+        {"cg_crosshairOutlineThickness", "1"},
+        {"cg_crosshairOutlineAlpha", "0.65"},
+        {"cg_crosshairOutlineRGB", "0x000000FF"},
+        {"cg_crosshairRGB", "0xFFFFFFFF"},
+        {"cg_crosshairUseRGB", "0"},
+        {"cg_crosshairDynamic", "0"},
+        {"cg_crosshairDynamicSize", "6"},
+        {"cg_crosshairPreset", ""},
+    };
+    int i;
+
+    for (i = 0; i < (int)ARRAY_LEN(crosshairCvars); i++) {
+        trap_Cvar_Create(crosshairCvars[i].name, crosshairCvars[i].value, CVAR_ARCHIVE);
+    }
+}
+
 void UI_RegisterCvars(void) {
     int i;
     cvarTable_t* cv;
@@ -5900,6 +5955,8 @@ void UI_RegisterCvars(void) {
     for (i = 0, cv = cvarTable; i < cvarTableSize; i++, cv++) {
         trap_Cvar_Register(cv->vmCvar, cv->cvarName, cv->defaultString, cv->cvarFlags);
     }
+
+    UI_RegisterCrosshairCvars();
 
     UI_CheckModelBright("cg_forceTeamModel", "cg_forceTeamSkin", "ui_forceTeamModelBright");
     UI_CheckModelBright("cg_forceEnemyModel", "cg_forceEnemySkin", "ui_forceEnemyModelBright");

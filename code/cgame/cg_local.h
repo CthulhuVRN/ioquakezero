@@ -24,6 +24,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../game/bg_public.h"
 #include "cg_public.h"
 
+#define NUM_OSP_LIGHTNING_STYLES 8
+#define NUM_LIGHTNING_SHADERS (NUM_LIGHTNING_STYLES + NUM_OSP_LIGHTNING_STYLES)
+
 #define POWERUP_BLINKS 5
 
 #define POWERUP_BLINK_TIME 1000
@@ -398,6 +401,8 @@ typedef struct {
 
     vec3_t color1;
     vec3_t color2;
+    int color1Index;
+    int color2Index;
 
     byte c1RGBA[4];
     byte c2RGBA[4];
@@ -932,9 +937,11 @@ typedef struct {
 
     qhandle_t railRingsShader;
     qhandle_t railCoreShader;
+    qhandle_t railRingsBlackShader;
+    qhandle_t railCoreBlackShader;
 
-    qhandle_t lightningShader[5];
-    qhandle_t lightningFadedShader[5];
+    qhandle_t lightningShader[NUM_LIGHTNING_SHADERS];
+    qhandle_t lightningFadedShader[NUM_LIGHTNING_SHADERS];
 
     qhandle_t grapplingChainShader;
 
@@ -1179,7 +1186,9 @@ typedef struct {
     sfxHandle_t talkSound;
     sfxHandle_t landSound;
     sfxHandle_t hitSounds[4];
-    sfxHandle_t killBeepSounds[15];
+    sfxHandle_t ospHitSounds[3][4];
+    sfxHandle_t gotDamageSounds[4];
+    sfxHandle_t killBeepSounds[16];
     sfxHandle_t watrInSound;
     sfxHandle_t watrOutSound;
     sfxHandle_t watrUnSound;
@@ -2407,3 +2416,38 @@ void CG_ParticleMisc(qhandle_t pshader, vec3_t origin, int size, int duration, f
 void CG_ParticleExplosion(char* animStr, vec3_t origin, vec3_t vel, int duration, int sizeStart, int sizeEnd);
 extern qboolean initparticles;
 int CG_NewParticleArea(int num);
+
+#define CVAR_CG_CROSSHAIR_FLAGS (CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE)
+extern vmCvar_t cg_crosshairStyle;
+extern vmCvar_t cg_crosshairShape;
+extern vmCvar_t cg_crosshairSides;
+extern vmCvar_t cg_crosshairScale;
+extern vmCvar_t cg_crosshairThickness;
+extern vmCvar_t cg_crosshairGap;
+extern vmCvar_t cg_crosshairLength;
+extern vmCvar_t cg_crosshairInnerAlpha;
+extern vmCvar_t cg_crosshairOuter;
+extern vmCvar_t cg_crosshairOuterThickness;
+extern vmCvar_t cg_crosshairOuterGap;
+extern vmCvar_t cg_crosshairOuterLength;
+extern vmCvar_t cg_crosshairOuterAlpha;
+extern vmCvar_t cg_crosshairDot;
+extern vmCvar_t cg_crosshairDotSize;
+extern vmCvar_t cg_crosshairDotAlpha;
+extern vmCvar_t cg_crosshairOutline;
+extern vmCvar_t cg_crosshairOutlineThickness;
+extern vmCvar_t cg_crosshairOutlineAlpha;
+extern vmCvar_t cg_crosshairOutlineRGB;
+extern vmCvar_t cg_crosshairRGB;
+extern vmCvar_t cg_crosshairUseRGB;
+extern vmCvar_t cg_crosshairDynamic;
+extern vmCvar_t cg_crosshairDynamicSize;
+extern vmCvar_t cg_crosshairPreset;
+extern vmCvar_t cg_gunSkin;
+extern vmCvar_t cg_damagePlumStack;
+extern vmCvar_t cg_damagePlumStackTime;
+extern vmCvar_t cg_fullbright;
+extern vmCvar_t cg_damageSound;
+extern vmCvar_t cg_stackHitSounds;
+extern vmCvar_t cg_stackHitSoundsTimeout;
+void CG_OSP_HitBeepDamage(int damage);

@@ -254,6 +254,10 @@ void CG_PushReward(sfxHandle_t sfx, qhandle_t shader, int rewardCount) {
     }
 }
 
+static int cg_ospKillHitTime;
+static int cg_ospStackedDamage;
+static int cg_ospLastHitTime;
+
 static sfxHandle_t CG_HitBeepSound(const playerState_t* ps) {
     int tier = ps->generic1 >> 6;
 
@@ -279,13 +283,69 @@ static void CG_CheckHitSounds(const playerState_t* ps, const playerState_t* ops)
     if (ps->persistant[PERS_HITS] > ops->persistant[PERS_HITS]) {
         if (cg_killBeep.integer >= 1 &&
             ps->persistant[PERS_ATTACKEE_ARMOR] > ops->persistant[PERS_ATTACKEE_ARMOR]) {
+            cg_ospKillHitTime = cg.time;
             trap_S_StartLocalSoundVolume(cgs.media.killBeepSounds[cg_killBeep.integer - 1],
                                          CHAN_LOCAL_SOUND, s_killBeepVolume.value);
+        } else if (cg_hitBeep.integer == 10) {
+            trap_S_StartLocalSound(cgs.media.ospHitSounds[2][0], CHAN_LOCAL_SOUND);
+        } else if (cg_hitBeep.integer >= 4) {
         } else if (cg_hitBeep.integer) {
             trap_S_StartLocalSound(CG_HitBeepSound(ps), CHAN_LOCAL_SOUND);
         }
     } else if (ps->persistant[PERS_HITS] < ops->persistant[PERS_HITS] && cg_hitBeep.integer) {
         trap_S_StartLocalSound(cgs.media.hitTeamSound, CHAN_LOCAL_SOUND);
+    }
+}
+
+void CG_OSP_HitBeepDamage(int damage) {
+    int set, bracket, deltaTime;
+    sfxHandle_t sfx;
+
+    if (cg_hitBeep.integer < 4 || cg_hitBeep.integer > 9 || damage <= 0) {
+        return;
+    }
+    if (cg.time == cg_ospKillHitTime) {
+        return;
+    }
+
+    deltaTime = cg.time - cg_ospLastHitTime;
+    if (cg_stackHitSounds.integer && deltaTime >= 0 && deltaTime < cg_stackHitSoundsTimeout.integer) {
+        cg_ospStackedDamage += damage;
+    } else {
+        cg_ospStackedDamage = damage;
+    }
+    cg_ospLastHitTime = cg.time;
+    damage = cg_ospStackedDamage;
+
+    set = (cg_hitBeep.integer >= 8) ? 2 : (cg_hitBeep.integer >= 6) ? 1 : 0;
+    if (damage > 75) {
+        bracket = 3;
+    } else if (damage > 50) {
+        bracket = 2;
+    } else if (damage > 25) {
+        bracket = 1;
+    } else {
+        bracket = 0;
+    }
+    if (cg_hitBeep.integer & 1) {
+        bracket = 3 - bracket;
+    }
+
+    sfx = cgs.media.ospHitSounds[set][bracket];
+    if (sfx) {
+        trap_S_StartLocalSound(sfx, CHAN_LOCAL_SOUND);
+    }
+}
+
+static void CG_OSP_DamageTakenSound(int damage) {
+    int bracket;
+
+    if (!cg_damageSound.integer || damage < 3) {
+        return;
+    }
+    bracket = (damage <= 25) ? 0 : (damage <= 50) ? 1 : (damage <= 75) ? 2 : 3;
+    if (cgs.media.gotDamageSounds[bracket]) {
+        trap_S_StartLocalSound(cgs.media.gotDamageSounds[bracket], CHAN_LOCAL_SOUND);
     }
 }
 
@@ -420,6 +480,7 @@ void CG_TransitionPlayerState(playerState_t* ps, playerState_t* ops) {
     if (ps->damageEvent != ops->damageEvent && ps->damageCount) {
         cg.damageTime = (float)cg.time;
         CG_DamageFeedback(ps->damageYaw, ps->damagePitch, ps->damageCount);
+        CG_OSP_DamageTakenSound(ps->damageCount);
     }
 
     if (!cg.mapRestart) {

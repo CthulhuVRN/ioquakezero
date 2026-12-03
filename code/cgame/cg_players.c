@@ -347,19 +347,19 @@ static qboolean CG_RegisterClientModelname(clientInfo_t* ci, const char* modelNa
     return qtrue;
 }
 
-static const vec3_t cg_playerColors[26] = {
+static const vec3_t cg_playerColors[27] = {
     {1.0f, 0.0f, 0.0f},       {1.0f, 0.2734375f, 0.0f}, {1.0f, 0.5f, 0.0f},       {1.0f, 0.734375f, 0.0f},
     {1.0f, 1.0f, 0.0f},       {0.734375f, 1.0f, 0.0f},  {0.5f, 1.0f, 0.0f},       {0.2734375f, 1.0f, 0.0f},
     {0.0f, 1.0f, 0.0f},       {0.0f, 1.0f, 0.2734375f}, {0.0f, 1.0f, 0.5f},       {0.0f, 1.0f, 0.734375f},
     {0.0f, 1.0f, 1.0f},       {0.0f, 0.734375f, 1.0f},  {0.0f, 0.5f, 1.0f},       {0.0f, 0.2734375f, 1.0f},
     {0.0f, 0.0f, 1.0f},       {0.2734375f, 0.0f, 1.0f}, {0.5f, 0.0f, 1.0f},       {0.734375f, 0.0f, 1.0f},
     {1.0f, 0.0f, 1.0f},       {1.0f, 0.0f, 0.734375f},  {1.0f, 0.0f, 0.5f},       {1.0f, 0.0f, 0.2734375f},
-    {1.0f, 1.0f, 1.0f},       {0.5f, 0.5f, 0.5f}};
+    {1.0f, 1.0f, 1.0f},       {0.5f, 0.5f, 0.5f},      {0.0f, 0.0f, 0.0f}};
 
 static void CG_ColorFromString(const char* v, vec3_t color) {
     int index = atoi(v) - 1;
 
-    if (index < 0 || index > 25) {
+    if (index < 0 || index > 26) {
         index = 0;
     }
     VectorCopy(cg_playerColors[index], color);
@@ -709,6 +709,11 @@ static void CG_ResolveModelForClient(clientInfo_t* ci, int clientNum) {
     }
 
     skinForced = qfalse;
+    if (cg_fullbright.integer &&
+        (cgs.gametype < GT_TEAM || ci->team != viewerTeam ||
+         (cgs.gametype == GT_DUEL && viewerClient != clientNum))) {
+        forcedSkin = "fb";
+    }
     if (forcedSkin[0]) {
         Q_strncpyz(tmp, forcedModel[0] ? forcedModel : ci->modelName, sizeof(tmp));
         p = strtok(tmp, "/");
@@ -775,6 +780,8 @@ static qboolean CG_BuildClientInfo(int clientNum, const char* configstring, clie
 
     CG_ColorFromString(Info_ValueForKey(configstring, "c1"), newInfo.color1);
     CG_ColorFromString(Info_ValueForKey(configstring, "c2"), newInfo.color2);
+    newInfo.color1Index = atoi(Info_ValueForKey(configstring, "c1"));
+    newInfo.color2Index = atoi(Info_ValueForKey(configstring, "c2"));
 
     newInfo.c1RGBA[0] = 255 * newInfo.color1[0];
     newInfo.c1RGBA[1] = 255 * newInfo.color1[1];

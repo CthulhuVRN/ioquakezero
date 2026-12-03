@@ -24,7 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../ui/ui_shared.h"
 displayContextDef_t cgDC;
 
-static int cg_forceModelModCounts[6] = { -1, -1, -1, -1, -1, -1 };
+static int cg_forceModelModCounts[7] = { -1, -1, -1, -1, -1, -1, -1 };
 static int cg_hudFilesModCount = -1;
 static int cg_announcerModCount = -1;
 
@@ -190,6 +190,7 @@ vmCvar_t cg_addMarks;
 vmCvar_t cg_brassTime;
 vmCvar_t cg_viewsize;
 vmCvar_t cg_drawGun;
+vmCvar_t cg_gunSkin;
 vmCvar_t r_dynamicLight;
 vmCvar_t cg_gun_frame;
 vmCvar_t cg_gun_x;
@@ -281,8 +282,35 @@ vmCvar_t cg_crosshairHitColor;
 vmCvar_t cg_crosshairHitStyle;
 vmCvar_t cg_crosshairHitTime;
 vmCvar_t cg_crosshairPulse;
+vmCvar_t cg_crosshairStyle;
+vmCvar_t cg_crosshairShape;
+vmCvar_t cg_crosshairSides;
+vmCvar_t cg_crosshairScale;
+vmCvar_t cg_crosshairThickness;
+vmCvar_t cg_crosshairGap;
+vmCvar_t cg_crosshairLength;
+vmCvar_t cg_crosshairInnerAlpha;
+vmCvar_t cg_crosshairOuter;
+vmCvar_t cg_crosshairOuterThickness;
+vmCvar_t cg_crosshairOuterGap;
+vmCvar_t cg_crosshairOuterLength;
+vmCvar_t cg_crosshairOuterAlpha;
+vmCvar_t cg_crosshairDot;
+vmCvar_t cg_crosshairDotSize;
+vmCvar_t cg_crosshairDotAlpha;
+vmCvar_t cg_crosshairOutline;
+vmCvar_t cg_crosshairOutlineThickness;
+vmCvar_t cg_crosshairOutlineAlpha;
+vmCvar_t cg_crosshairOutlineRGB;
+vmCvar_t cg_crosshairRGB;
+vmCvar_t cg_crosshairUseRGB;
+vmCvar_t cg_crosshairDynamic;
+vmCvar_t cg_crosshairDynamicSize;
+vmCvar_t cg_crosshairPreset;
 vmCvar_t cg_damagePlum;
 vmCvar_t cg_damagePlumColorStyle;
+vmCvar_t cg_damagePlumStack;
+vmCvar_t cg_damagePlumStackTime;
 vmCvar_t cg_deadBodyColor;
 vmCvar_t cg_deadBodyDarken;
 vmCvar_t cg_drawCrosshairTeamHealth;
@@ -302,6 +330,9 @@ vmCvar_t cg_flagStyle;
 vmCvar_t cg_forceEnemyModel;
 vmCvar_t cg_forceTeamModel;
 vmCvar_t cg_hitBeep;
+vmCvar_t cg_damageSound;
+vmCvar_t cg_stackHitSounds;
+vmCvar_t cg_stackHitSoundsTimeout;
 vmCvar_t cg_impactSparks;
 vmCvar_t cg_impactSparksLifetime;
 vmCvar_t cg_impactSparksSize;
@@ -478,6 +509,7 @@ vmCvar_t cg_drawHitFriendTime;
 vmCvar_t cg_forceBlueTeamModel;
 vmCvar_t cg_forceDrawCrosshair;
 vmCvar_t cg_forceEnemySkin;
+vmCvar_t cg_fullbright;
 vmCvar_t cg_forceEnemyWeaponColor;
 vmCvar_t cg_forceRedTeamModel;
 vmCvar_t cg_forceTeamSkin;
@@ -567,6 +599,7 @@ typedef struct {
 static cvarTable_t cvarTable[] = {
     {&cg_autoswitch, "cg_autoswitch", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_drawGun, "cg_drawGun", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "3"},
+    {&cg_gunSkin, "cg_gunSkin", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&r_dynamicLight, "r_dynamicLight", "1", CVAR_ARCHIVE | CVAR_USERSAVE, "0", "2"},
     {&cg_zoomFov, "cg_zoomfov", "30", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "10", "130"},
     {&cg_fov, "cg_fov", "100", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "10", "130"},
@@ -664,7 +697,7 @@ static cvarTable_t cvarTable[] = {
     {&cg_bigFont, "ui_bigFont", "0.4", CVAR_ROM},
 
     {&cg_trueLightning, "cg_trueLightning", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
-    {&cg_lightningStyle, "cg_lightningStyle", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "1", "5"},
+    {&cg_lightningStyle, "cg_lightningStyle", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "1", "14"},
     {&cg_screenDamage, "cg_screenDamage", "0x700000C8", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_kickScale, "cg_kickScale", "0.25", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
 
@@ -682,8 +715,36 @@ static cvarTable_t cvarTable[] = {
     {&cg_crosshairHitStyle, "cg_crosshairHitStyle", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "8"},
     {&cg_crosshairHitTime, "cg_crosshairHitTime", "200.0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0.0", "1000.0"},
     {&cg_crosshairPulse, "cg_crosshairPulse", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_crosshairStyle, "cg_crosshairStyle", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairShape, "cg_crosshairShape", "1", CVAR_CG_CROSSHAIR_FLAGS, "0", "10"},
+    {&cg_crosshairSides, "cg_crosshairSides", "15", CVAR_CG_CROSSHAIR_FLAGS, "0", "15"},
+    {&cg_crosshairScale, "cg_crosshairScale", "1", CVAR_CG_CROSSHAIR_FLAGS, "0.25", "4"},
+    {&cg_crosshairThickness, "cg_crosshairThickness", "2", CVAR_CG_CROSSHAIR_FLAGS, "0.5", "16"},
+    {&cg_crosshairGap, "cg_crosshairGap", "4", CVAR_CG_CROSSHAIR_FLAGS, "0", "64"},
+    {&cg_crosshairLength, "cg_crosshairLength", "6", CVAR_CG_CROSSHAIR_FLAGS, "0", "64"},
+    {&cg_crosshairInnerAlpha, "cg_crosshairInnerAlpha", "1", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairOuter, "cg_crosshairOuter", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairOuterThickness, "cg_crosshairOuterThickness", "1.5", CVAR_CG_CROSSHAIR_FLAGS, "0.5", "16"},
+    {&cg_crosshairOuterGap, "cg_crosshairOuterGap", "9", CVAR_CG_CROSSHAIR_FLAGS, "0", "64"},
+    {&cg_crosshairOuterLength, "cg_crosshairOuterLength", "3", CVAR_CG_CROSSHAIR_FLAGS, "0", "64"},
+    {&cg_crosshairOuterAlpha, "cg_crosshairOuterAlpha", "0.6", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairDot, "cg_crosshairDot", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairDotSize, "cg_crosshairDotSize", "2", CVAR_CG_CROSSHAIR_FLAGS, "0.5", "16"},
+    {&cg_crosshairDotAlpha, "cg_crosshairDotAlpha", "1", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairOutline, "cg_crosshairOutline", "1", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairOutlineThickness, "cg_crosshairOutlineThickness", "1", CVAR_CG_CROSSHAIR_FLAGS, "0", "8"},
+    {&cg_crosshairOutlineAlpha, "cg_crosshairOutlineAlpha", "0.65", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairOutlineRGB, "cg_crosshairOutlineRGB", "0x000000FF", CVAR_CG_CROSSHAIR_FLAGS},
+    {&cg_crosshairRGB, "cg_crosshairRGB", "0xFFFFFFFF", CVAR_CG_CROSSHAIR_FLAGS},
+    {&cg_crosshairUseRGB, "cg_crosshairUseRGB", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairDynamic, "cg_crosshairDynamic", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "3"},
+    {&cg_crosshairDynamicSize, "cg_crosshairDynamicSize", "6", CVAR_CG_CROSSHAIR_FLAGS, "0", "32"},
+    {&cg_crosshairPreset, "cg_crosshairPreset", "", CVAR_CG_CROSSHAIR_FLAGS},
     {&cg_damagePlum, "cg_damagePlum", "g mg sg gl rl lg rg pg bfg gh cg ng pl hmg", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_damagePlumColorStyle, "cg_damagePlumColorStyle", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "1", "3"},
+    {&cg_damagePlumStack, "cg_damagePlumStack", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_damagePlumStackTime, "cg_damagePlumStackTime", "750", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0",
+     "2000"},
     {&cg_deadBodyColor, "cg_deadBodyColor", "0x101010FF", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_deadBodyDarken, "cg_deadBodyDarken", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_drawCrosshairTeamHealth, "cg_drawCrosshairTeamHealth", "2", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
@@ -702,14 +763,18 @@ static cvarTable_t cvarTable[] = {
     {&cg_flagStyle, "cg_flagStyle", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "1", "2"},
     {&cg_forceEnemyModel, "cg_forceEnemyModel", "", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_forceTeamModel, "cg_forceTeamModel", "", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
-    {&cg_hitBeep, "cg_hitBeep", "2", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "3"},
+    {&cg_hitBeep, "cg_hitBeep", "2", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "10"},
+    {&cg_damageSound, "cg_damageSound", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_ARCHIVE, "0", "1"},
+    {&cg_stackHitSounds, "cg_stackHitSounds", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_ARCHIVE, "0", "1"},
+    {&cg_stackHitSoundsTimeout, "cg_stackHitSoundsTimeout", "500", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_ARCHIVE, "0",
+     "2000"},
     {&cg_impactSparks, "cg_impactSparks", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_impactSparksLifetime, "cg_impactSparksLifetime", "250", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1000"},
     {&cg_impactSparksSize, "cg_impactSparksSize", "8", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "2", "16"},
     {&cg_impactSparksVelocity, "cg_impactSparksVelocity", "128", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "-128", "128"},
     {&cg_itemFx, "cg_itemFx", "7", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "7"},
     {&cg_itemTimers, "cg_itemTimers", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
-    {&cg_killBeep, "cg_killBeep", "7", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "15"},
+    {&cg_killBeep, "cg_killBeep", "7", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "16"},
     {&cg_levelTimerDirection, "cg_levelTimerDirection", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_lightningImpact, "cg_lightningImpact", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_lowAmmoWarningPercentile, "cg_lowAmmoWarningPercentile", "0.20", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0.01", "1.00"},
@@ -737,7 +802,7 @@ static cvarTable_t cvarTable[] = {
     {&cg_ambient, "s_ambient", "1", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE | CVAR_LATCH},
     {&ch_gameEvents, "ch_gameEvents", "1", CVAR_ARCHIVE},
     {&ch_recordMessage, "ch_recordMessage", "1", CVAR_ARCHIVE},
-    {&cg_lightningOpacity, "cg_lightningOpacity", "1", CVAR_ARCHIVE},
+    {&cg_lightningOpacity, "cg_lightningOpacity", "1", CVAR_ARCHIVE, "0", "1"},
     {&cg_enemyLightningOpacity, "cg_enemyLightningOpacity", "1", CVAR_ARCHIVE},
     {&cg_demoSkipPauses, "cg_demoSkipPauses", "1", CVAR_ARCHIVE},
     {&cg_demoRecording, "cl_demorecording", "0", CVAR_ROM},
@@ -880,6 +945,7 @@ static cvarTable_t cvarTable[] = {
     {&cg_forceBlueTeamModel, "cg_forceBlueTeamModel", "", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_forceDrawCrosshair, "cg_forceDrawCrosshair", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_forceEnemySkin, "cg_forceEnemySkin", "", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
+    {&cg_fullbright, "cg_fullbright", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_forceEnemyWeaponColor, "cg_forceEnemyWeaponColor", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_forceRedTeamModel, "cg_forceRedTeamModel", "", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_forceTeamSkin, "cg_forceTeamSkin", "", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
@@ -998,13 +1064,15 @@ void CG_UpdateCvars(void) {
             cg_forceModelModCounts[2] != cg_forceEnemyModel.modificationCount ||
             cg_forceModelModCounts[3] != cg_forceEnemySkin.modificationCount ||
             cg_forceModelModCounts[4] != cg_forceRedTeamModel.modificationCount ||
-            cg_forceModelModCounts[5] != cg_forceBlueTeamModel.modificationCount) {
+            cg_forceModelModCounts[5] != cg_forceBlueTeamModel.modificationCount ||
+            cg_forceModelModCounts[6] != cg_fullbright.modificationCount) {
             cg_forceModelModCounts[0] = cg_forceTeamModel.modificationCount;
             cg_forceModelModCounts[1] = cg_forceTeamSkin.modificationCount;
             cg_forceModelModCounts[2] = cg_forceEnemyModel.modificationCount;
             cg_forceModelModCounts[3] = cg_forceEnemySkin.modificationCount;
             cg_forceModelModCounts[4] = cg_forceRedTeamModel.modificationCount;
             cg_forceModelModCounts[5] = cg_forceBlueTeamModel.modificationCount;
+            cg_forceModelModCounts[6] = cg_fullbright.modificationCount;
             CG_NewClientInfo(cg.clientNum);
         }
         if (cg_hudFilesModCount != cg_hudFiles.modificationCount) {
@@ -1548,6 +1616,26 @@ static void CG_RegisterSounds(void) {
     cgs.media.hitSounds[1] = trap_S_RegisterSound("sound/feedback/hit1.ogg", qfalse);
     cgs.media.hitSounds[2] = trap_S_RegisterSound("sound/feedback/hit2.ogg", qfalse);
     cgs.media.hitSounds[3] = trap_S_RegisterSound("sound/feedback/hit3.ogg", qfalse);
+    {
+        static const char* const ospHitSets[3][4] = {
+            {"sound/feedback/hit25.wav", "sound/feedback/hit50.wav", "sound/feedback/hit75.wav",
+             "sound/feedback/hit100.wav"},
+            {"sound/feedback/hit25QC.wav", "sound/feedback/hit50QC.wav", "sound/feedback/hit75QC.wav",
+             "sound/feedback/hit100QC.wav"},
+            {"sound/feedback/damage_qc25.wav", "sound/feedback/damage_qc50.wav",
+             "sound/feedback/damage_qc75.wav", "sound/feedback/damage_qc100.wav"},
+        };
+        int s, d;
+
+        for (s = 0; s < 3; s++) {
+            for (d = 0; d < 4; d++) {
+                cgs.media.ospHitSounds[s][d] = trap_S_RegisterSound(ospHitSets[s][d], qfalse);
+            }
+        }
+        for (d = 0; d < 4; d++) {
+            cgs.media.gotDamageSounds[d] = cgs.media.ospHitSounds[2][d];
+        }
+    }
     cgs.media.killBeepSounds[0] = trap_S_RegisterSound("sound/feedback/impact1.ogg", qfalse);
     cgs.media.killBeepSounds[1] = trap_S_RegisterSound("sound/feedback/impact2.ogg", qfalse);
     cgs.media.killBeepSounds[2] = trap_S_RegisterSound("sound/feedback/impact3.ogg", qfalse);
@@ -1563,6 +1651,7 @@ static void CG_RegisterSounds(void) {
     cgs.media.killBeepSounds[12] = trap_S_RegisterSound("sound/feedback/cork_pop.wav", qfalse);
     cgs.media.killBeepSounds[13] = trap_S_RegisterSound("sound/feedback/cash_register.wav", qfalse);
     cgs.media.killBeepSounds[14] = trap_S_RegisterSound("sound/pure3/grapple/dink.wav", qfalse);
+    cgs.media.killBeepSounds[15] = trap_S_RegisterSound("sound/feedback/impact_qc.ogg", qfalse);
 
     cgs.media.watrInSound = trap_S_RegisterSound("sound/player/watr_in.ogg", qfalse);
     cgs.media.watrOutSound = trap_S_RegisterSound("sound/player/watr_out.ogg", qfalse);

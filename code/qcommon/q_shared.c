@@ -580,7 +580,8 @@ void Q_strncpyz(char* dest, const char* src, int destsize) {
         Com_Error(ERR_FATAL, "Q_strncpyz: NULL dest");
     }
     if (!src) {
-        Com_Error(ERR_FATAL, "Q_strncpyz: NULL src");
+        dest[0] = 0;
+        return;
     }
     if (destsize < 1) {
         Com_Error(ERR_FATAL, "Q_strncpyz: destsize < 1");
