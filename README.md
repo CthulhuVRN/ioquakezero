@@ -226,10 +226,17 @@ Si encuentras algún error, puedes reportarlo desde la sección de [Issues](http
 
 En lo posible, indica qué versión de ioquakelive estás utilizando, tu sistema operativo, el renderer y los pasos para reproducir el error.
 
-## Agradecimientos
+## Colaborar
 
-- [scryd1ke](https://github.com/scryd1ke), por sus aportes al código.
-- [mmranni](https://github.com/mmranni), por sus pruebas y reportes de errores.
+ioquakelive es un proyecto abierto a toda la comunidad de Quake Live. Si quieres contribuir al desarrollo, proponer mejoras o reportar errores, puedes hacerlo mediante un [pull request](https://github.com/foressssst/ioquakelive/pulls), un [issue](https://github.com/foressssst/ioquakelive/issues) o a través del [Discord de Quake Club](https://discord.gg/JKDWykm2Jy).
+
+Todos los aportes son bienvenidos.
+
+## Colaboradores
+
+- [@scryd1ke](https://github.com/scryd1ke)
+- [@Splicho](https://github.com/Splicho)
+- [@mmranni](https://github.com/mmranni)
 
 ## Créditos y licencia
 
