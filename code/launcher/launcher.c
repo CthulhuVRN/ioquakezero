@@ -15,6 +15,7 @@
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
+#include <winsock2.h>
 #define COBJMACROS
 #include <windows.h>
 #include <winhttp.h>
@@ -24,8 +25,12 @@
 #include <shlguid.h>
 #include <shlobj.h>
 #else
+#include <arpa/inet.h>
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <sys/file.h>
+#include <sys/select.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -94,7 +99,6 @@
 #define LOGO_X (COL_LEFT + 20.0f)
 #define TOP_MID 31.0f
 #define BAR_H 62.0f
-#define BAR_LINE 2.0f
 #define BAR_R 14.0f
 #define CTRL_R (COL_LEFT + COL_WIDE - 9.0f)
 #define VIG_W 160
@@ -104,6 +108,8 @@
 #define FALL_H 150.0f
 #define FALL_A 0.7f
 #define FALL_STEPS 8
+#define SINK_TOP 430.0f
+#define SINK_BOTTOM 516.0f
 #define CTRL_W 44.0f
 #define CTRL_H 36.0f
 #define CTRL_Y (TOP_MID - CTRL_H * 0.5f)
@@ -156,11 +162,15 @@
 #define SIDE_GAP 6.0f
 #define STEAM_ICON 17.0f
 #define DISCORD_ICON 17.0f
+#define SEAL_ICON 15.0f
+#define BOX_SEAL 18.0f
 #define ANIM_MAX 4
 #define ART_PAD 10.0f
 #define SIDE_LINE 17.0f
 #define SIDE_THUMB_W 52.0f
 #define SIDE_THUMB_H 38.0f
+#define LOCAL_MAX 512
+#define LOCAL_ROW 56.0f
 #define BOX_W 600.0f
 #define BOX_R 14.0f
 #define COVER_H 184.0f
@@ -205,11 +215,13 @@
 #define HUB_DEMO_MINI 5
 #define HUB_DEMO_MODES 6
 #define DEMO_ROW 56.0f
+#define SRV_ROW 44.0f
+#define SRV_MODES 7
 #define DEMO_DAY 40.0f
 #define HUB_ROWS 128
 #define HUB_TEXT 0x40000
 #define HUB_CHART_PTS 1100
-#define TRACK_HEAD 0.4f
+#define TRACK_HEAD 1.6f
 #define TRACK_CAPS 1.5f
 #define TRACK_BUTTON 1.2f
 #define TRACK_NAV 1.4f
@@ -416,6 +428,7 @@ enum {
     BTN_HUB_NEXT,
     BTN_HUB_BACK,
     BTN_HUB_DEMOS_ALL,
+    BTN_HUB_FOLDER,
     BTN_HUB_ROW_0,
     BTN_HUB = BTN_HUB_ROW_0 + HUB_ROWS,
     BTN_FR_STEAM,
@@ -547,13 +560,15 @@ extern const unsigned char launcherSteam[];
 extern const unsigned int launcherSteamSize;
 extern const unsigned char launcherDiscord[];
 extern const unsigned int launcherDiscordSize;
+extern const unsigned char launcherSeal[];
+extern const unsigned int launcherSealSize;
 extern const char launcherFlagCodes[];
 extern const unsigned int launcherFlagEnds[];
 extern const unsigned char launcherFlags[];
 
 static SDL_Window* window;
 static SDL_Renderer* renderer;
-static image_t hero, heroSoft, shade, logo, iconMore, iconCheck, iconSlash, iconGear, iconSteam, iconDiscord, iconPlay;
+static image_t hero, heroSoft, shade, logo, iconMore, iconCheck, iconSlash, iconGear, iconSteam, iconDiscord, iconPlay, iconSeal;
 static float artX, artY, artMidX, artMidY, artGoalX, artGoalY;
 static float uiScale = 1.0f;
 static const float artBox[4] = {-12.0f, -26.0f, UI_W + 24.0f, UI_H + 24.0f};
@@ -664,7 +679,7 @@ typedef struct {
 typedef struct {
     char name[64], raw[96], avatar[160], country[4], clanTag[24], clanPic[160], steamId[24];
     int team, score;
-    bool clan;
+    bool clan, ioql;
 } player_t;
 typedef struct {
     char key[200];
@@ -679,7 +694,7 @@ typedef struct {
     Uint32 titleColor;
     int status, elo, rank, total, left, kind;
     float kd, lg, rg;
-    bool clan, haveKd, haveLg, haveRg;
+    bool clan, haveKd, haveLg, haveRg, linked;
 } profile_t;
 typedef struct {
     char key[200];
@@ -698,6 +713,14 @@ static int shotCount, shotsNewCount, shotsNewNext, shotsTriedCount, shotsJobCoun
 static SDL_AtomicInt shotsState;
 static SDL_Thread* shotsThread;
 static server_t servers[SRV_MAX], serversNext[SRV_MAX];
+typedef struct {
+    server_t s;
+    int ping;
+    bool club;
+} listed_t;
+static listed_t srvList[STEAMW_MAX];
+static int srvCount, sidePick[SIDE_ROWS], sideCount, srvShown[48], srvShownCount;
+static Uint64 srvAt;
 static int serverCount, serversNextCount, serversTotal;
 static SDL_AtomicInt serversState;
 static SDL_Thread* serversThread;
@@ -792,7 +815,6 @@ static bool frOpen, frFold = true, frSample, frForce, frCardInvite;
 static Uint64 frProbeUntil;
 static float frListGoal, frListView, frListPull, frListMost;
 static bool Friends_Over(float x, float y);
-static bool Fr_IsFriend(const char* steamId);
 static bool Fr_CanInvite(void);
 static float Box_Invite(float x, float y, float w, bool draw);
 static float Box_Friends(float x, float y, float w, bool draw);
@@ -5407,6 +5429,10 @@ static void Live_Extras(player_t* pl, char* seg) {
 }
 
 enum { PRO_LOADING, PRO_READY, PRO_MISSING, PRO_FAILED };
+
+static bool Club_On(void) {
+    return meProfile.status == PRO_READY && meProfile.linked;
+}
 enum { PRO_NONE, PRO_RANKED, PRO_PLACEMENT, PRO_INACTIVE };
 
 static void Json_Cut(char* text, const char* key, char* out, size_t size) {
@@ -5543,7 +5569,7 @@ static void Live_Identity(player_t* list, int n) {
 
 enum { HUB_PROFILE, HUB_MATCHES, HUB_RANKING, HUB_SERVERS, HUB_MATCH, HUB_DEMOS, HUB_VIEWS };
 enum { WHY_NONE, WHY_PLACEMENT, WHY_INACTIVE, WHY_BANNED };
-enum { HIT_NONE, HIT_MATCH, HIT_PLAYER, HIT_SERVER, HIT_SERVER_JOIN, HIT_DEMO_PLAY, HIT_DEMO_GET, HIT_WORLD_JOIN };
+enum { HIT_NONE, HIT_MATCH, HIT_PLAYER, HIT_SERVER, HIT_SERVER_JOIN, HIT_DEMO_PLAY, HIT_DEMO_GET, HIT_LOCAL_PLAY };
 enum { SUB_SUMMARY, SUB_WEAPONS, SUB_MEDALS, SUB_FLAGS };
 
 typedef struct {
@@ -5739,6 +5765,8 @@ static bool hubOpen, hubFonts;
 static int hubTab, hubMode, hubSeason = HUB_SEASONS - 1, hubGamesMode, hubPage = 1, hubRankMode, hubRankPage = 1, hubSub, hubHitCount;
 static int hubDemoMode, hubDemoPage = 1;
 static char hubDemoWho[24];
+static Uint64 localAt;
+static bool hubDemoLocal = true;
 static float hubHeat, hubGoal[HUB_VIEWS], hubView[HUB_VIEWS], hubMost[HUB_VIEWS], hubPull[HUB_VIEWS], hubSwap = 1.0f, hubHue;
 static int hubShown = -1;
 static Uint32 hubHueBody = COL_P1;
@@ -5753,6 +5781,9 @@ static float Hub_ProDemos(float y);
 static const char* Map_Title(const char* map);
 static void Box_Open(const server_t* s);
 static void Box_Show(const server_t* s, bool foreign);
+static void Srv_Build(void);
+static void World_Want(Uint64 every);
+static void Ping_Want(Uint64 every);
 
 static SDL_Thread* hubFontThread;
 static SDL_AtomicInt hubFontState;
@@ -6637,7 +6668,7 @@ static void Hub_Open(int tab, const char* steamId) {
         Slot_Clear(&slotStats);
         Slot_Clear(&slotGames);
     }
-    if (!hubWho[0] && meProfile.status == PRO_READY) {
+    if (!hubWho[0] && Club_On()) {
         SDL_strlcpy(hubWho, meProfile.steamId, sizeof(hubWho));
     }
     for (i = 0; i < (int)SDL_arraysize(hubSlots); i++) {
@@ -6650,6 +6681,9 @@ static void Hub_Open(int tab, const char* steamId) {
     }
     hubTab = tab;
     hubOpen = true;
+    if (tab == HUB_DEMOS && hubDemoLocal) {
+        localAt = 0;
+    }
     boxOpen = false;
     optsOpen = false;
     langOpen = false;
@@ -6749,6 +6783,8 @@ static int SDLCALL Live_Thread(void* unused) {
             pl->team = q ? SDL_atoi(q) : 0;
             q = Json_Value(seg, "\"score\"");
             pl->score = q ? SDL_atoi(q) : 0;
+            q = Json_Value(seg, "\"ioql\"");
+            pl->ioql = q && !SDL_strncmp(q, "true", 4);
             if (pl->name[0]) {
                 n++;
             }
@@ -7046,9 +7082,9 @@ static void Shots_Poll(void) {
     }
     shotsJobCount = 0;
     Shots_Want("*default");
-    for (i = 0; serversLoaded && i < (hubOpen && hubTab == HUB_SERVERS ? serverCount : SDL_min(serverCount, SIDE_ROWS)); i++) {
-        if (Shot_Name(servers[i].map)) {
-            Shots_Want(servers[i].map);
+    for (i = 0; i < sideCount; i++) {
+        if (sidePick[i] < srvCount && Shot_Name(srvList[sidePick[i]].s.map)) {
+            Shots_Want(srvList[sidePick[i]].s.map);
         }
     }
     Hub_Shots();
@@ -7265,6 +7301,20 @@ static bool Me_Find(char* out, size_t size) {
     return Steam_IdValid(out);
 }
 
+static bool Me_Linked(const char* id) {
+    char url[128];
+    char* text = malloc(HUB_TEXT);
+    bool linked;
+
+    if (!text) {
+        return false;
+    }
+    SDL_snprintf(url, sizeof(url), SITE "/api/player/%s", id);
+    linked = Http_Get(url, text, HUB_TEXT) && SDL_strstr(text, "\"isRegistered\":true");
+    free(text);
+    return linked;
+}
+
 static int SDLCALL Me_Thread(void* unused) {
     (void)unused;
 #ifdef LAUNCHER_SHOT
@@ -7277,6 +7327,9 @@ static int SDLCALL Me_Thread(void* unused) {
 #endif
     if (Me_Find(meNext.steamId, sizeof(meNext.steamId))) {
         Profile_Load(&meNext);
+        if (meNext.status == PRO_READY) {
+            meNext.linked = Me_Linked(meNext.steamId);
+        }
     } else {
         meNext.status = PRO_MISSING;
     }
@@ -7496,7 +7549,7 @@ static void Pics_Poll(void) {
         Pic_Want("f:", pl->country);
         Pic_Want("c:", pl->clan ? (pl->clanPic[0] ? pl->clanPic : CLAN_DEFAULT) : "");
     }
-    if (meProfile.status == PRO_READY) {
+    if (Club_On()) {
         Pic_Want("a:", meProfile.avatar);
     }
     Hub_Pics();
@@ -8300,14 +8353,14 @@ static void Draw_Hero(const image_t* image, float alpha) {
     Draw_ImageAt(image, box[0] - ART_PAD + artX, box[1] - ART_PAD + artY, box[2] + ART_PAD * 2.0f, box[3] + ART_PAD * 2.0f, alpha, false);
 }
 
-static void Draw_Fall(float h, float alpha) {
+static void Draw_Fall(float top, float bottom, float from, float to) {
     SDL_Vertex v[(FALL_STEPS + 1) * 2];
     int idx[FALL_STEPS * 6], i;
 
     SDL_zeroa(v);
     for (i = 0; i <= FALL_STEPS; i++) {
-        float t = (float)i / (float)FALL_STEPS, y = Px_Y(h * t);
-        SDL_FColor c = { 0.0f, 0.0f, 0.0f, alpha * (1.0f - t * t * (3.0f - 2.0f * t)) };
+        float t = (float)i / (float)FALL_STEPS, y = Px_Y(top + (bottom - top) * t);
+        SDL_FColor c = { 0.0f, 0.0f, 0.0f, from + (to - from) * t * t * (3.0f - 2.0f * t) };
 
         v[i * 2].position.x = Px_X(0.0f);
         v[i * 2 + 1].position.x = Px_X(UI_W);
@@ -8330,7 +8383,9 @@ static void Draw_Fall(float h, float alpha) {
 static void Draw_Art(void) {
     if (hero.tex) {
         Draw_Hero(&hero, 1.0f);
-        Draw_Fall(FALL_H, FALL_A);
+        Draw_Fall(0.0f, FALL_H, FALL_A, 0.0f);
+        Draw_Fall(SINK_TOP, SINK_BOTTOM, 0.0f, 1.0f);
+        Draw_Rect(0.0f, SINK_BOTTOM, UI_W, UI_H - SINK_BOTTOM, COL_BLACK);
     }
 }
 
@@ -8421,7 +8476,6 @@ static void Draw_Bar(void) {
     Draw_Shadow(COL_LEFT, -BAR_R, COL_WIDE, BAR_H + BAR_R, BAR_R, 1.0f);
     Draw_Round(COL_LEFT - 1.0f, -BAR_R, COL_WIDE + 2.0f, BAR_H + BAR_R + 1.0f, BAR_R + 1.0f, COL_RING);
     Draw_Round(COL_LEFT, -BAR_R, COL_WIDE, BAR_H + BAR_R, BAR_R, COL_P1);
-    Draw_Rect(COL_LEFT, 0.0f, COL_WIDE, BAR_LINE, COL_P4);
 }
 
 static void Draw_Panel(void) {
@@ -8493,13 +8547,7 @@ static bool Nav_Shown(void) {
 }
 
 static bool Nav_Has(int i) {
-    if (navTabs[i] == HUB_MATCHES) {
-        return meProfile.status == PRO_READY;
-    }
-    if (navTabs[i] == HUB_RANKING) {
-        return meProfile.status != PRO_MISSING;
-    }
-    return true;
+    return (navTabs[i] != HUB_MATCHES && navTabs[i] != HUB_RANKING) || Club_On();
 }
 
 static int Nav_Active(void) {
@@ -8639,16 +8687,18 @@ static Uint32 Col_Gray(float level, float alpha) {
     return (v << 24) | (v << 16) | (v << 8) | (Uint32)(SDL_clamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
 }
 
-static void Draw_CapsFit(int fontIndex, float x, float mid, Uint32 rgba, const char* text, float track, float width) {
+static float Draw_CapsFit(int fontIndex, float x, float mid, Uint32 rgba, const char* text, float track, float width) {
     const char* fit;
 
     textTrack = track;
     fit = Text_Fit(fontIndex, Text_Upper(text), width);
+    width = Text_Width(fontIndex, fit, -1);
     Draw_Text(fontIndex, x, Text_Mid(fontIndex, mid), rgba, fit, -1);
     textTrack = 0.0f;
+    return width;
 }
 
-static void Draw_NameFit(int fontIndex, float x, float mid, Uint32 rgba, const char* raw, float track, float width) {
+static float Draw_NameFit(int fontIndex, float x, float mid, Uint32 rgba, const char* raw, float track, float width) {
     nameRune_t r[NAME_RUNES + 3];
     int n, i;
 
@@ -8670,7 +8720,9 @@ static void Draw_NameFit(int fontIndex, float x, float mid, Uint32 rgba, const c
         }
     }
     Draw_Runes(fontIndex, x, Text_Mid(fontIndex, mid), rgba, r, n);
+    width = Runes_Width(fontIndex, r, n);
     textTrack = 0.0f;
+    return width;
 }
 
 static void Draw_Thumb(const char* map, float x, float y, float w, float h) {
@@ -8710,29 +8762,57 @@ static void Draw_Fill(float x, float y, float w, const server_t* s) {
     }
 }
 
-static void Side_Row(const server_t* s, float x, float y, float w, float hot) {
-    char line[64], head[sizeof(s->name)];
-    float tx = x + 12.0f + SIDE_THUMB_W + 14.0f, bw = SDL_max(Draw_Count(0.0f, 0.0f, s, false, true), 52.0f);
-    float room = x + w - 14.0f - bw - 16.0f - tx, block, top;
-    const char *rest = NULL, *p = s->name;
+static const char* Text_Split(int fontIndex, const char* text, float room, char* head, size_t size) {
+    static const char* const seps[2] = {" | ", " "};
+    const char *p, *cut = NULL;
+    int i;
 
-    textTrack = 0.88f;
-    if (Text_Width(FONT_SV_SIDE, s->name, -1) > room) {
-        while ((p = SDL_strstr(p, " | ")) != NULL) {
-            if (Text_Width(FONT_SV_SIDE, s->name, (int)(p - s->name)) <= room) {
-                rest = p + 3;
-                SDL_strlcpy(head, s->name, (size_t)(p - s->name) + 1);
+    if (Text_Width(fontIndex, text, -1) <= room) {
+        return NULL;
+    }
+    for (i = 0; i < 2 && !cut; i++) {
+        for (p = SDL_strstr(text, seps[i]); p; p = SDL_strstr(p + 1, seps[i])) {
+            if (p > text && Text_Width(fontIndex, text, (int)(p - text)) <= room) {
+                cut = p;
             }
-            p += 3;
         }
     }
+    if (!cut) {
+        return NULL;
+    }
+    SDL_strlcpy(head, text, SDL_min((size_t)(cut - text) + 1, size));
+    cut += SDL_strlen(seps[i - 1]);
+    while (*cut == ' ') {
+        cut++;
+    }
+    return *cut ? cut : NULL;
+}
+
+static void Draw_Seal(float x, float mid, float size) {
+    Draw_Image(&iconSeal, x, mid - size * 0.5f, size, size, 1.0f);
+}
+
+static void Side_Row(const listed_t* l, float x, float y, float w, float hot) {
+    const server_t* s = &l->s;
+    char line[64], head[sizeof(s->name)];
+    float tx = x + 12.0f + SIDE_THUMB_W + 14.0f, bw = SDL_max(Draw_Count(0.0f, 0.0f, s, false, true), 52.0f);
+    float room = x + w - 14.0f - bw - 16.0f - tx, seal = l->club ? SEAL_ICON + 6.0f : 0.0f, block, top, at;
+    const char *rest, *last;
+
+    textTrack = 0.88f;
+    rest = Text_Split(FONT_SV_SIDE, s->name, room, head, sizeof(head));
     block = SIDE_LINE * (rest ? 2.0f : 1.0f) + 19.0f;
     top = y + (SIDE_ROW_H - block) * 0.5f;
     Draw_Round(x, y, w, SIDE_ROW_H, BUTTON_R, Col_Mix(COL_P3, COL_P4, hot));
     Draw_Thumb(s->map, x + 12.0f, y + (SIDE_ROW_H - SIDE_THUMB_H) * 0.5f, SIDE_THUMB_W, SIDE_THUMB_H);
-    Draw_Text(FONT_SV_SIDE, tx, Text_Mid(FONT_SV_SIDE, top + SIDE_LINE * 0.5f), COL_WHITE, Text_Fit(FONT_SV_SIDE, rest ? head : s->name, room), -1);
     if (rest) {
-        Draw_Text(FONT_SV_SIDE, tx, Text_Mid(FONT_SV_SIDE, top + SIDE_LINE * 1.5f), COL_WHITE, Text_Fit(FONT_SV_SIDE, rest, room), -1);
+        Draw_Text(FONT_SV_SIDE, tx, Text_Mid(FONT_SV_SIDE, top + SIDE_LINE * 0.5f), COL_WHITE, Text_Fit(FONT_SV_SIDE, head, room), -1);
+    }
+    at = top + SIDE_LINE * (rest ? 1.5f : 0.5f);
+    last = Text_Fit(FONT_SV_SIDE, rest ? rest : s->name, room - seal);
+    Draw_Text(FONT_SV_SIDE, tx, Text_Mid(FONT_SV_SIDE, at), COL_WHITE, last, -1);
+    if (l->club) {
+        Draw_Seal(tx + Text_Width(FONT_SV_SIDE, last, -1) + 6.0f, at, SEAL_ICON);
     }
     textTrack = 0.0f;
     SDL_snprintf(line, sizeof(line), "%s - %s", s->mode, Map_Title(s->map));
@@ -8746,7 +8826,7 @@ static void Draw_SideHead(void) {
     Uint32 link = Col_Mix(COL_W70, COL_WHITE, hot);
 
     Draw_Label(x, w - sw - MORE_ICON - 24.0f, COL_WHITE, T(TXT_SERVERS_SIDE));
-    if (!serversLoaded) {
+    if (!srvCount) {
         return;
     }
     Button_Set(BTN_SERVERS, x + w - sw - MORE_ICON - 12.0f, mid - 16.0f, sw + MORE_ICON + 12.0f, 32.0f, true);
@@ -8754,12 +8834,29 @@ static void Draw_SideHead(void) {
     Draw_Spin(&iconMore, x + w - MORE_ICON + 2.0f * hot, mid - MORE_ICON * 0.5f, 90.0f, link);
 }
 
+static void Side_Pick(void) {
+    int i, pass;
+
+    sideCount = 0;
+    for (pass = 0; pass < 2; pass++) {
+        for (i = 0; i < srvCount && sideCount < SIDE_ROWS; i++) {
+            if ((srvList[i].s.players > 0) == (pass == 0)) {
+                sidePick[sideCount++] = i;
+            }
+        }
+    }
+}
+
 static void Draw_SideServers(float y) {
     float x = SIDE_X, w = SIDE_W;
     int i, n;
 
+    World_Want(300000);
+    Srv_Build();
+    Ping_Want(300000);
+    Side_Pick();
     n = (int)((PLAY_Y - 52.0f - y + SIDE_GAP) / (SIDE_ROW_H + SIDE_GAP));
-    n = SDL_min(n, SDL_min(serverCount, SIDE_ROWS));
+    n = SDL_min(n, sideCount);
     if (n > 0 && !waveServers) {
         waveServers = true;
         waveSide.at = Anim_Now();
@@ -8770,7 +8867,7 @@ static void Draw_SideServers(float y) {
         float ry = y + (float)i * (SIDE_ROW_H + SIDE_GAP);
 
         Button_Set(BTN_SIDE_0 + i, x, ry, w, SIDE_ROW_H, true);
-        Side_Row(&servers[i], x, ry, w, heat[BTN_SIDE_0 + i]);
+        Side_Row(&srvList[sidePick[i]], x, ry, w, heat[BTN_SIDE_0 + i]);
     }
     waveNow = NULL;
 }
@@ -9276,8 +9373,11 @@ static void Draw_Options(void) {
         }
         Draw_Text(FONT_TEXT, b->x + 14.0f, Text_Mid(FONT_TEXT, mid), Col_Alpha(on ? COL_WHITE : Col_Mix(COL_W70, COL_WHITE, hot), open),
                   T(labels[i]), -1);
-        if (on) {
-            Draw_Spin(&iconCheck, b->x + b->w - 14.0f - CHECK_ICON, mid - CHECK_ICON * 0.5f, 0.0f, Col_Alpha(COL_WHITE, open));
+        if (i >= 4) {
+            float sw = 30.0f, sh = 18.0f, sx = b->x + b->w - 14.0f - sw, sy = mid - sh * 0.5f;
+
+            Draw_Round(sx, sy, sw, sh, sh * 0.5f, Col_Alpha(on ? COL_WHITE : COL_P4, open));
+            Draw_Round(on ? sx + sw - sh + 3.0f : sx + 3.0f, sy + 3.0f, sh - 6.0f, sh - 6.0f, (sh - 6.0f) * 0.5f, Col_Alpha(on ? COL_INK : COL_W70, open));
         }
     }
 }
@@ -9400,8 +9500,8 @@ static float Box_List(float x, float y, float w, int which, bool draw) {
             continue;
         }
         if (draw) {
-            float mid = row + BOX_ROW * 0.5f, sw = 0.0f, nx, top = SDL_max(row, boxClipTop), bottom = SDL_min(row + BOX_ROW, boxClipBottom);
-            bool can = pl->steamId[0] && boxOpen && bottom > top;
+            float mid = row + BOX_ROW * 0.5f, sw = 0.0f, nx, room, top = SDL_max(row, boxClipTop), bottom = SDL_min(row + BOX_ROW, boxClipBottom);
+            bool can = pl->steamId[0] && boxOpen && bottom > top && Club_On();
 
             Button_Set(BTN_PLR_0 + i, x, top, w, bottom - top, can);
             if (can && heat[BTN_PLR_0 + i] > 0.0f) {
@@ -9412,13 +9512,12 @@ static float Box_List(float x, float y, float w, int which, bool draw) {
                 sw = Text_Width(FONT_SV_SCORE, num, -1) + 12.0f;
                 Draw_Text(FONT_SV_SCORE, x + w - 6.0f - sw + 12.0f, Text_Mid(FONT_SV_SCORE, mid), COL_WHITE, num, -1);
             }
-            nx = x + 6.0f;
-            if (Fr_IsFriend(pl->steamId)) {
-                Draw_Round(nx, mid - 3.5f, 7.0f, 7.0f, 3.5f, COL_GOLD);
-                nx += 13.0f;
+            nx = Player_Badges(pl, x + 6.0f, mid);
+            room = x + w - 6.0f - sw - nx - (pl->ioql ? SEAL_ICON + 6.0f : 0.0f);
+            nx += Draw_NameFit(FONT_SV_NAME, nx, mid, which == 3 ? COL_W70 : COL_WHITE, pl->raw, 0.5f, room);
+            if (pl->ioql) {
+                Draw_Seal(nx + 6.0f, mid, SEAL_ICON);
             }
-            nx = Player_Badges(pl, nx, mid);
-            Draw_NameFit(FONT_SV_NAME, nx, mid, which == 3 ? COL_W70 : COL_WHITE, pl->raw, 0.5f, x + w - 6.0f - sw - nx);
         }
         row += BOX_ROW;
         n++;
@@ -9518,12 +9617,32 @@ static void Box_Score(float cx, float mid) {
     Score_Side(cx + dw * 0.5f + 22.0f + bw * 0.5f, mid, 2, liveScore[1]);
 }
 
+static bool Box_Title(float x, float mid, float room) {
+    char upper[sizeof(boxServer.name)], head[sizeof(boxServer.name)];
+    const char* rest;
+    float seal = boxForeign ? 0.0f : BOX_SEAL + 8.0f, wide;
+
+    SDL_strlcpy(upper, Text_Upper(boxServer.name), sizeof(upper));
+    textTrack = TRACK_CAPS;
+    rest = Text_Split(FONT_BOXNAME, upper, room - seal, head, sizeof(head));
+    textTrack = 0.0f;
+    if (rest) {
+        Draw_CapsFit(FONT_BOXNAME, x, mid - 24.0f, COL_WHITE, head, TRACK_CAPS, room);
+    }
+    wide = Draw_CapsFit(FONT_BOXNAME, x, mid, COL_WHITE, rest ? rest : upper, TRACK_CAPS, room - seal);
+    if (!boxForeign) {
+        Draw_Seal(x + wide + 8.0f, mid, BOX_SEAL);
+    }
+    return rest != NULL;
+}
+
 static void Draw_Box(void) {
     char line[160];
     const shot_t* shot = Shot_Find(boxServer.map);
     const shot_t* fallback = Shot_Find("*default");
     float e = boxHeat * boxHeat * (3.0f - 2.0f * boxHeat), content, bodyH, h, x, y, top, fy, cw, bx, most;
     SDL_Rect clip;
+    bool two;
 
     if (e <= 0.0f) {
         return;
@@ -9551,10 +9670,10 @@ static void Draw_Box(void) {
         line[0] = '\0';
     }
     Draw_Caps(FONT_SV_HEAD, x + 24.0f, y + 28.0f, COL_W85, line, 1.1f);
+    two = Box_Title(x + 24.0f, y + COVER_H - 46.0f, BOX_W - 48.0f);
     if (liveLoaded && Mode_Teams(boxServer.mode) && Live_State(liveGame) == TXT_STATE_PLAYING && liveScore[0] >= 0 && liveScore[1] >= 0) {
-        Box_Score(x + BOX_W * 0.5f, y + COVER_H * 0.5f);
+        Box_Score(x + BOX_W * 0.5f, y + COVER_H * 0.5f - (two ? 12.0f : 0.0f));
     }
-    Draw_CapsFit(FONT_BOXNAME, x + 24.0f, y + COVER_H - 46.0f, COL_WHITE, boxServer.name, TRACK_CAPS, BOX_W - 48.0f);
     if (boxServer.mode[0]) {
         SDL_snprintf(line, sizeof(line), "%s - %s", boxServer.mode, boxServer.map);
     } else {
@@ -9597,7 +9716,7 @@ static void Draw_Box(void) {
 
 
 static void Draw_Me(void) {
-    if (meProfile.status == PRO_READY && gameFound && !install.active && setup.step == STEP_NONE) {
+    if (Club_On() && gameFound && !install.active && setup.step == STEP_NONE) {
         char key[sizeof(pics[0].key)];
         const pic_t* pic;
         float x = CTRL_R - CTRL_W * 6.0f, mid = TOP_MID;
@@ -9898,20 +10017,15 @@ static float Hub_Tabs(int first, int count, const char* const* names, int select
     return x;
 }
 
-static void Hub_RowBack(float x, float y, float w, float h, int index, float hot) {
-    if (index & 1) {
-        Draw_Round(x, y, w, h, 8.0f, Col_Alpha(tone.p3, 0.45f));
-    }
+static void Hub_RowBack(float x, float y, float w, float h, float hot) {
     if (hot > 0.0f) {
         Draw_Round(x, y, w, h, 8.0f, Col_Alpha(tone.p3, hot));
     }
 }
 
-static void Hub_HeadRow(float x, float w, float mid) {
-    Draw_Round(x, mid - 16.0f, w, 32.0f, 8.0f, tone.p3);
-}
 
 static float Hub_Card(float y, float h, const char* title, const char* aside) {
+    Draw_Shadow(HUB_IN, y, HUB_CW, h, HUB_R, 0.3f);
     Draw_Round(HUB_IN, y, HUB_CW, h, HUB_R, tone.p2);
     if (title) {
         Draw_Caps(FONT_HUB_SECTION, HUB_IN + HUB_PAD, y + HUB_PAD + 12.0f, tone.ink, title, 0.8f);
@@ -10493,7 +10607,6 @@ static void Hub_GameHead(float x, float w, float mid) {
     float col[8];
     int i;
 
-    Hub_HeadRow(x, w, mid);
     Game_Columns(x + 8.0f, w - 16.0f, col);
     for (i = 0; i < 5; i++) {
         Draw_Caps(FONT_HUB_MONO, col[2 + i], mid, tone.ink2, T(labels[i]), 1.6f);
@@ -10506,7 +10619,7 @@ static void Hub_GameRow(const hubGame_t* g, int index, float x, float y, float w
     Uint32 c;
 
     hot = Hub_Hit(HIT_MATCH, index, g->id, x, y, w, 54.0f);
-    Hub_RowBack(x, y, w, 54.0f, index, hot);
+    Hub_RowBack(x, y, w, 54.0f, hot);
     Game_Columns(x + 8.0f, w - 16.0f, col);
     c = g->win ? COL_OK : g->draw ? tone.ink2 : COL_MAL;
     Hub_Center(FONT_HUB_RESULT, col[0] + 20.0f, mid, c, g->win ? "W" : g->draw ? "E" : "L");
@@ -10721,7 +10834,6 @@ static void Demo_Head(float x, float w, float mid) {
     float col[9];
     int i;
 
-    Hub_HeadRow(x, w, mid);
     Demo_Columns(x + 8.0f, w - 16.0f, col);
     for (i = 0; i < 5; i++) {
         Draw_Caps(FONT_HUB_MONO, col[1 + i], mid, tone.ink2, T(labels[i]), 1.6f);
@@ -10775,7 +10887,6 @@ static void Demo_Row(const hubDemos_t* ds, int index, bool profile, float x, flo
     Uint32 ink;
 
     Demo_Columns(x + 8.0f, w - 16.0f, col);
-    Hub_RowBack(x, y, w, DEMO_ROW, index, 0.0f);
     Hub_Shot(d->map, col[0], mid - 20.0f, 64.0f, 40.0f, 6.0f, 1.0f);
     Draw_CapsFit(FONT_HUB_SEASON, col[1], mid - 8.0f, tone.ink, d->server[0] ? d->server : "-", 0.4f, col[2] - col[1] - 14.0f);
     if (failed) {
@@ -10876,21 +10987,223 @@ static float Demo_List(const hubDemos_t* ds, int count, bool profile, float x, f
     return y;
 }
 
+typedef struct {
+    char file[128], title[128], map[32], mode[16], day[12], hour[8];
+    Sint64 bytes;
+    SDL_Time when;
+} localDemo_t;
+static localDemo_t localDemos[LOCAL_MAX];
+static int localCount;
+
+static bool Local_Word(const char* s, size_t most, bool digits) {
+    size_t n = SDL_strlen(s), i;
+
+    if (n < 2 || n >= most) {
+        return false;
+    }
+    for (i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+
+        if (!SDL_isalpha(c) && !(digits && (SDL_isdigit(c) || c == '_'))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void Local_Parse(localDemo_t* d) {
+    char base[128], *field[6], *p, sep;
+    int n = 0;
+    size_t i;
+
+    SDL_strlcpy(base, d->file, sizeof(base));
+    p = SDL_strrchr(base, '.');
+    if (p) {
+        *p = '\0';
+    }
+    SDL_strlcpy(d->title, base, sizeof(d->title));
+    d->map[0] = d->mode[0] = '\0';
+    sep = SDL_strchr(base, '~') ? '~' : '-';
+    p = base;
+    while (n < 6) {
+        char* cut = SDL_strchr(p, sep);
+
+        field[n++] = p;
+        if (!cut) {
+            break;
+        }
+        *cut = '\0';
+        p = cut + 1;
+    }
+    if (sep == '~' && n >= 4) {
+        field[0] = field[2];
+        field[1] = field[3];
+    } else if (sep == '-' && n >= 3) {
+        int k = 2;
+
+        while (k < n && !SDL_isdigit((unsigned char)field[k][0])) {
+            k++;
+        }
+        if (k >= n) {
+            return;
+        }
+        field[1] = field[k - 1];
+    } else {
+        return;
+    }
+    if (!Local_Word(field[0], sizeof(d->mode), false) || !Local_Word(field[1], sizeof(d->map), true)) {
+        return;
+    }
+    SDL_strlcpy(d->mode, field[0], sizeof(d->mode));
+    SDL_strlcpy(d->map, field[1], sizeof(d->map));
+    for (i = 0; d->map[i]; i++) {
+        d->map[i] = (char)SDL_tolower((unsigned char)d->map[i]);
+    }
+}
+
+static SDL_EnumerationResult SDLCALL Local_Each(void* data, const char* dir, const char* name) {
+    char path[1200];
+    const char* ext = SDL_strrchr(name, '.');
+    SDL_PathInfo info;
+    SDL_DateTime dt;
+    localDemo_t* d;
+
+    (void)data;
+    if (localCount >= LOCAL_MAX || !ext || SDL_strncasecmp(ext, ".dm_", 4) || SDL_strlen(name) >= sizeof(localDemos[0].file)) {
+        return SDL_ENUM_CONTINUE;
+    }
+    SDL_snprintf(path, sizeof(path), "%s%s", dir, name);
+    if (!SDL_GetPathInfo(path, &info) || info.type != SDL_PATHTYPE_FILE) {
+        return SDL_ENUM_CONTINUE;
+    }
+    d = &localDemos[localCount++];
+    SDL_zerop(d);
+    SDL_strlcpy(d->file, name, sizeof(d->file));
+    d->bytes = (Sint64)info.size;
+    d->when = info.modify_time;
+    if (SDL_TimeToDateTime(info.modify_time, &dt, true)) {
+        SDL_snprintf(d->day, sizeof(d->day), "%04d-%02d-%02d", dt.year, dt.month, dt.day);
+        SDL_snprintf(d->hour, sizeof(d->hour), "%02d:%02d", dt.hour, dt.minute);
+    }
+    Local_Parse(d);
+    return SDL_ENUM_CONTINUE;
+}
+
+static int SDLCALL Local_Newer(const void* a, const void* b) {
+    SDL_Time ta = ((const localDemo_t*)a)->when, tb = ((const localDemo_t*)b)->when;
+
+    return ta < tb ? 1 : ta > tb ? -1 : 0;
+}
+
+static void Local_Scan(void) {
+    char path[1200];
+
+    SDL_snprintf(path, sizeof(path), "%sbaseq3/demos", basePath);
+    localCount = 0;
+    SDL_EnumerateDirectory(path, Local_Each, NULL);
+    if (localCount > 1) {
+        SDL_qsort(localDemos, (size_t)localCount, sizeof(localDemos[0]), Local_Newer);
+    }
+    localAt = SDL_GetTicks();
+}
+
+static void Local_Folder(void) {
+    char path[1200];
+
+    SDL_snprintf(path, sizeof(path), "%sbaseq3/demos", basePath);
+    SDL_CreateDirectory(path);
+    SDL_OpenURL(path);
+}
+
+static void Local_Row(const localDemo_t* d, int index, float x, float y, float w, const float* col) {
+    char line[160], size[24];
+    float mid = y + LOCAL_ROW * 0.5f, bh = 32.0f, by = mid - bh * 0.5f;
+    Uint32 ink;
+
+    Hub_Shot(d->map, x + 8.0f, mid - 20.0f, 64.0f, 40.0f, 6.0f, 1.0f);
+    if (d->map[0]) {
+        SDL_snprintf(line, sizeof(line), "%s - %s", Text_Upper(d->mode), Map_Title(d->map));
+        Draw_CapsFit(FONT_HUB_SEASON, col[0], mid - 8.0f, tone.ink, line, 0.4f, col[1] - col[0] - 14.0f);
+        Hub_Fit(FONT_HUB_DATO, col[0], mid + 10.0f, tone.ink2, d->file, col[1] - col[0] - 14.0f);
+    } else {
+        Hub_Fit(FONT_HUB_RIVAL, col[0], mid, tone.ink, d->title, col[1] - col[0] - 14.0f);
+    }
+    Hub_Plain(FONT_HUB_DATO, col[1], mid, tone.ink2, d->hour[0] ? d->hour : "-", 0.0f);
+    Demo_Size((int)SDL_min(d->bytes, (Sint64)SDL_MAX_SINT32), size, sizeof(size));
+    Hub_Plain(FONT_HUB_DATO, col[2], mid, tone.ink2, size, 0.0f);
+    Row_Fill(HIT_LOCAL_PLAY, index, false, col[3], by, 32.0f, bh, &ink);
+    Draw_Spin(&iconPlay, col[3] + (32.0f - CHECK_ICON) * 0.5f + 1.0f, mid - CHECK_ICON * 0.5f, 0.0f, ink);
+}
+
+static float Local_View(float y, float top) {
+    char day[64];
+    float x = HUB_IN + HUB_PAD, w = HUB_CW - HUB_PAD * 2.0f, bw = Caps_Width(FONT_BOXBTN, T(TXT_DEMO_FOLDER), TRACK_BUTTON) + 36.0f;
+    float col[4], ty, body, ry;
+    int i, groups = 0;
+
+    Hub_Button(BTN_HUB_FOLDER, HUB_IN + HUB_CW - bw, top + 10.0f - 20.0f, T(TXT_DEMO_FOLDER), tone.p3, tone.p4);
+    if (!localAt || SDL_GetTicks() - localAt > 5000) {
+        Local_Scan();
+    }
+    if (!localCount) {
+        body = Hub_Empty(0.0f, 0.0f, w, T(TXT_DEMO_LOCAL_EMPTY), false);
+        Hub_Card(y, HUB_PAD * 2.0f + body, NULL, NULL);
+        Hub_Empty(x, y + HUB_PAD, w, T(TXT_DEMO_LOCAL_EMPTY), true);
+        return y + HUB_PAD * 2.0f + body;
+    }
+    for (i = 0; i < localCount; i++) {
+        groups += !i || SDL_strcmp(localDemos[i].day, localDemos[i - 1].day);
+    }
+    body = 28.0f + (float)groups * DEMO_DAY + (float)localCount * LOCAL_ROW;
+    ty = Hub_Card(y, HUB_PAD * 2.0f + body, NULL, NULL);
+    col[3] = x + w - 8.0f - 32.0f;
+    col[2] = col[3] - 14.0f - 72.0f;
+    col[1] = col[2] - 14.0f - 56.0f;
+    col[0] = x + 8.0f + 64.0f + 14.0f;
+    Draw_Caps(FONT_HUB_MONO, col[0], ty + 10.0f, tone.ink2, T(TXT_DEMO_NAME), 1.6f);
+    Draw_Caps(FONT_HUB_MONO, col[1], ty + 10.0f, tone.ink2, T(TXT_DEMO_TIME), 1.6f);
+    Draw_Caps(FONT_HUB_MONO, col[2], ty + 10.0f, tone.ink2, T(TXT_DEMO_SIZE), 1.6f);
+    ry = ty + 28.0f;
+    for (i = 0; i < localCount; i++) {
+        if (!i || SDL_strcmp(localDemos[i].day, localDemos[i - 1].day)) {
+            if (Hub_Visible(ry, DEMO_DAY)) {
+                if (i) {
+                    Draw_Rect(x + 8.0f, ry + 6.0f, w - 16.0f, 1.0f, Col_Alpha(tone.ink2, 0.18f));
+                }
+                Demo_DayName(localDemos[i].day, day, sizeof(day));
+                Draw_Caps(FONT_HUB_SEASON, x + 8.0f, ry + DEMO_DAY * 0.5f + 4.0f, tone.ink, day, 0.78f);
+            }
+            ry += DEMO_DAY;
+        }
+        if (Hub_Visible(ry, LOCAL_ROW)) {
+            Local_Row(&localDemos[i], i, x, ry, w, col);
+        }
+        ry += LOCAL_ROW;
+    }
+    return y + HUB_PAD * 2.0f + body;
+}
+
 static float Hub_DemosView(float y) {
     static const char* modes[HUB_DEMO_MODES + 1];
-    const char* tabs[2] = {T(TXT_DEMO_ALL), T(TXT_DEMO_MINE)};
+    const char* tabs[3] = {T(TXT_DEMO_LOCAL), T(TXT_DEMO_CLUB), T(TXT_DEMO_MINE)};
     const hubDemos_t* ds = &hubDemos;
     const char* modeName = hubDemoMode ? hubModeName[hubDemoModes[hubDemoMode - 1]] : NULL;
     char line[128];
     float x = HUB_IN + HUB_PAD, w = HUB_CW - HUB_PAD * 2.0f, ty, body;
-    bool mine = meProfile.status == PRO_READY;
-    int i, selected = !hubDemoWho[0] ? 0 : mine && !SDL_strcmp(hubDemoWho, meProfile.steamId) ? 1 : -1;
+    bool mine = Club_On();
+    int i, selected = hubDemoLocal ? 0 : !hubDemoWho[0] ? 1 : mine && !SDL_strcmp(hubDemoWho, meProfile.steamId) ? 2 : -1;
 
+    if (!mine) {
+        return Local_View(y + 20.0f + 24.0f, y);
+    }
+    Hub_Tabs(BTN_HUB_SUB_0, 3, tabs, selected, HUB_IN, y + 10.0f, FONT_HUB_TAB, 0.96f, 30.0f);
+    if (hubDemoLocal) {
+        return Local_View(y + 20.0f + 24.0f, y);
+    }
     modes[0] = T(TXT_HUB_ALL);
     for (i = 0; i < HUB_DEMO_MODES; i++) {
         modes[i + 1] = hubModeName[hubDemoModes[i]];
     }
-    Hub_Tabs(BTN_HUB_SUB_0, mine ? 2 : 1, tabs, selected, HUB_IN, y + 10.0f, FONT_HUB_TAB, 0.96f, 30.0f);
     Hub_Tabs(BTN_HUB_MODE_0, HUB_DEMO_MODES + 1, modes, hubDemoMode, HUB_IN, y + 44.0f, FONT_HUB_SEASON, 0.78f, 20.0f);
     y += 54.0f + 24.0f;
     if (!Slot_Ready(&slotDemos) || ds->status != PRO_READY) {
@@ -10992,7 +11305,6 @@ static float Hub_RankView(float y) {
     labels[n++] = TXT_HUB_TIER;
     labels[n++] = TXT_HUB_COL_ELO;
     labels[n++] = TXT_HUB_COL_KD;
-    Hub_HeadRow(x, w, ty + 10.0f);
     for (i = 0; i < n; i++) {
         if (i == 1) {
             Draw_Caps(FONT_HUB_MONO, col[i], ty + 10.0f, tone.ink2, T(labels[i]), 1.6f);
@@ -11016,7 +11328,7 @@ static float Hub_RankView(float y) {
         if (cover) {
             Draw_Banner(&cover->img, x, ry, w, RANK_ROW, 8.0f, (0.62f + 0.28f * hot) * cover->heat);
         } else {
-            Hub_RowBack(x, ry, w, RANK_ROW, i, hot);
+            Hub_RowBack(x, ry, w, RANK_ROW, hot);
         }
         SDL_strlcpy(line, r->rank > 0 ? "" : "\xe2\x80\x94", sizeof(line));
         if (r->rank > 0) {
@@ -11072,9 +11384,8 @@ static float Hub_RankView(float y) {
     return y + HUB_PAD * 2.0f + body;
 }
 
-static server_t worldList[STEAMW_MAX];
 static steamWorld_t worldRaw[STEAMW_MAX];
-static int worldPing[STEAMW_MAX], worldCount, worldSeen = -1, hubSrvTab;
+static int hubSrvTab;
 static Uint64 worldAskAt;
 
 static const char* World_Mode(const char* tags) {
@@ -11093,11 +11404,11 @@ static const char* World_Mode(const char* tags) {
     return Text_Upper(first);
 }
 
-static void World_Want(void) {
+static void World_Want(Uint64 every) {
     Uint64 now = SDL_GetTicks();
     int state = SteamW_State();
 
-    if (state == STEAMW_LOADING || (worldAskAt && now - worldAskAt < 60000 && state != STEAMW_IDLE)) {
+    if (gameProcess || state == STEAMW_LOADING || (worldAskAt && now - worldAskAt < every && state != STEAMW_IDLE)) {
         return;
     }
     worldAskAt = now;
@@ -11108,7 +11419,7 @@ static void World_Want(void) {
 static bool World_Fake(void) {
     const char* v = SDL_getenv("LAUNCHER_MUNDO");
 
-    return v && SDL_strcmp(v, "vacio");
+    return v && SDL_strcmp(v, "vacio") && SDL_strcmp(v, "real");
 }
 
 static int World_Sample(void) {
@@ -11133,155 +11444,436 @@ static int World_Sample(void) {
         w->max = nums[i][1];
         w->bots = nums[i][2];
         w->ping = nums[i][3];
+        w->vac = true;
     }
     return n;
 }
 #endif
 
-static void World_Sync(void) {
-    int v = SteamF_Version(), n, i, k;
+#define PING_MAX 1400
+#define PING_BURST 20
 
-#ifdef LAUNCHER_SHOT
-    if (World_Fake()) {
-        v = -2;
-    }
+typedef struct {
+    Uint64 key, sent;
+    int ping;
+} pingJob_t;
+
+#ifdef _WIN32
+typedef SOCKET pingSocket_t;
+typedef int pingLen_t;
+#define PING_BAD INVALID_SOCKET
+#else
+typedef int pingSocket_t;
+typedef socklen_t pingLen_t;
+#define PING_BAD (-1)
 #endif
-    if (v == worldSeen) {
+
+static pingJob_t pingJobs[PING_MAX], pingKnown[PING_MAX];
+static int pingJobCount, pingKnownCount;
+static SDL_AtomicInt pingState;
+static Uint64 pingAt;
+static bool pingIdle;
+
+static Uint64 Ping_Key(const char* addr) {
+    unsigned a, b, c, d, port;
+
+    if (SDL_sscanf(addr, "%u.%u.%u.%u:%u", &a, &b, &c, &d, &port) != 5 || a > 255 || b > 255 || c > 255 || d > 255 || !port || port > 65535) {
+        return 0;
+    }
+    return ((Uint64)((a << 24) | (b << 16) | (c << 8) | d) << 16) | port;
+}
+
+static int SDLCALL Ping_Order(const void* a, const void* b) {
+    Uint64 x = ((const pingJob_t*)a)->key, y = ((const pingJob_t*)b)->key;
+
+    return x < y ? -1 : x > y;
+}
+
+static pingJob_t* Ping_Find(Uint64 key, int count) {
+    pingJob_t probe;
+
+    probe.key = key;
+    return key ? (pingJob_t*)SDL_bsearch(&probe, pingKnown, (size_t)count, sizeof(pingKnown[0]), Ping_Order) : NULL;
+}
+
+static int Ping_Ms(const char* addr) {
+    const pingJob_t* known = Ping_Find(Ping_Key(addr), pingKnownCount);
+
+    return known ? known->ping : -1;
+}
+
+static void Ping_Send(pingSocket_t s, Uint64 key, const unsigned char* data, int size) {
+    struct sockaddr_in to;
+
+    SDL_zero(to);
+    to.sin_family = AF_INET;
+    to.sin_addr.s_addr = htonl((Uint32)(key >> 16));
+    to.sin_port = htons((Uint16)(key & 0xFFFF));
+    sendto(s, (const char*)data, size, 0, (const struct sockaddr*)&to, sizeof(to));
+}
+
+static void Ping_Read(pingSocket_t s, const unsigned char* ask, int size) {
+    unsigned char reply[1400], again[64];
+    struct sockaddr_in from;
+    pingLen_t len;
+    Uint64 key;
+    int n, i;
+
+    for (;;) {
+        len = sizeof(from);
+        n = (int)recvfrom(s, (char*)reply, sizeof(reply), 0, (struct sockaddr*)&from, &len);
+        if (n < 0) {
+            return;
+        }
+        if (n < 5 || reply[0] != 0xFF || reply[1] != 0xFF || reply[2] != 0xFF || reply[3] != 0xFF) {
+            continue;
+        }
+        key = ((Uint64)ntohl(from.sin_addr.s_addr) << 16) | ntohs(from.sin_port);
+        for (i = 0; i < pingJobCount && pingJobs[i].key != key; i++) {
+        }
+        if (i == pingJobCount || pingJobs[i].ping >= 0) {
+            continue;
+        }
+        if (reply[4] == 'A' && n >= 9 && size + 4 <= (int)sizeof(again)) {
+            SDL_memcpy(again, ask, (size_t)size);
+            SDL_memcpy(again + size, reply + 5, 4);
+            Ping_Send(s, key, again, size + 4);
+            pingJobs[i].sent = SDL_GetTicks();
+        } else if (reply[4] == 'I') {
+            pingJobs[i].ping = (int)SDL_min(SDL_GetTicks() - pingJobs[i].sent, 999);
+        }
+    }
+}
+
+static int SDLCALL Ping_Thread(void* unused) {
+    static const unsigned char ask[] = "\xFF\xFF\xFF\xFFTSource Engine Query";
+    pingSocket_t s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    Uint64 last = 0;
+    int next = 0, i;
+
+    (void)unused;
+    if (s != PING_BAD) {
+#ifdef _WIN32
+        u_long on = 1;
+
+        ioctlsocket(s, FIONBIO, &on);
+#else
+        fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK);
+#endif
+        for (;;) {
+            struct timeval tick = {0, 2000};
+            fd_set ready;
+            Uint64 now = SDL_GetTicks();
+
+            if (next < pingJobCount && now - last >= 10) {
+                for (i = 0; i < PING_BURST && next < pingJobCount; i++, next++) {
+                    pingJobs[next].sent = now;
+                    Ping_Send(s, pingJobs[next].key, ask, (int)sizeof(ask));
+                }
+                last = now;
+            }
+            FD_ZERO(&ready);
+            FD_SET(s, &ready);
+            select((int)s + 1, &ready, NULL, NULL, &tick);
+            Ping_Read(s, ask, (int)sizeof(ask));
+            if (next >= pingJobCount && SDL_GetTicks() - last > 1500) {
+                break;
+            }
+        }
+#ifdef _WIN32
+        closesocket(s);
+#else
+        close(s);
+#endif
+    }
+    SDL_SetAtomicInt(&pingState, 2);
+    Wake();
+    return 0;
+}
+
+static void Ping_Merge(void) {
+    int i, old = pingKnownCount;
+
+    for (i = 0; i < pingJobCount; i++) {
+        pingJob_t* known = Ping_Find(pingJobs[i].key, old);
+
+        if (known) {
+            known->ping = pingJobs[i].ping;
+        } else if (pingKnownCount < PING_MAX) {
+            pingKnown[pingKnownCount++] = pingJobs[i];
+        }
+    }
+    SDL_qsort(pingKnown, (size_t)pingKnownCount, sizeof(pingKnown[0]), Ping_Order);
+}
+
+#ifdef _WIN32
+static void Ping_Sockets(void) {
+    static bool ready;
+    WSADATA wsa;
+
+    if (!ready) {
+        ready = WSAStartup(MAKEWORD(2, 2), &wsa) == 0;
+    }
+}
+#endif
+
+static void Ping_Want(Uint64 every) {
+    Uint64 now = SDL_GetTicks(), key;
+    int i, state = SDL_GetAtomicInt(&pingState);
+    SDL_Thread* thread;
+    bool all;
+
+    if (state == 1 || gameProcess) {
         return;
     }
-    worldSeen = v;
-    n = SteamW_Copy(worldRaw, STEAMW_MAX);
+    if (state == 2) {
+        Ping_Merge();
+        SDL_SetAtomicInt(&pingState, 0);
+        srvAt = 0;
+        return;
+    }
+    all = !pingAt || now - pingAt >= every;
+    pingJobCount = 0;
+    for (i = 0; i < srvCount && pingJobCount < PING_MAX; i++) {
+        key = Ping_Key(srvList[i].s.addr);
+        if (key && (all || !Ping_Find(key, pingKnownCount))) {
+            pingJobs[pingJobCount].key = key;
+            pingJobs[pingJobCount].sent = 0;
+            pingJobs[pingJobCount].ping = -1;
+            pingJobCount++;
+        }
+    }
+    pingIdle = !pingJobCount;
+    if (!pingJobCount) {
+        return;
+    }
+#ifdef _WIN32
+    Ping_Sockets();
+#endif
+    if (all) {
+        pingAt = now;
+    }
+    SDL_SetAtomicInt(&pingState, 1);
+    thread = SDL_CreateThread(Ping_Thread, "ping", NULL);
+    if (thread) {
+        SDL_DetachThread(thread);
+    } else {
+        SDL_SetAtomicInt(&pingState, 0);
+    }
+}
+
+static int Srv_Club(const char* addr) {
+    int k;
+
+    for (k = 0; k < serverCount; k++) {
+        if (!SDL_strcmp(servers[k].addr, addr)) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+static int SDLCALL Srv_Order(const void* a, const void* b) {
+    const listed_t* x = (const listed_t*)a;
+    const listed_t* y = (const listed_t*)b;
+    int px = x->ping < 0 ? SDL_MAX_SINT32 : x->ping, py = y->ping < 0 ? SDL_MAX_SINT32 : y->ping;
+
+    if (px != py) {
+        return px < py ? -1 : 1;
+    }
+    if (x->s.players != y->s.players) {
+        return y->s.players - x->s.players;
+    }
+    return SDL_strcmp(x->s.name, y->s.name);
+}
+
+static void Srv_Build(void) {
+    Uint64 now = SDL_GetTicks();
+    bool seen[SRV_MAX];
+    int n, i, k;
+
+    if (srvAt && now - srvAt < 500) {
+        return;
+    }
+    srvAt = now;
+    SDL_zeroa(seen);
+    n = SteamF_State() == STEAMF_UP ? SteamW_Copy(worldRaw, STEAMW_MAX) : 0;
 #ifdef LAUNCHER_SHOT
-    if (v == -2) {
+    if (World_Fake()) {
         n = World_Sample();
     }
 #endif
-    worldCount = 0;
-    for (i = 0; i < n; i++) {
+    srvCount = 0;
+    for (i = 0; i < n && srvCount < STEAMW_MAX; i++) {
         const steamWorld_t* w = &worldRaw[i];
-        server_t* s = &worldList[worldCount];
-        bool ours = w->password;
+        listed_t* l = &srvList[srvCount];
 
-        for (k = 0; k < serverCount && !ours; k++) {
-            ours = !SDL_strcmp(servers[k].addr, w->addr);
+        k = Srv_Club(w->addr);
+        if (k >= 0) {
+            seen[k] = true;
         }
-        if (ours) {
+        if (w->password || (!w->vac && k < 0)) {
             continue;
         }
-        SDL_zerop(s);
-        Server_Name(w->name, s->name, sizeof(s->name));
-        SDL_strlcpy(s->map, w->map, sizeof(s->map));
-        SDL_strlcpy(s->mode, World_Mode(w->tags), sizeof(s->mode));
-        SDL_strlcpy(s->addr, w->addr, sizeof(s->addr));
-        s->players = SDL_max(0, w->players - w->bots);
-        s->max = w->max;
-        worldPing[worldCount++] = w->ping;
+        if (k >= 0) {
+            l->s = servers[k];
+        } else {
+            SDL_zero(l->s);
+            Server_Name(w->name, l->s.name, sizeof(l->s.name));
+            SDL_strlcpy(l->s.map, w->map, sizeof(l->s.map));
+            SDL_strlcpy(l->s.mode, World_Mode(w->tags), sizeof(l->s.mode));
+            SDL_strlcpy(l->s.addr, w->addr, sizeof(l->s.addr));
+            l->s.players = SDL_max(0, w->players - w->bots);
+            l->s.max = w->max;
+        }
+        l->ping = Ping_Ms(w->addr);
+#ifdef LAUNCHER_SHOT
+        if (World_Fake()) {
+            l->ping = w->ping;
+        }
+#endif
+        l->club = k >= 0 && Club_On();
+        srvCount++;
     }
+    for (k = 0; k < serverCount && srvCount < STEAMW_MAX; k++) {
+        if (!seen[k]) {
+            srvList[srvCount].s = servers[k];
+            srvList[srvCount].ping = Ping_Ms(servers[k].addr);
+            srvList[srvCount].club = Club_On();
+#ifdef LAUNCHER_SHOT
+            if (World_Fake()) {
+                srvList[srvCount].ping = 9 + k;
+            }
+#endif
+            srvCount++;
+        }
+    }
+    SDL_qsort(srvList, (size_t)srvCount, sizeof(srvList[0]), Srv_Order);
 }
 
-static float Hub_WorldView(float y) {
-    char line[96];
-    float x = HUB_IN + HUB_PAD, w = HUB_CW - HUB_PAD * 2.0f, ty, col[6], bw = Caps_Width(FONT_BOXBTN, T(TXT_JOIN), TRACK_BUTTON) + 32.0f, fr;
-    int i, state = SteamW_State();
-    bool sample = false;
-
+static bool Shot_World(void) {
 #ifdef LAUNCHER_SHOT
-    sample = World_Fake();
-#endif
-    if (!sample) {
-        World_Want();
-        if (SteamF_State() != STEAMF_UP) {
-            return Hub_Note(y, T(TXT_WORLD_STEAM));
-        }
-    }
-    World_Sync();
-    if (!worldCount) {
-        return Hub_Note(y, T(state == STEAMW_DONE || state == STEAMW_FAILED ? TXT_WORLD_EMPTY : TXT_WORLD_LOADING));
-    }
-    fr = (w - 16.0f - 64.0f - 112.0f - 56.0f - bw - 14.0f * 5.0f) / 2.4f;
-    col[0] = x + 8.0f;
-    col[1] = col[0] + 64.0f + 14.0f;
-    col[2] = col[1] + fr * 1.6f + 14.0f;
-    col[3] = col[2] + fr * 0.8f + 14.0f;
-    col[4] = col[3] + 112.0f + 14.0f;
-    col[5] = col[4] + 56.0f + 14.0f;
-    ty = Hub_Card(y, HUB_PAD * 2.0f + 28.0f + (float)worldCount * DEMO_ROW, NULL, NULL);
-    Hub_HeadRow(x, w, ty + 10.0f);
-    Draw_Caps(FONT_HUB_MONO, col[1], ty + 10.0f, tone.ink2, T(TXT_COL_SERVER), 1.6f);
-    Draw_Caps(FONT_HUB_MONO, col[2], ty + 10.0f, tone.ink2, T(TXT_COL_MODE), 1.6f);
-    Draw_Caps(FONT_HUB_MONO, col[3], ty + 10.0f, tone.ink2, T(TXT_COL_PLAYERS), 1.6f);
-    Draw_Caps(FONT_HUB_MONO, col[4], ty + 10.0f, tone.ink2, T(TXT_COL_PING), 1.6f);
-    for (i = 0; i < worldCount; i++) {
-        const server_t* s = &worldList[i];
-        float ry = ty + 28.0f + DEMO_ROW * (float)i, mid = ry + DEMO_ROW * 0.5f, cw;
-        Uint32 ink;
+    const char* v = SDL_getenv("LAUNCHER_MUNDO");
+    int state = SteamW_State();
 
-        if (!Hub_Visible(ry, DEMO_ROW)) {
-            continue;
+    return !v || SDL_strcmp(v, "real") || ((state == STEAMW_DONE || state == STEAMW_FAILED) && SDL_GetAtomicInt(&pingState) == 0 && pingIdle) || SDL_GetTicks() > 60000;
+#else
+    return true;
+#endif
+}
+
+static int Srv_Find(const char* addr) {
+    int i;
+
+    for (i = 0; i < srvCount; i++) {
+        if (!SDL_strcmp(srvList[i].s.addr, addr)) {
+            return i;
         }
-        Hub_RowBack(x, ry, w, DEMO_ROW, i, 0.0f);
-        Row_Fill(HIT_WORLD_JOIN, i, false, col[5], mid - 16.0f, bw, 32.0f, &ink);
-        Hub_CapsCenter(FONT_BOXBTN, col[5] + bw * 0.5f, mid, ink, T(TXT_JOIN), TRACK_BUTTON);
-        Draw_Thumb(s->map, col[0], mid - 20.0f, 64.0f, 40.0f);
-        Draw_Text(FONT_SV_LIST, col[1], Text_Mid(FONT_SV_LIST, mid), tone.ink, Text_Fit(FONT_SV_LIST, s->name, col[2] - col[1] - 14.0f), -1);
-        SDL_snprintf(line, sizeof(line), "%s - %s", s->mode, Map_Title(s->map));
-        Draw_CapsFit(FONT_HUB_MAPLINE, col[2], mid, tone.ink2, line, 0.69f, col[3] - col[2] - 14.0f);
-        cw = Draw_Count(0.0f, 0.0f, s, false, true);
-        Draw_Count(col[3] + cw, mid - 6.0f, s, true, true);
-        Draw_Fill(col[3], mid + 10.0f, 96.0f, s);
-        SDL_snprintf(line, sizeof(line), "%d", worldPing[i]);
-        Draw_Text(FONT_HUB_RANKSTAT, col[4], Text_Mid(FONT_HUB_RANKSTAT, mid), worldPing[i] < 80 ? COL_OK : worldPing[i] < 150 ? tone.ink2 : COL_MAL, line, -1);
     }
-    return ty + 28.0f + (float)worldCount * DEMO_ROW + HUB_PAD;
+    return -1;
+}
+
+static const char* const srvModes[SRV_MODES] = {"CA", "CTF", "DUEL", "TDM", "FFA", "FT", "RACE"};
+
+static bool Srv_Match(const listed_t* l) {
+    return !hubSrvTab || (hubSrvTab == 1 ? l->club : !SDL_strcasecmp(l->s.mode, srvModes[hubSrvTab - 2]));
 }
 
 static float Hub_ServersView(float y) {
+    static const char* tabs[SRV_MODES + 2];
     char line[96];
-    float x = HUB_IN + HUB_PAD, w = HUB_CW - HUB_PAD * 2.0f, ty, col[6], bw = Caps_Width(FONT_BOXBTN, T(TXT_JOIN), TRACK_BUTTON) + 32.0f, fr;
-    const char* tabs[2] = {T(TXT_WORLD_QC), T(TXT_WORLD_ALL)};
-    int i;
+    float x = HUB_IN + HUB_PAD, w = HUB_CW - HUB_PAD * 2.0f, bw = Caps_Width(FONT_BOXBTN, T(TXT_JOIN), TRACK_BUTTON) + 32.0f;
+    float name = x + 8.0f + 56.0f + 14.0f, meta = name + 400.0f, end = x + w - 34.0f, ping = end - 72.0f - 56.0f, bx = ping - 24.0f - bw;
+    float ty, body;
+    int i, k = 0, shown = 0, state = SteamW_State();
+    bool steam = SteamF_State() == STEAMF_UP, club = Club_On();
 
-    Hub_Tabs(BTN_HUB_MODE_0, 2, tabs, hubSrvTab, HUB_IN, y + 10.0f, FONT_HUB_TAB, 0.96f, 30.0f);
+    if (!club && hubSrvTab == 1) {
+        hubSrvTab = 0;
+    }
+    tabs[0] = T(TXT_HUB_ALL);
+    tabs[1] = club ? T(TXT_WORLD_QC) : tabs[0];
+    for (i = 0; i < SRV_MODES; i++) {
+        tabs[i + 2] = srvModes[i];
+    }
+    Hub_Tabs(BTN_HUB_MODE_0, SRV_MODES + 1 + club, club ? tabs : tabs + 1, club || !hubSrvTab ? hubSrvTab : hubSrvTab - 1, HUB_IN, y + 10.0f, FONT_HUB_SEASON, 0.78f, 20.0f);
     y += 20.0f + 24.0f;
-    if (hubSrvTab == 1) {
-        return Hub_WorldView(y);
+    World_Want(60000);
+    Srv_Build();
+    Ping_Want(60000);
+    srvShownCount = 0;
+    for (i = 0; i < srvCount; i++) {
+        shown += Srv_Match(&srvList[i]);
     }
-    if (!serversLoaded) {
-        return Hub_Note(y, T(serversFailed ? TXT_SERVERS_FAILED : TXT_SERVERS_LOADING));
-    }
-    fr = (w - 16.0f - 64.0f - 112.0f - bw - 14.0f * 4.0f) / 2.4f;
-    col[0] = x + 8.0f;
-    col[1] = col[0] + 64.0f + 14.0f;
-    col[2] = col[1] + fr * 1.6f + 14.0f;
-    col[3] = col[2] + fr * 0.8f + 14.0f;
-    col[4] = col[3] + 112.0f + 14.0f;
-    col[5] = col[4] + bw;
-    ty = Hub_Card(y, HUB_PAD * 2.0f + 28.0f + (float)serverCount * DEMO_ROW, NULL, NULL);
-    Hub_HeadRow(x, w, ty + 10.0f);
-    Draw_Caps(FONT_HUB_MONO, col[1], ty + 10.0f, tone.ink2, T(TXT_COL_SERVER), 1.6f);
-    Draw_Caps(FONT_HUB_MONO, col[2], ty + 10.0f, tone.ink2, T(TXT_COL_MODE), 1.6f);
-    Draw_Caps(FONT_HUB_MONO, col[3], ty + 10.0f, tone.ink2, T(TXT_COL_PLAYERS), 1.6f);
-    for (i = 0; i < serverCount; i++) {
-        const server_t* s = &servers[i];
-        float ry = ty + 28.0f + DEMO_ROW * (float)i, mid = ry + DEMO_ROW * 0.5f, cw, hot;
-        Uint32 ink;
+    if (!shown) {
+        bool busy = (steam && state != STEAMW_DONE && state != STEAMW_FAILED) || (!serversLoaded && !serversFailed);
+        const char* note = T(srvCount ? TXT_SRV_NO_MATCH : busy ? TXT_WORLD_LOADING : TXT_WORLD_EMPTY);
 
-        if (!Hub_Visible(ry, DEMO_ROW)) {
-            continue;
+        body = Hub_Empty(0.0f, 0.0f, w, note, false);
+        Hub_Card(y, HUB_PAD * 2.0f + body, NULL, NULL);
+        Hub_Empty(x, y + HUB_PAD, w, note, true);
+        y += HUB_PAD * 2.0f + body;
+    } else {
+        ty = Hub_Card(y, HUB_PAD * 2.0f + 28.0f + (float)shown * SRV_ROW, NULL, NULL);
+        Draw_Caps(FONT_HUB_MONO, name, ty + 10.0f, tone.ink2, T(TXT_COL_SERVER), 1.6f);
+        Draw_Caps(FONT_HUB_MONO, meta, ty + 10.0f, tone.ink2, T(TXT_COL_MODE), 1.6f);
+        Draw_Caps(FONT_HUB_MONO, ping, ty + 10.0f, tone.ink2, T(TXT_COL_PING), 1.6f);
+        Draw_Caps(FONT_HUB_MONO, end - Caps_Width(FONT_HUB_MONO, T(TXT_COL_PLAYERS), 1.6f), ty + 10.0f, tone.ink2, T(TXT_COL_PLAYERS), 1.6f);
+        for (i = 0; i < srvCount; i++) {
+            const listed_t* l = &srvList[i];
+            const server_t* s = &l->s;
+            char head[sizeof(s->name)];
+            const char *fit, *rest;
+            float ry, mid, hot, join, room, at;
+
+            if (!Srv_Match(l)) {
+                continue;
+            }
+            ry = ty + 28.0f + SRV_ROW * (float)k++;
+            mid = ry + SRV_ROW * 0.5f;
+            if (!Hub_Visible(ry, SRV_ROW)) {
+                continue;
+            }
+            if (srvShownCount < (int)SDL_arraysize(srvShown)) {
+                srvShown[srvShownCount++] = i;
+            }
+            hot = Hub_Hit(HIT_SERVER, i, s->addr, x, ry, bx - 7.0f - x, SRV_ROW);
+            hot = SDL_max(hot, Hub_Hit(HIT_SERVER, i, s->addr, bx + bw + 7.0f, ry, x + w - bx - bw - 7.0f, SRV_ROW));
+            join = Hub_Hit(HIT_SERVER_JOIN, i, s->addr, bx, mid - 15.0f, bw, 30.0f);
+            hot = SDL_max(hot, join);
+            Hub_RowBack(x, ry, w, SRV_ROW, hot);
+            if (hot > 0.0f) {
+                Draw_Round(bx, mid - 15.0f, bw, 30.0f, 6.0f, Col_Alpha(Col_Mix(tone.p4, Col_Mix(tone.p4, tone.ink, 0.12f), join), hot));
+                Hub_CapsCenter(FONT_BOXBTN, bx + bw * 0.5f, mid, Col_Alpha(Col_Mix(tone.ink2, tone.ink, join), hot), T(TXT_JOIN), TRACK_BUTTON);
+            }
+            Draw_Thumb(s->map, x + 8.0f, mid - 16.0f, 56.0f, 32.0f);
+            room = meta - name - 14.0f;
+            rest = Text_Split(FONT_SV_LIST, s->name, room, head, sizeof(head));
+            if (rest) {
+                Draw_Text(FONT_SV_LIST, name, Text_Mid(FONT_SV_LIST, mid - 8.5f), tone.ink, Text_Fit(FONT_SV_LIST, head, room), -1);
+            }
+            at = rest ? mid + 8.5f : mid;
+            fit = Text_Fit(FONT_SV_LIST, rest ? rest : s->name, room - (l->club ? SEAL_ICON + 6.0f : 0.0f));
+            Draw_Text(FONT_SV_LIST, name, Text_Mid(FONT_SV_LIST, at), tone.ink, fit, -1);
+            if (l->club) {
+                Draw_Seal(name + Text_Width(FONT_SV_LIST, fit, -1) + 6.0f, at, SEAL_ICON);
+            }
+            SDL_snprintf(line, sizeof(line), "%s - %s", s->mode, Map_Title(s->map));
+            Draw_CapsFit(FONT_HUB_MONO, meta, mid, tone.ink2, line, 1.6f, bx - 14.0f - meta);
+            if (l->ping >= 0) {
+                SDL_snprintf(line, sizeof(line), "%d", l->ping);
+            } else {
+                SDL_strlcpy(line, "-", sizeof(line));
+            }
+            Draw_Text(FONT_HUB_RANKSTAT, ping, Text_Mid(FONT_HUB_RANKSTAT, mid), l->ping < 0 || (l->ping > 60 && l->ping <= 100) ? tone.ink2 : l->ping <= 60 ? COL_OK : COL_MAL, line, -1);
+            Draw_Count(end, mid, s, true, false);
         }
-        hot = Hub_Hit(HIT_SERVER, i, NULL, x, ry, col[4] - 8.0f - x, DEMO_ROW);
-        Hub_RowBack(x, ry, w, DEMO_ROW, i, hot);
-        Row_Fill(HIT_SERVER_JOIN, i, false, col[4], mid - 16.0f, bw, 32.0f, &ink);
-        Hub_CapsCenter(FONT_BOXBTN, col[4] + bw * 0.5f, mid, ink, T(TXT_JOIN), TRACK_BUTTON);
-        Draw_Thumb(s->map, col[0], mid - 20.0f, 64.0f, 40.0f);
-        Draw_Text(FONT_SV_LIST, col[1], Text_Mid(FONT_SV_LIST, mid), tone.ink, Text_Fit(FONT_SV_LIST, s->name, col[2] - col[1] - 14.0f), -1);
-        SDL_snprintf(line, sizeof(line), "%s - %s", s->mode, Map_Title(s->map));
-        Draw_CapsFit(FONT_HUB_MAPLINE, col[2], mid, tone.ink2, line, 0.69f, col[3] - col[2] - 14.0f);
-        cw = Draw_Count(0.0f, 0.0f, s, false, true);
-        Draw_Count(col[3] + cw, mid - 6.0f, s, true, true);
-        Draw_Fill(col[3], mid + 10.0f, 96.0f, s);
+        y = ty + 28.0f + (float)shown * SRV_ROW + HUB_PAD;
     }
-    return ty + 28.0f + (float)serverCount * DEMO_ROW + HUB_PAD;
+    if (!steam) {
+        y = Hub_Note(y + 16.0f, T(TXT_WORLD_STEAM));
+    }
+    return y;
 }
 
 static void Hub_ManName(const hubMan_t* man, float x, float mid, float width) {
@@ -11335,7 +11927,6 @@ static float Match_Table(float y, int team, const int* labels, int columns, cons
         ty += 16.0f;
         Draw_Rect(HUB_IN + HUB_PAD + Caps_Width(FONT_HUB_SECTION, title, 0.8f) + 10.0f, y + HUB_PAD + 7.0f, 10.0f, 10.0f, team == 1 ? COL_RED : COL_BLUE);
     }
-    Hub_HeadRow(x, w, ty + 10.0f);
     Draw_Caps(FONT_HUB_MONO, x + 8.0f, ty + 10.0f, tone.ink2, T(TXT_HUB_COL_PLAYER), 1.6f);
     for (i = 0; i < columns; i++) {
         Hub_CapsCenter(FONT_HUB_MONO, col[i + 1] + widths[i] * 0.5f, ty + 10.0f, tone.ink2, T(labels[i]), 1.6f);
@@ -11348,7 +11939,7 @@ static float Match_Table(float y, int team, const int* labels, int columns, cons
             continue;
         }
         hot = Hub_Hit(HIT_PLAYER, list[k], man->steamId, x, ry, w, rowH);
-        Hub_RowBack(x, ry, w, rowH, k, hot);
+        Hub_RowBack(x, ry, w, rowH, hot);
         Hub_ManName(man, x + 8.0f, mid, nameW - 8.0f);
         for (i = 0; i < columns; i++) {
             float cx = col[i + 1] + widths[i] * 0.5f;
@@ -11468,7 +12059,7 @@ static float Match_Medals(float y, int team) {
             continue;
         }
         hot = Hub_Hit(HIT_PLAYER, list[k], man->steamId, x, ty, w, rows[k]);
-        Hub_RowBack(x, ty, w, rows[k], k, hot);
+        Hub_RowBack(x, ty, w, rows[k], hot);
         Hub_ManName(man, x + 8.0f, ty + 22.0f, nameW - 20.0f);
         for (i = 0; i < 16; i++) {
             int m = hubMatchMedals[i];
@@ -11594,7 +12185,7 @@ static int Hub_View(void) {
 }
 
 static const char* Demo_Owner(void) {
-    if (!hubDemoWho[0] || (meProfile.status == PRO_READY && !SDL_strcmp(hubDemoWho, meProfile.steamId))) {
+    if (!hubDemoWho[0] || (Club_On() && !SDL_strcmp(hubDemoWho, meProfile.steamId))) {
         return NULL;
     }
     if (Slot_Ready(&slotDemos) && hubDemos.status == PRO_READY && hubDemos.raw[0]) {
@@ -11607,13 +12198,12 @@ static const char* Demo_Owner(void) {
 }
 
 static void Hub_Head(int v, float shown) {
-    static const int names[HUB_VIEWS] = {TXT_HUB_PROFILE, TXT_HUB_GAMES_OF, TXT_HUB_RANKING, TXT_SERVERS_TITLE, TXT_HUB_MATCHES, TXT_DEMOS};
+    static const int names[HUB_VIEWS] = {TXT_HUB_PROFILE, TXT_HUB_GAMES_OF, TXT_HUB_RANKING, TXT_HUB_SERVERS, TXT_HUB_MATCHES, TXT_DEMOS};
     float x = HUB_IN, mid = HUB_Y + HEAD_H * 0.5f, w = 36.0f, room = HUB_CW - w - 24.0f, tw, base = slideFade, bx = HUB_X + HUB_W - 14.0f - w, hot;
     bool who = Slot_Ready(&slotPlayer) && hubPlayer.status == PRO_READY;
     const char* owner = v == HUB_DEMOS ? Demo_Owner() : NULL;
     const char* title = v == HUB_MATCHES && !who ? T(TXT_HUB_MATCHES)
                         : owner                  ? T(TXT_DEMOS_OF)
-                        : v == HUB_SERVERS && hubSrvTab == 1 ? T(TXT_WORLD_TITLE)
                         : v != HUB_MATCH         ? T(names[v])
                         : Slot_Ready(&slotMatch) && hubMatch.status == PRO_READY ? hubMatch.title
                                                                                   : T(TXT_HUB_MATCHES);
@@ -11649,7 +12239,7 @@ static bool Hub_Ready(int v) {
         case HUB_SERVERS:
             return serversLoaded;
         case HUB_DEMOS:
-            return Slot_Ready(&slotDemos) && hubDemos.status == PRO_READY;
+            return hubDemoLocal || (Slot_Ready(&slotDemos) && hubDemos.status == PRO_READY);
         default:
             return Slot_Ready(&slotMatch) && hubMatch.status == PRO_READY;
     }
@@ -11849,9 +12439,16 @@ static void Hub_Shots(void) {
     if (Hub_View() == HUB_MATCH && Slot_Ready(&slotMatch) && hubMatch.status == PRO_READY) {
         Hub_WantShot(hubMatch.map);
     }
-    if (Hub_View() == HUB_SERVERS && hubSrvTab == 1) {
-        for (i = 0; i < SDL_min(worldCount, 24); i++) {
-            Hub_WantShot(worldList[i].map);
+    if (Hub_View() == HUB_DEMOS && hubDemoLocal) {
+        for (i = 0; i < SDL_min(localCount, 40); i++) {
+            Hub_WantShot(localDemos[i].map);
+        }
+    }
+    if (Hub_View() == HUB_SERVERS) {
+        for (i = 0; i < srvShownCount; i++) {
+            if (srvShown[i] < srvCount) {
+                Hub_WantShot(srvList[srvShown[i]].s.map);
+            }
         }
     }
 }
@@ -11861,7 +12458,7 @@ static void Hub_Close(void) {
 }
 
 static bool Hub_Press(int index) {
-    int v = Hub_View();
+    int v = Hub_View(), k;
 
     if (index >= BTN_HUB_MODE_0 && index < BTN_HUB_MODE_0 + HUB_MODES + 1) {
         int i = index - BTN_HUB_MODE_0;
@@ -11880,8 +12477,8 @@ static bool Hub_Press(int index) {
             hubRankMode = i;
             hubRankPage = 1;
             hubGoal[HUB_RANKING] = 0.0f;
-        } else if (v == HUB_SERVERS && i < 2) {
-            hubSrvTab = i;
+        } else if (v == HUB_SERVERS && i <= SRV_MODES + (int)Club_On()) {
+            hubSrvTab = Club_On() || !i ? i : i + 1;
             hubGoal[HUB_SERVERS] = 0.0f;
         }
         return true;
@@ -11891,7 +12488,13 @@ static bool Hub_Press(int index) {
         return true;
     }
     if (index >= BTN_HUB_SUB_0 && index < BTN_HUB_SUB_0 + 4 && v == HUB_DEMOS) {
-        Hub_Demos(index == BTN_HUB_SUB_0 + 1 && meProfile.status == PRO_READY ? meProfile.steamId : "");
+        hubDemoLocal = index == BTN_HUB_SUB_0;
+        if (hubDemoLocal) {
+            localAt = 0;
+            hubGoal[HUB_DEMOS] = hubView[HUB_DEMOS] = 0.0f;
+        } else {
+            Hub_Demos(index == BTN_HUB_SUB_0 + 2 && Club_On() ? meProfile.steamId : "");
+        }
         return true;
     }
     if (index >= BTN_HUB_SUB_0 && index < BTN_HUB_SUB_0 + 4) {
@@ -11907,15 +12510,17 @@ static bool Hub_Press(int index) {
         if (hit->kind == HIT_MATCH) {
             hubFrom = v == HUB_PROFILE ? HUB_PROFILE : HUB_MATCHES;
             Hub_Match(hit->id);
-        } else if (hit->kind == HIT_PLAYER && Steam_IdValid(hit->id)) {
+        } else if (hit->kind == HIT_PLAYER && Steam_IdValid(hit->id) && Club_On()) {
             Hub_Open(HUB_PROFILE, hit->id);
             hubGoal[HUB_PROFILE] = hubView[HUB_PROFILE] = 0.0f;
-        } else if (hit->kind == HIT_SERVER && hit->index < serverCount) {
-            Box_Open(&servers[hit->index]);
-        } else if (hit->kind == HIT_SERVER_JOIN && hit->index < serverCount && Join_Ready()) {
-            SDL_strlcpy(joinNow, servers[hit->index].addr, sizeof(joinNow));
-        } else if (hit->kind == HIT_WORLD_JOIN && hit->index < worldCount && Join_Ready()) {
-            SDL_strlcpy(joinNow, worldList[hit->index].addr, sizeof(joinNow));
+        } else if ((hit->kind == HIT_SERVER || hit->kind == HIT_SERVER_JOIN) && (k = Srv_Find(hit->id)) >= 0) {
+            if (hit->kind == HIT_SERVER) {
+                Box_Show(&srvList[k].s, !srvList[k].club);
+            } else if (Join_Ready()) {
+                SDL_strlcpy(joinNow, srvList[k].s.addr, sizeof(joinNow));
+            }
+        } else if (hit->kind == HIT_LOCAL_PLAY && hit->index < localCount) {
+            SDL_strlcpy(demoNow, localDemos[hit->index].file, sizeof(demoNow));
         } else if (hit->kind == HIT_DEMO_PLAY || hit->kind == HIT_DEMO_GET) {
             const slot_t* s = hit->id[0] == 'p' ? &slotProDemos : &slotDemos;
             const hubDemos_t* ds = hit->id[0] == 'p' ? &hubProDemos : &hubDemos;
@@ -11957,7 +12562,11 @@ static bool Hub_Press(int index) {
             hubTab = HUB_RANKING;
             return true;
         }
+        case BTN_HUB_FOLDER:
+            Local_Folder();
+            return true;
         case BTN_HUB_DEMOS_ALL:
+            hubDemoLocal = false;
             hubDemoMode = 0;
             Hub_Demos(hubWho);
             hubTab = HUB_DEMOS;
@@ -12413,10 +13022,6 @@ static void Fr_SpotPoll(void) {
     }
 }
 
-static bool Fr_IsFriend(const char* steamId) {
-    return Steam_IdValid(steamId) && Fr_Find((Uint64)SDL_strtoull(steamId, NULL, 10)) >= 0;
-}
-
 static void Fr_Card(Uint64 id) {
     int fi = Fr_Find(id);
     const steamFriend_t* f;
@@ -12515,8 +13120,8 @@ static void Fr_Pill(int index, float x, float y, float top, float bottom, int te
         Draw_Round(x, y, w, 20.0f, 10.0f, COL_P3);
         Draw_Caps(FONT_SV_HEAD, x + 12.0f, y + 10.0f, COL_W70, T(text), 1.0f);
     } else {
-        Draw_Round(x, y, w, 20.0f, 10.0f, Col_Mix(COL_WHITE, COL_PURE, heat[index]));
-        Draw_Caps(FONT_SV_HEAD, x + 12.0f, y + 10.0f, COL_INK, T(text), 1.0f);
+        Draw_Round(x, y, w, 20.0f, 10.0f, Col_Mix(COL_P4, COL_LINE, heat[index]));
+        Draw_Caps(FONT_SV_HEAD, x + 12.0f, y + 10.0f, COL_WHITE, T(text), 1.0f);
     }
 }
 
@@ -12633,9 +13238,8 @@ static float Box_Friends(float x, float y, float w, bool draw) {
             continue;
         }
         if (draw) {
-            Draw_Round(x + 6.0f, mid - 3.5f, 7.0f, 7.0f, 3.5f, COL_GOLD);
-            Fr_Face(index, x + 19.0f, mid - 12.0f, 24.0f, 6.0f);
-            Draw_NameFit(FONT_SV_NAME, x + 51.0f, mid, COL_WHITE, frList[index].name, 0.5f, w - 57.0f);
+            Fr_Face(index, x + 6.0f, mid - 12.0f, 24.0f, 6.0f);
+            Draw_NameFit(FONT_SV_NAME, x + 38.0f, mid, COL_WHITE, frList[index].name, 0.5f, w - 44.0f);
         }
         row += BOX_ROW;
         n++;
@@ -13419,8 +14023,10 @@ static bool Button_Press(int index) {
         return false;
     }
     if (index >= BTN_SIDE_0 && index <= BTN_SIDE_LAST) {
-        if (index - BTN_SIDE_0 < serverCount) {
-            Box_Open(&servers[index - BTN_SIDE_0]);
+        if (index - BTN_SIDE_0 < sideCount && sidePick[index - BTN_SIDE_0] < srvCount) {
+            const listed_t* l = &srvList[sidePick[index - BTN_SIDE_0]];
+
+            Box_Show(&l->s, !l->club);
         }
         return false;
     }
@@ -13429,7 +14035,7 @@ static bool Button_Press(int index) {
         return false;
     }
     if (index >= BTN_PLR_0 && index <= BTN_PLR_LAST) {
-        if (index - BTN_PLR_0 < liveCount) {
+        if (index - BTN_PLR_0 < liveCount && Club_On()) {
             Hub_Open(HUB_PROFILE, livePlayers[index - BTN_PLR_0].steamId);
         }
         return false;
@@ -13691,17 +14297,15 @@ static void Hub_Shot_Open(void) {
         hubFrom = HUB_MATCHES;
         Hub_Match(id);
     }
-    if (option && !SDL_strcmp(option, "demos_mias") && Steam_IdValid(who)) {
-        Hub_Demos(who);
+    if (option && !SDL_strncmp(option, "demos_", 6)) {
+        hubDemoLocal = false;
+        Hub_Demos(!SDL_strcmp(option, "demos_mias") && Steam_IdValid(who) ? who : "");
     }
     option = SDL_getenv("LAUNCHER_HUB_MODE");
     if (option && option[0]) {
         hubMode = SDL_clamp(SDL_atoi(option), 0, HUB_MODES - 1);
         hubRankMode = SDL_clamp(SDL_atoi(option), 0, HUB_RANK_MODES - 1);
         hubGamesMode = SDL_clamp(SDL_atoi(option), 0, HUB_MODES);
-    }
-    if (SDL_getenv("LAUNCHER_MUNDO")) {
-        hubSrvTab = 1;
     }
     option = SDL_getenv("LAUNCHER_HUB_SEASON");
     if (option && option[0]) {
@@ -13900,6 +14504,7 @@ int main(int argc, char** argv) {
     Image_FromPng(&logo, launcherLogo, launcherLogoSize, LOGO);
     Image_FromPng(&iconSteam, launcherSteam, launcherSteamSize, STEAM_ICON);
     Image_FromPng(&iconDiscord, launcherDiscord, launcherDiscordSize, DISCORD_ICON);
+    Image_FromPng(&iconSeal, launcherSeal, launcherSealSize, SEAL_ICON);
     Icons_Load();
     Lang_Flags();
     Image_LoadHero();
@@ -13924,6 +14529,10 @@ int main(int argc, char** argv) {
     if (option && option[0]) {
         frForce = true;
         frProbeUntil = SDL_GetTicks() + (Uint64)SDL_atoi(option) * 1000;
+    }
+    option = SDL_getenv("LAUNCHER_MUNDO");
+    if (option && !SDL_strcmp(option, "real")) {
+        frForce = true;
     }
 #endif
     if (vulkanFound && SDL_GetAtomicInt(&vulkanState) == VULKAN_PROBING) {
@@ -14122,7 +14731,7 @@ int main(int argc, char** argv) {
             frCardWant = 0;
         } else if (shot && !frProbeUntil && !moving && lastState != CHECK_RUNNING && !busy && SDL_GetAtomicInt(&serversState) == 0 && SDL_GetAtomicInt(&shotsState) == 0 &&
                    SDL_GetAtomicInt(&liveState) == 0 && SDL_GetAtomicInt(&picsState) == 0 && (!(boxWant || boxOpen) || liveLoaded || liveFailed) && !frCardWant &&
-                   SDL_GetAtomicInt(&meState) != 1 && !Hub_Busy() && (hubShotTab < 0 || hubShotDone)) {
+                   SDL_GetAtomicInt(&meState) != 1 && !Hub_Busy() && (hubShotTab < 0 || hubShotDone) && Shot_World()) {
             SDL_Surface* surface;
             int k;
 

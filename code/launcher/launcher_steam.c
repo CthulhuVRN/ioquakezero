@@ -23,6 +23,7 @@
 #define CB_JOIN 337
 #define WORLD_WAIT 30000
 #define WORLD_POLL 400
+#define WORLD_STABLE 5
 
 typedef struct {
     int user;
@@ -108,7 +109,7 @@ static void* steamUtils;
 static void* steamServers;
 static SDL_AtomicInt worldAsk, worldState;
 static steamWorld_t worldShared[STEAMW_MAX], worldWork[STEAMW_MAX];
-static int worldSharedCount, worldWorkCount;
+static int worldSharedCount, worldWorkCount, worldLast, worldStable;
 static Sint16 worldSlot[STEAMW_MAX];
 static void* worldRequest;
 static void* worldTable[3];
@@ -325,7 +326,7 @@ static void World_Poll(void) {
         const serverItem_t* it = ((const serverItem_t* (*)(void*, void*, int))VT(steamServers, 7))(steamServers, worldRequest, i);
         steamWorld_t* w;
 
-        if (!it || !it->responded || it->app != QL_APP) {
+        if (!it || !it->name[0] || it->app != QL_APP) {
             continue;
         }
         if (worldSlot[i]) {
@@ -350,6 +351,7 @@ static void World_Poll(void) {
         w->bots = it->bots;
         w->ping = it->ping;
         w->password = it->password != 0;
+        w->vac = it->secure != 0;
         changed = true;
     }
     if (changed && worldWorkCount >= worldSharedCount) {
@@ -359,7 +361,7 @@ static void World_Poll(void) {
 
 static void World_Start(Uint64 now) {
     World_Release();
-    worldWorkCount = 0;
+    worldWorkCount = worldLast = worldStable = 0;
     SDL_memset(worldSlot, 0, sizeof(worldSlot));
     worldDone = false;
     worldTable[0] = (void*)World_Responded;
@@ -393,7 +395,9 @@ static void World_Run(Uint64 now) {
     }
     worldNext = now + WORLD_POLL;
     World_Poll();
-    if (worldDone || now >= worldUntil) {
+    worldStable = worldWorkCount && worldWorkCount == worldLast ? worldStable + 1 : 0;
+    worldLast = worldWorkCount;
+    if (worldDone || now >= worldUntil || worldStable >= WORLD_STABLE) {
         World_Release();
         World_Publish();
         SDL_SetAtomicInt(&worldState, STEAMW_DONE);

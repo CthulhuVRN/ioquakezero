@@ -39,7 +39,7 @@ typedef struct {
     char tags[128];
     char addr[32];
     int players, max, bots, ping;
-    bool password;
+    bool password, vac;
 } steamWorld_t;
 
 void SteamF_Init(void);
