@@ -402,6 +402,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_SPECTATING, "Vitals Style", "cg_specteamvitalshealthcolor", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_specteamvitalshealthcolor, 2, "Choose the color style for the team vitals display.", 0},
     {ST_TAB_SPECTATING, "Item Timers", "cg_specitemtimers", ST_SELECT, 0.0f, 15.0f, 0.0f, stOpts_cg_specitemtimers, 4, "Display the item respawn timers for major map items.", 0},
     {ST_TAB_SPECTATING, "Spec FOV", "cg_specfov", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_specfov, 3, "Use the player's FOV or follow their zoom only.", 0},
+    {ST_TAB_SPECTATING, "Spectator Crosshair", "cg_speccrosshair", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show the crosshair of the player you're following, if supported by the server.", 0},
     {ST_TAB_SPECTATING, "Draw Input", "cg_drawinputcmds", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_drawinputcmds, 3, "Display the player's movement input commands.", 0},
     {ST_TAB_SPECTATING, "Target Status", "ch_drawtargetstatus", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show the health and armor of any player under the crosshair, not only teammates.", 0},
     {ST_TAB_SPECTATING, "Follow Frags", "ch_followkiller", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Switch to whoever gets a frag, at most once every two seconds.", 0},

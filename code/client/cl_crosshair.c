@@ -20,34 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "client.h"
-
-#define XH_PREFIX "XH"
-#define XH_DATA 9
-#define XH_LEN 10
-
-typedef struct {
-    const char* name;
-    const char* def;
-    int min;
-    int count;
-    int scale;
-} xhField_t;
-
-static const xhField_t xhFields[] = {
-    {"cg_drawCrosshair", "2", 0, 30, 1},
-    {"cg_crosshairSize", "32", 0, 321, 1},
-    {"cg_crosshairHealth", "0", 0, 2, 1},
-    {"cg_crosshairBrightness", "1.0", 0, 101, 100},
-    {"cg_crosshairColor", "25", 1, 26, 1},
-    {"cg_crosshairHitColor", "1", 1, 26, 1},
-    {"cg_crosshairHitStyle", "1", 0, 9, 1},
-    {"cg_crosshairHitTime", "200", 0, 1001, 1},
-    {"cg_crosshairPulse", "1", 0, 2, 1},
-};
-
-#define XH_NUM_FIELDS ((int)ARRAY_LEN(xhFields))
-
-static const char xhAlphabet[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+#include "../qcommon/crosshair_code.h"
 
 static cvar_t* cl_crosshairShare;
 static cvar_t* cl_crosshairCode;
@@ -65,15 +38,6 @@ static int XH_Index(const xhField_t* f) {
         v = f->count - 1;
     }
     return v;
-}
-
-static int XH_Check(const int* sym) {
-    int i, sum = 0;
-
-    for (i = 0; i < XH_DATA; i++) {
-        sum += (2 * i + 1) * sym[i];
-    }
-    return sum & 31;
 }
 
 static void XH_Encode(char* raw) {
@@ -97,67 +61,6 @@ static void XH_Encode(char* raw) {
 
 static void XH_Format(const char* raw, char* out, int size) {
     Com_sprintf(out, size, XH_PREFIX "-%.5s-%.5s", raw, raw + 5);
-}
-
-static int XH_Symbol(char c) {
-    const char* p;
-
-    c = (char)toupper((unsigned char)c);
-    if (c == 'O') {
-        c = '0';
-    } else if (c == 'I' || c == 'L') {
-        c = '1';
-    }
-    p = c ? strchr(xhAlphabet, c) : NULL;
-    return p ? (int)(p - xhAlphabet) : -1;
-}
-
-static qboolean XH_Decode(const char* text, int* idx) {
-    char clean[32];
-    int sym[XH_LEN];
-    uint64_t n = 0, limit = 1;
-    int len = 0, i;
-
-    for (; *text; text++) {
-        if (*text == '-' || *text == ' ' || *text == '\t' || *text == '\r' || *text == '\n') {
-            continue;
-        }
-        if (len >= (int)sizeof(clean) - 1) {
-            return qfalse;
-        }
-        clean[len++] = *text;
-    }
-    clean[len] = '\0';
-    if (len == XH_LEN + 2 && !Q_stricmpn(clean, XH_PREFIX, 2)) {
-        memmove(clean, clean + 2, XH_LEN + 1);
-        len = XH_LEN;
-    }
-    if (len != XH_LEN) {
-        return qfalse;
-    }
-    for (i = 0; i < XH_LEN; i++) {
-        sym[i] = XH_Symbol(clean[i]);
-        if (sym[i] < 0) {
-            return qfalse;
-        }
-    }
-    if (XH_Check(sym) != sym[XH_DATA]) {
-        return qfalse;
-    }
-    for (i = 0; i < XH_DATA; i++) {
-        n = (n << 5) | (uint64_t)sym[i];
-    }
-    for (i = 0; i < XH_NUM_FIELDS; i++) {
-        limit *= (uint64_t)xhFields[i].count;
-    }
-    if (n >= limit) {
-        return qfalse;
-    }
-    for (i = XH_NUM_FIELDS - 1; i >= 0; i--) {
-        idx[i] = (int)(n % (uint64_t)xhFields[i].count);
-        n /= (uint64_t)xhFields[i].count;
-    }
-    return qtrue;
 }
 
 static qboolean CL_CrosshairApplyText(const char* text) {

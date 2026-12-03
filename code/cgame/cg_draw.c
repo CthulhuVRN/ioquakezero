@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "../ui/ui_shared.h"
 #include "../qcommon/crosshair.h"
+#include "../qcommon/crosshair_code.h"
 
 extern displayContextDef_t cgDC;
 menuDef_t* menuScoreboard = NULL;
@@ -1830,6 +1831,50 @@ static const vec4_t cg_crosshairPalette[26] = {
 	{1.0f, 1.0f, 1.0f, 1.0f},       {0.5f, 0.5f, 0.5f, 1.0f},
 };
 
+typedef struct {
+    int draw, health, color, hitColor, hitStyle, pulse, style;
+    float size, brightness, hitTime;
+} cgCrosshair_t;
+
+static cgCrosshair_t xhCur;
+static int xhSplitWho = -1;
+
+static float CG_CrosshairField(const int* idx, int i) {
+    return (float)(idx[i] + xhFields[i].min) / (float)xhFields[i].scale;
+}
+
+static void CG_CrosshairSource(void) {
+    int idx[XH_NUM_FIELDS];
+    int who = xhSplitWho >= 0 ? xhSplitWho : (cg.snap ? cg.snap->ps.clientNum : cg.clientNum);
+
+    xhCur.draw = cg_drawCrosshair.integer;
+    xhCur.size = cg_crosshairSize.value;
+    xhCur.health = cg_crosshairHealth.integer;
+    xhCur.brightness = cg_crosshairBrightness.value;
+    xhCur.color = cg_crosshairColor.integer;
+    xhCur.hitColor = cg_crosshairHitColor.integer;
+    xhCur.hitStyle = cg_crosshairHitStyle.integer;
+    xhCur.hitTime = cg_crosshairHitTime.value;
+    xhCur.pulse = cg_crosshairPulse.integer;
+    xhCur.style = cg_crosshairStyle.integer;
+    if (!cg_specCrosshair.integer || who < 0 || who >= MAX_CLIENTS || (who == cg.clientNum && !cg.demoPlayback)) {
+        return;
+    }
+    if (!XH_Decode(Info_ValueForKey(CG_ConfigString(CS_PLAYERS + who), "xh"), idx)) {
+        return;
+    }
+    xhCur.draw = (int)CG_CrosshairField(idx, 0);
+    xhCur.size = CG_CrosshairField(idx, 1);
+    xhCur.health = (int)CG_CrosshairField(idx, 2);
+    xhCur.brightness = CG_CrosshairField(idx, 3);
+    xhCur.color = (int)CG_CrosshairField(idx, 4);
+    xhCur.hitColor = (int)CG_CrosshairField(idx, 5);
+    xhCur.hitStyle = (int)CG_CrosshairField(idx, 6);
+    xhCur.hitTime = CG_CrosshairField(idx, 7);
+    xhCur.pulse = (int)CG_CrosshairField(idx, 8);
+    xhCur.style = CH_STYLE_CLASSIC;
+}
+
 static const float* CG_CrosshairPaletteColor(int value) {
 	if (value < 1 || value > 26) {
 		return cg_crosshairPalette[0];
@@ -1841,7 +1886,7 @@ static float CG_CrosshairHitFactor(const float** colorOverride) {
 	static const vec4_t typeColors[4] = {
 		{0.25f, 0.5f, 1.0f, 1.0f}, {1.0f, 1.0f, 0.0f, 1.0f}, {1.0f, 0.5f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f},
 	};
-	int style = cg_crosshairHitStyle.integer;
+	int style = xhCur.hitStyle;
 	int type = cg.crosshairHitType;
 	float elapsed, t, grow = 0.0f;
 	int colorBy = 0;
@@ -1851,10 +1896,10 @@ static float CG_CrosshairHitFactor(const float** colorOverride) {
 		return 1.0f;
 	}
 	elapsed = (float)(cg.time - cg.crosshairHitTime);
-	if (elapsed <= 0.0f || elapsed >= cg_crosshairHitTime.value) {
+	if (elapsed <= 0.0f || elapsed >= xhCur.hitTime) {
 		return 1.0f;
 	}
-	t = elapsed / cg_crosshairHitTime.value;
+	t = elapsed / xhCur.hitTime;
 
 	switch (style) {
 	case 1: colorBy = 1; break;
@@ -1870,7 +1915,7 @@ static float CG_CrosshairHitFactor(const float** colorOverride) {
 	if (colorBy == 1) {
 		*colorOverride = typeColors[(type >= 2 && type <= 4) ? type - 1 : 0];
 	} else if (colorBy == 2) {
-		*colorOverride = CG_CrosshairPaletteColor(cg_crosshairHitColor.integer);
+		*colorOverride = CG_CrosshairPaletteColor(xhCur.hitColor);
 	}
 	return 1.0f + grow * t;
 }
@@ -1889,7 +1934,7 @@ static void CG_CrosshairHitEffect(float* w, float* h) {
 static chGeometry_t cg_crosshairGeometry;
 
 static void CG_CrosshairValues(float* v) {
-	v[CHV_STYLE] = (float)cg_crosshairStyle.integer;
+	v[CHV_STYLE] = (float)xhCur.style;
 	v[CHV_SHAPE] = (float)cg_crosshairShape.integer;
 	v[CHV_SIDES] = (float)cg_crosshairSides.integer;
 	v[CHV_SCALE] = cg_crosshairScale.value;
@@ -1914,10 +1959,11 @@ static void CG_CrosshairValues(float* v) {
 }
 
 static qboolean CG_CrosshairShown(void) {
-	if (cg_crosshairStyle.integer == CH_STYLE_CUSTOM) {
+    CG_CrosshairSource();
+	if (xhCur.style == CH_STYLE_CUSTOM) {
 		return cg_crosshairShape.integer > CH_SHAPE_NONE && cg_crosshairShape.integer < CH_NUM_SHAPES;
 	}
-	return cg_drawCrosshair.integer > 0 && cg_drawCrosshair.integer % NUM_CROSSHAIRS != 0;
+	return xhCur.draw > 0 && xhCur.draw % NUM_CROSSHAIRS != 0;
 }
 
 static void CG_CrosshairBaseColor(vec4_t color) {
@@ -1930,12 +1976,12 @@ static void CG_CrosshairBaseColor(vec4_t color) {
 		color[0] = rgb[0];
 		color[1] = rgb[1];
 		color[2] = rgb[2];
-	} else if (cg_crosshairHealth.integer && cg.snap) {
+	} else if (xhCur.health && cg.snap) {
 		CG_ColorForHealth(color);
 	} else {
-		Vector4Copy(CG_CrosshairPaletteColor(cg_crosshairColor.integer), color);
+		Vector4Copy(CG_CrosshairPaletteColor(xhCur.color), color);
 	}
-	VectorScale(color, cg_crosshairBrightness.value, color);
+	VectorScale(color, xhCur.brightness, color);
 	color[3] = 1.0f;
 }
 
@@ -1984,7 +2030,7 @@ static void CG_DrawCustomCrosshair(void) {
 	factor = CG_CrosshairHitFactor(&override);
 	if (cg.itemPickupBlendTime > cg.crosshairHitTime) {
 		f = (float)(cg.time - cg.itemPickupBlendTime);
-		if (cg_crosshairPulse.integer && f > 0.0f && f < ITEM_BLOB_TIME) {
+		if (xhCur.pulse && f > 0.0f && f < ITEM_BLOB_TIME) {
 			factor *= 1.0f + f / ITEM_BLOB_TIME;
 		}
 	}
@@ -2045,12 +2091,15 @@ static void CG_DrawCustomCrosshair(void) {
 static void CG_DrawCrosshair(void) {
 	vec4_t color;
 	float w, h, x, y, scale, f;
-	int n = cg_drawCrosshair.integer;
+	int n;
+
+	CG_CrosshairSource();
+	n = xhCur.draw;
 
 	if (cg.renderingThirdPerson) {
 		return;
 	}
-	if (cg_crosshairStyle.integer == CH_STYLE_CUSTOM) {
+	if (xhCur.style == CH_STYLE_CUSTOM) {
 		CG_DrawCustomCrosshair();
 		return;
 	}
@@ -2058,21 +2107,21 @@ static void CG_DrawCrosshair(void) {
 		return;
 	}
 
-	if (cg_crosshairHealth.integer) {
+	if (xhCur.health) {
 		CG_ColorForHealth(color);
 	} else {
-		Vector4Copy(CG_CrosshairPaletteColor(cg_crosshairColor.integer), color);
+		Vector4Copy(CG_CrosshairPaletteColor(xhCur.color), color);
 	}
-	VectorScale(color, cg_crosshairBrightness.value, color);
+	VectorScale(color, xhCur.brightness, color);
 	color[3] = 1.0f;
 	trap_R_SetColor(color);
 
-	w = h = cg_crosshairSize.value;
+	w = h = xhCur.size;
 
 	if (cg.itemPickupBlendTime > cg.crosshairHitTime) {
 		f = (float)(cg.time - cg.itemPickupBlendTime);
-		if (cg_crosshairPulse.integer && f > 0.0f && f < ITEM_BLOB_TIME) {
-			w = h = cg_crosshairSize.value * (1.0f + f / ITEM_BLOB_TIME);
+		if (xhCur.pulse && f > 0.0f && f < ITEM_BLOB_TIME) {
+			w = h = xhCur.size * (1.0f + f / ITEM_BLOB_TIME);
 		}
 	} else {
 		CG_CrosshairHitEffect(&w, &h);
@@ -2091,7 +2140,7 @@ static void CG_DrawCrosshair(void) {
 	trap_R_SetColor(NULL);
 }
 
-void CG_DrawSplitCrosshairs(qboolean second) {
+void CG_DrawSplitCrosshairs(qboolean second, int other) {
 	refdef_t full = cg.refdef;
 	int half = full.width / 2;
 
@@ -2100,7 +2149,9 @@ void CG_DrawSplitCrosshairs(qboolean second) {
 	if (second) {
 		cg.refdef.x = full.x + half;
 		cg.refdef.width = full.width - half;
+		xhSplitWho = other;
 		CG_DrawCrosshair();
+		xhSplitWho = -1;
 	}
 	cg.refdef = full;
 }
@@ -2117,11 +2168,12 @@ static void CG_DrawCrosshair3D(void) {
 	char rendererinfos[128];
 	refEntity_t ent;
 
-	if (cg_crosshairStyle.integer == CH_STYLE_CUSTOM) {
+	CG_CrosshairSource();
+	if (xhCur.style == CH_STYLE_CUSTOM) {
 		return;
 	}
 
-	if (!cg_drawCrosshair.integer) {
+	if (!xhCur.draw) {
 		return;
 	}
 
@@ -2133,7 +2185,7 @@ static void CG_DrawCrosshair3D(void) {
 		return;
 	}
 
-	w = cg_crosshairSize.value;
+	w = xhCur.size;
 
 	f = cg.time - cg.itemPickupBlendTime;
 	if (f > 0 && f < ITEM_BLOB_TIME) {
@@ -2141,7 +2193,7 @@ static void CG_DrawCrosshair3D(void) {
 		w *= (1 + f);
 	}
 
-	ca = cg_drawCrosshair.integer;
+	ca = xhCur.draw;
 	if (ca < 0) {
 		ca = 0;
 	}

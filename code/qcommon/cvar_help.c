@@ -38,6 +38,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_zoomSensitivity", "mouse sensitivity factor while zoomed"},
     {"cg_zoomOutOnDeath", "zooms back out when you die or freeze"},
     {"cg_specFov", "0 = own FOV, 1 = followed player's FOV, 2 = own FOV with the followed player's zoom"},
+    {"cg_specCrosshair", "1 shows the crosshair of the player you follow or the demo you watch, when the server shares it; 0 keeps yours"},
     {"cg_viewsize", "size of the 3D view, in percent of the screen"},
     {"cg_drawGun", "the weapon in your hand\n"
                    HV("0") "Hidden\n"

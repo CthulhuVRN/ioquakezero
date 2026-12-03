@@ -433,7 +433,7 @@ void CG_SplitDraw2D(void) {
                           cgs.media.whiteShader);
     trap_R_SetColor(NULL);
 
-    CG_DrawSplitCrosshairs(spHadView);
+    CG_DrawSplitCrosshairs(spHadView, spClient);
 
     CG_SetWidescreen(WIDESCREEN_CENTER);
     if (left >= 0) {

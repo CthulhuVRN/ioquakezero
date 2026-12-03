@@ -1819,6 +1819,7 @@ extern vmCvar_t cg_rocketStyle;
 void CG_ProjectileLeadOffset(const centity_t* cent, vec3_t offset);
 extern vmCvar_t cg_smoke_SG;
 extern vmCvar_t cg_specFov;
+extern vmCvar_t cg_specCrosshair;
 extern vmCvar_t cg_switchOnEmpty;
 extern vmCvar_t cg_switchToEmpty;
 extern vmCvar_t cg_teamHeadColor;
@@ -2344,7 +2345,7 @@ void CG_SplitRecordLight(const vec3_t org, float intensity, float r, float g, fl
 void CG_SplitStopRecording(void);
 qboolean CG_SplitRender(void);
 void CG_SplitDraw2D(void);
-void CG_DrawSplitCrosshairs(qboolean second);
+void CG_DrawSplitCrosshairs(qboolean second, int other);
 qboolean trap_GetUserCmd(int cmdNumber, usercmd_t* ucmd);
 
 void trap_SetUserCmdValue(int stateValue, int weaponPrimary, float sensitivityScale, int fov);
