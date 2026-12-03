@@ -227,6 +227,10 @@ static long SVC_HashForAddress(netadr_t address) {
             ip = address.ip6;
             size = 16;
             break;
+        case NA_STEAM:
+            ip = address.ip6;
+            size = 8;
+            break;
         default:
             break;
     }
@@ -256,6 +260,7 @@ static leakyBucket_t* SVC_BucketForAddress(netadr_t address, int burst, int peri
                 break;
 
             case NA_IP6:
+            case NA_STEAM:
                 if (memcmp(bucket->ipv._6, address.ip6, 16) == 0) {
                     return bucket;
                 }
@@ -294,6 +299,7 @@ static leakyBucket_t* SVC_BucketForAddress(netadr_t address, int burst, int peri
                     Com_Memcpy(bucket->ipv._4, address.ip, 4);
                     break;
                 case NA_IP6:
+                case NA_STEAM:
                     Com_Memcpy(bucket->ipv._6, address.ip6, 16);
                     break;
                 default:

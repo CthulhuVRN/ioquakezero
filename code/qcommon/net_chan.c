@@ -21,10 +21,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 #include "q_shared.h"
 #include "qcommon.h"
+#include "q_steam.h"
 
 #define MAX_PACKETLEN 1400
 
 #define FRAGMENT_SIZE (MAX_PACKETLEN - 100)
+#define STEAM_FRAGMENT_SIZE 1100
 #define PACKET_HEADER 10
 
 #define FRAGMENT_BIT (1U << 31)
@@ -55,6 +57,10 @@ void Netchan_Setup(netsrc_t sock, netchan_t* chan, netadr_t adr, int qport, int 
     chan->challenge = challenge;
 }
 
+static int Netchan_FragmentSize(const netchan_t* chan) {
+    return chan->remoteAddress.type == NA_STEAM ? STEAM_FRAGMENT_SIZE : FRAGMENT_SIZE;
+}
+
 void Netchan_TransmitNextFragment(netchan_t* chan) {
     msg_t send;
     byte send_buf[MAX_PACKETLEN];
@@ -70,7 +76,7 @@ void Netchan_TransmitNextFragment(netchan_t* chan) {
         MSG_WriteShort(&send, qport->integer);
     }
 
-    fragmentLength = FRAGMENT_SIZE;
+    fragmentLength = Netchan_FragmentSize(chan);
     if (chan->unsentFragmentStart + fragmentLength > chan->unsentLength) {
         fragmentLength = chan->unsentLength - chan->unsentFragmentStart;
     }
@@ -90,7 +96,7 @@ void Netchan_TransmitNextFragment(netchan_t* chan) {
 
     chan->unsentFragmentStart += fragmentLength;
 
-    if (chan->unsentFragmentStart == chan->unsentLength && fragmentLength != FRAGMENT_SIZE) {
+    if (chan->unsentFragmentStart == chan->unsentLength && fragmentLength != Netchan_FragmentSize(chan)) {
         chan->outgoingSequence++;
         chan->unsentFragments = qfalse;
     }
@@ -105,7 +111,7 @@ void Netchan_Transmit(netchan_t* chan, int length, const byte* data) {
     }
     chan->unsentFragmentStart = 0;
 
-    if (length >= FRAGMENT_SIZE) {
+    if (length >= Netchan_FragmentSize(chan)) {
         chan->unsentFragments = qtrue;
         chan->unsentLength = length;
         Com_Memcpy(chan->unsentBuffer, data, length);
@@ -211,7 +217,7 @@ qboolean Netchan_Process(netchan_t* chan, msg_t* msg) {
 
         chan->fragmentLength += fragmentLength;
 
-        if (fragmentLength == FRAGMENT_SIZE) {
+        if (fragmentLength == Netchan_FragmentSize(chan)) {
             return qfalse;
         }
 
@@ -357,6 +363,10 @@ void NET_SendPacket(netsrc_t sock, int length, const void* data, netadr_t to) {
     if (to.type == NA_BAD) {
         return;
     }
+    if (to.type == NA_STEAM) {
+        Steam_NetSend(NET_AdrSteamID(to), data, length);
+        return;
+    }
 
     if (sock == NS_CLIENT && cl_packetdelay->integer > 0) {
         NET_QueuePacket(length, data, to, cl_packetdelay->integer);
@@ -428,6 +438,21 @@ int NET_StringToAdr(const char* s, netadr_t* a, netadrtype_t family) {
     if (!strcmp(s, "localhost")) {
         Com_Memset(a, 0, sizeof(*a));
         a->type = NA_LOOPBACK;
+        return 1;
+    }
+
+    if (!Q_stricmpn(s, "steam:", 6)) {
+        const char* c = s + 6;
+        uint64_t id = 0;
+
+        for (; *c >= '0' && *c <= '9' && id < 100000000000000000ULL; c++) {
+            id = id * 10 + (uint64_t)(*c - '0');
+        }
+        if (*c || !id) {
+            a->type = NA_BAD;
+            return 0;
+        }
+        NET_SteamAdr(id, a);
         return 1;
     }
 

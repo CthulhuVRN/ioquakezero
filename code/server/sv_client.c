@@ -69,7 +69,7 @@ void SV_GetChallenge(netadr_t from, msg_t* msg) {
         return;
     }
 
-    if (sv_serverType->integer == 1 && !Sys_IsLANAddress(from)) {
+    if (sv_serverType->integer == 1 && from.type != NA_STEAM && !Sys_IsLANAddress(from)) {
         NET_OutOfBandPrint(NS_SERVER, from, "print\nServer is for LAN clients only.\n");
         return;
     }
@@ -111,6 +111,10 @@ void SV_GetChallenge(netadr_t from, msg_t* msg) {
         return;
     }
     Com_Memcpy(&challenge->steamKey, msg->data + 0x11, sizeof(challenge->steamKey));
+    if (from.type == NA_STEAM && challenge->steamKey != NET_AdrSteamID(from)) {
+        NET_OutOfBandPrint(NS_SERVER, from, "print\nSteam ID mismatch.\n");
+        return;
+    }
     Com_Memcpy(challenge->authToken, msg->data + 0x19, tokenLen);
     challenge->authTokenLen = tokenLen;
     challenge->pingTime = svs.time;

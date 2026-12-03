@@ -241,6 +241,7 @@ typedef struct {
     void(QDECL* ActivateGameOverlayToUser)(void* self, const char* dialog, uint64_t steamId);
     void(QDECL* ActivateGameOverlay)(void* self, const char* dialog);
     steamBool_t(QDECL* InviteUserToGame)(void* self, uint64_t steamId, const char* connect);
+    steamBool_t(QDECL* HasFriend)(void* self, uint64_t steamId, int flags);
     const char*(QDECL* GetPersonaName)(void* self);
     int(QDECL* GetFriendCount)(void* self, int flags);
     uint64_t(QDECL* GetFriendByIndex)(void* self, int index, int flags);
@@ -406,6 +407,7 @@ static qboolean Steam_Bind(void) {
                    "SteamAPI_ISteamFriends_ActivateGameOverlayToUser");
     STEAM_BIND_OPT(ActivateGameOverlay, "SteamAPI_ISteamFriends_ActivateGameOverlay");
     STEAM_BIND_OPT(InviteUserToGame, "SteamAPI_ISteamFriends_InviteUserToGame");
+    STEAM_BIND_OPT(HasFriend, "SteamAPI_ISteamFriends_HasFriend");
     STEAM_BIND_OPT(GetPersonaName, "SteamAPI_ISteamFriends_GetPersonaName");
     STEAM_BIND_OPT(GetFriendCount, "SteamAPI_ISteamFriends_GetFriendCount");
     STEAM_BIND_OPT(GetFriendByIndex, "SteamAPI_ISteamFriends_GetFriendByIndex");
@@ -694,6 +696,7 @@ SD_VOID(SetInGameVoiceSpeaking, 27, (void* self, uint64_t a, steamBool_t b), (se
 SD_VOID(ActivateGameOverlay, 28, (void* self, const char* a), (self, a))
 SD_VOID(ActivateGameOverlayToUser, 29, (void* self, const char* a, uint64_t b), (self, a, b))
 SD_RET(steamBool_t, InviteUserToGame, 49, (void* self, uint64_t a, const char* b), (self, a, b))
+SD_RET(steamBool_t, HasFriend, 17, (void* self, uint64_t a, int b), (self, a, b))
 SD_VOID(SetRichPresence, 43, (void* self, const char* a, const char* b), (self, a, b))
 
 SD_RET(uint64_t, RequestUserStats, 0, (void* self, uint64_t a), (self, a))
@@ -1076,6 +1079,7 @@ static void SD_Bind(void) {
     SD_SET(ActivateGameOverlayToUser);
     SD_SET(ActivateGameOverlay);
     SD_SET(InviteUserToGame);
+    SD_SET(HasFriend);
     SD_SET(GetPersonaName);
     SD_SET(GetFriendCount);
     SD_SET(GetFriendByIndex);
@@ -3243,6 +3247,56 @@ int Steam_P2PReceive(void* buffer, int maxSize, uint64_t* from, qboolean asServe
     return (int)read;
 }
 
+#define STEAM_GAME_CHANNEL 2
+#define STEAM_P2P_SEND_UNRELIABLE 0
+#define STEAM_P2P_MAX_UNRELIABLE 1200
+#define STEAM_NET_ACTIVE_MSEC 5000
+
+static int steamNetLast;
+
+qboolean Steam_NetSend(uint64_t to, const void* data, int size) {
+    if (!st.clientUp || !st.networking || !st.SendP2PPacket || !to || size <= 0) {
+        return qfalse;
+    }
+    steamNetLast = Sys_Milliseconds();
+    return st.SendP2PPacket(st.networking, to, data, (unsigned int)size,
+                            size > STEAM_P2P_MAX_UNRELIABLE ? STEAM_P2P_RELIABLE : STEAM_P2P_SEND_UNRELIABLE,
+                            STEAM_GAME_CHANNEL)
+               ? qtrue
+               : qfalse;
+}
+
+int Steam_NetReceive(void* buffer, int maxSize, uint64_t* from) {
+    unsigned int size = 0;
+    unsigned int read = 0;
+
+    if (!st.clientUp || !st.networking || !st.IsP2PPacketAvailable || !st.ReadP2PPacket) {
+        return 0;
+    }
+    while (st.IsP2PPacketAvailable(st.networking, &size, STEAM_GAME_CHANNEL)) {
+        if (size > 0 && size <= (unsigned int)maxSize) {
+            if (!st.ReadP2PPacket(st.networking, buffer, (unsigned int)maxSize, &read, from, STEAM_GAME_CHANNEL)) {
+                return 0;
+            }
+            steamNetLast = Sys_Milliseconds();
+            return (int)read;
+        } else {
+            void* drop = malloc(size ? size : 1);
+
+            if (!drop) {
+                return 0;
+            }
+            st.ReadP2PPacket(st.networking, drop, size ? size : 1, &read, from, STEAM_GAME_CHANNEL);
+            free(drop);
+        }
+    }
+    return 0;
+}
+
+qboolean Steam_NetActive(void) {
+    return steamNetLast && Sys_Milliseconds() - steamNetLast < STEAM_NET_ACTIVE_MSEC ? qtrue : qfalse;
+}
+
 qboolean Steam_GS_SendReport(uint64_t to, const void* data, int size) {
     void* self = Steam_P2P(qtrue);
 
@@ -3684,6 +3738,13 @@ unsigned int Steam_GS_PublicIP(void) {
         return 0;
     }
     return st.GetPublicIP(st.gameServer);
+}
+
+qboolean Steam_IsFriend(uint64_t steamId) {
+    if (!st.clientUp || !st.friends || !st.HasFriend || !steamId) {
+        return qfalse;
+    }
+    return st.HasFriend(st.friends, steamId, STEAM_FRIEND_IMMEDIATE) ? qtrue : qfalse;
 }
 
 uint64_t Steam_ClientSteamID(void) {

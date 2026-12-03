@@ -562,6 +562,9 @@ static void Presence_Steam(int now) {
                     Com_sprintf(value[PK_PLAYERS], sizeof(value[PK_PLAYERS]), "%i/%i", players, maxPlayers);
                 }
                 Q_strncpyz(value[PK_CONNECT], NET_AdrToStringwPort(clc.serverAddress), sizeof(value[PK_CONNECT]));
+            } else if (com_sv_running->integer && Cvar_VariableIntegerValue("sv_p2p") > 0 && Steam_ClientSteamID()) {
+                Com_sprintf(value[PK_CONNECT], sizeof(value[PK_CONNECT]), "steam:%llu",
+                            (unsigned long long)Steam_ClientSteamID());
             }
         }
     } else if (clc.state > CA_DISCONNECTED && clc.state != CA_CINEMATIC) {

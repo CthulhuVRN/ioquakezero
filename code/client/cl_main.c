@@ -2943,6 +2943,10 @@ void CL_ConnectionlessPacket(netadr_t from, msg_t* msg) {
 void CL_PacketEvent(netadr_t from, msg_t* msg) {
     int headerBytes;
 
+    if (from.type == NA_STEAM && (clc.state == CA_DISCONNECTED || !NET_CompareBaseAdr(from, clc.serverAddress))) {
+        return;
+    }
+
     clc.lastPacketTime = cls.realtime;
 
     if (msg->cursize >= 4 && *(int*)msg->data == -1) {
@@ -4709,7 +4713,11 @@ void CL_FriendDo(const steamFriend_t* fr, int action) {
                 Com_Printf("You are not in a match to invite %s to.\n", fr->name);
                 return;
             }
-            if (clc.serverAddress.type == NA_LOOPBACK) {
+            if (clc.serverAddress.type == NA_LOOPBACK && Cvar_VariableIntegerValue("sv_p2p") > 0 &&
+                Steam_ClientSteamID()) {
+                Com_sprintf(connect, sizeof(connect), "+connect steam:%llu",
+                            (unsigned long long)Steam_ClientSteamID());
+            } else if (clc.serverAddress.type == NA_LOOPBACK) {
                 unsigned int ip = Steam_GS_PublicIP();
 
                 Com_sprintf(connect, sizeof(connect), "+connect %u.%u.%u.%u:%s", (ip >> 24) & 0xff,

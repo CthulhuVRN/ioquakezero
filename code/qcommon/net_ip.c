@@ -106,6 +106,7 @@ static cvar_t* net_mcast6addr;
 static cvar_t* net_mcast6iface;
 
 static cvar_t* net_dropsim;
+static cvar_t* sv_p2p;
 
 static struct sockaddr socksRelayAddr;
 
@@ -415,6 +416,21 @@ qboolean Sys_StringToAdr(const char* s, netadr_t* a, netadrtype_t family) {
     return qtrue;
 }
 
+void NET_SteamAdr(uint64_t id, netadr_t* a) {
+    Com_Memset(a, 0, sizeof(*a));
+    a->type = NA_STEAM;
+    Com_Memcpy(a->ip6, &id, sizeof(id));
+}
+
+uint64_t NET_AdrSteamID(netadr_t a) {
+    uint64_t id = 0;
+
+    if (a.type == NA_STEAM) {
+        Com_Memcpy(&id, a.ip6, sizeof(id));
+    }
+    return id;
+}
+
 qboolean NET_CompareBaseAdrMask(netadr_t a, netadr_t b, int netmask) {
     byte cmpmask, *addra, *addrb;
     int curbyte;
@@ -424,6 +440,9 @@ qboolean NET_CompareBaseAdrMask(netadr_t a, netadr_t b, int netmask) {
 
     if (a.type == NA_LOOPBACK)
         return qtrue;
+
+    if (a.type == NA_STEAM)
+        return NET_AdrSteamID(a) == NET_AdrSteamID(b) ? qtrue : qfalse;
 
     if (a.type == NA_IP) {
         addra = (byte*)&a.ip;
@@ -471,6 +490,8 @@ const char* NET_AdrToString(netadr_t a) {
         Com_sprintf(s, sizeof(s), "loopback");
     else if (a.type == NA_BOT)
         Com_sprintf(s, sizeof(s), "bot");
+    else if (a.type == NA_STEAM)
+        Com_sprintf(s, sizeof(s), "steam:%llu", (unsigned long long)NET_AdrSteamID(a));
     else if (a.type == NA_IP || a.type == NA_IP6) {
         struct sockaddr_storage sadr;
 
@@ -489,6 +510,8 @@ const char* NET_AdrToStringwPort(netadr_t a) {
         Com_sprintf(s, sizeof(s), "loopback");
     else if (a.type == NA_BOT)
         Com_sprintf(s, sizeof(s), "bot");
+    else if (a.type == NA_STEAM)
+        Com_sprintf(s, sizeof(s), "%s", NET_AdrToString(a));
     else if (a.type == NA_IP)
         Com_sprintf(s, sizeof(s), "%s:%hu", NET_AdrToString(a), ntohs(a.port));
     else if (a.type == NA_IP6)
@@ -1358,6 +1381,11 @@ void NET_Config(qboolean enableNetworking) {
 void NET_Init(void) {
 #ifdef _WIN32
     int r;
+#endif
+
+    sv_p2p = Cvar_Get("sv_p2p", "0", CVAR_ARCHIVE | CVAR_USERSAVE);
+
+#ifdef _WIN32
 
     r = WSAStartup(MAKEWORD(1, 1), &winsockdata);
     if (r) {
@@ -1410,14 +1438,50 @@ void NET_Event(fd_set* fdr) {
     }
 }
 
+static qboolean NET_SteamAllowed(uint64_t id) {
+    if (!sv_p2p || sv_p2p->integer <= 0 || com_dedicated->integer) {
+        return qfalse;
+    }
+    if (sv_p2p->integer >= 2) {
+        return qtrue;
+    }
+    return Steam_IsFriend(id);
+}
+
+static void NET_SteamEvent(void) {
+    byte bufData[MAX_MSGLEN + 1];
+    netadr_t from;
+    msg_t netmsg;
+    uint64_t id;
+    int size;
+
+    while ((size = Steam_NetReceive(bufData, sizeof(bufData), &id)) > 0) {
+        NET_SteamAdr(id, &from);
+        MSG_Init(&netmsg, bufData, sizeof(bufData));
+        netmsg.cursize = size;
+        if (com_sv_running->integer) {
+            if (NET_SteamAllowed(id)) {
+                Com_RunAndTimeServerPacket(&from, &netmsg);
+            }
+        } else {
+            CL_PacketEvent(from, &netmsg);
+        }
+    }
+}
+
 void NET_Sleep(int msec) {
     struct timeval timeout;
     fd_set fdr;
     int retval;
     SOCKET highestfd = INVALID_SOCKET;
 
+    if ((com_sv_running->integer && sv_p2p && sv_p2p->integer > 0) || Steam_NetActive())
+        NET_SteamEvent();
+
     if (msec < 0)
         msec = 0;
+    if (msec > 1 && Steam_NetActive())
+        msec = 1;
 
     FD_ZERO(&fdr);
 
