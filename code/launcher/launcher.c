@@ -8341,13 +8341,27 @@ static void Button_Set(int index, float x, float y, float w, float h, bool visib
     buttons[index].visible = visible;
 }
 
+static bool Button_Has(int i, float x, float y) {
+    const button_t* b = &buttons[i];
+
+    return b->visible && x >= b->x && x < b->x + b->w && y >= b->y && y < b->y + b->h;
+}
+
 static int Button_At(float x, float y) {
     int i;
 
+    for (i = BTN_MENU_0; optsOpen && i <= BTN_MENU_LAST; i++) {
+        if (Button_Has(i, x, y)) {
+            return i;
+        }
+    }
+    for (i = BTN_LANG_0; langOpen && i <= BTN_LANG_LAST; i++) {
+        if (Button_Has(i, x, y)) {
+            return i;
+        }
+    }
     for (i = Friends_Over(x, y) ? BTN_FR_STEAM : 0; i < BTN_COUNT; i++) {
-        const button_t* b = &buttons[i];
-
-        if (b->visible && x >= b->x && x < b->x + b->w && y >= b->y && y < b->y + b->h) {
+        if (Button_Has(i, x, y)) {
             return i;
         }
     }
