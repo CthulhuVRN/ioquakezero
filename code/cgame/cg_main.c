@@ -2234,8 +2234,12 @@ static void CG_RegisterGraphics(void) {
 
     Q_strncpyz(items, CG_ConfigString(CS_ITEMS), sizeof(items));
 
+    cg.weaponAvailability = 0;
     for (i = 1; i < bg_numItems; i++) {
         if (items[i] == '1') {
+            if (bg_itemlist[i].giType == IT_WEAPON) {
+                cg.weaponAvailability |= 1 << bg_itemlist[i].giTag;
+            }
             CG_LoadingItem(i);
             CG_RegisterItemVisuals(i);
         }
@@ -3598,4 +3602,5 @@ void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum) {
 }
 
 void CG_Shutdown(void) {
+    trap_Cvar_Set("cg_weaponAvailability", "0");
 }

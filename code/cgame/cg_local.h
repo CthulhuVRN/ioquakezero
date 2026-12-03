@@ -674,6 +674,7 @@ typedef struct {
 
     int attackerTime;
     int voiceTime;
+    int weaponAvailability;
 
     qboolean reloadOtherClients;
     int reloadFollowing;

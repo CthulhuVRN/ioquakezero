@@ -477,6 +477,16 @@ void CG_TransitionPlayerState(playerState_t* ps, playerState_t* ops) {
         *ops = *ps;
     }
 
+    {
+        static int lastWeaponAvailability = -1;
+        int availability = cg.weaponAvailability | ps->stats[STAT_WEAPONS];
+
+        if (availability != lastWeaponAvailability) {
+            lastWeaponAvailability = availability;
+            trap_Cvar_Set("cg_weaponAvailability", va("%d", availability));
+        }
+    }
+
     if (ps->damageEvent != ops->damageEvent && ps->damageCount) {
         cg.damageTime = (float)cg.time;
         CG_DamageFeedback(ps->damageYaw, ps->damagePitch, ps->damageCount);
