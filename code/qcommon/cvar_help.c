@@ -992,6 +992,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"r_measureOverdraw", "measures overdraw"},
     {"r_verbose", "prints more renderer messages"},
 
+    {"com_priority", "Windows process priority: 0 normal, 1 above normal, 2 high (like -high in CS2); 2 can slow other programs on PCs with few cores"},
     {"com_maxfps", "most frames per second, 30 or more; 0 or under 30 for no limit, like \"250x\""},
     {"com_maxfpsUnfocused", "most frames per second while the window is in the background; 0 for no limit"},
     {"com_maxfpsMinimized", "most frames per second while the window is minimized; 0 for no limit"},

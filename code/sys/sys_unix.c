@@ -1100,6 +1100,10 @@ void Sys_BackgroundPriority(void) {
     (void)niceness;
 }
 
+void Sys_SetPriority(int level) {
+    (void)level;
+}
+
 int Sys_PID(void) {
     return getpid();
 }

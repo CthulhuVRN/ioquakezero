@@ -60,6 +60,7 @@ cvar_t* com_timescale;
 cvar_t* com_fixedtime;
 cvar_t* com_journal;
 cvar_t* com_maxfps;
+cvar_t* com_priority;
 cvar_t* com_timedemo;
 qboolean com_uncappedFrames;
 qboolean com_serviceFrame = qtrue;
@@ -2108,6 +2109,8 @@ void Com_Init(char* commandLine) {
 #else
     com_maxfps = Cvar_GetRange("com_maxfps", "250", "0", "", CVAR_ARCHIVE | CVAR_USERSAVE);
 #endif
+    com_priority = Cvar_Get("com_priority", "0", CVAR_ARCHIVE | CVAR_USERSAVE);
+    Cvar_CheckRange(com_priority, 0, 2, qtrue);
     com_blood = Cvar_Get("com_blood", "1", CVAR_ARCHIVE);
 
     com_logfile = Cvar_Get("logfile", "0", CVAR_TEMP);
@@ -2762,7 +2765,13 @@ void Com_Frame(void) {
     com_serviceFrame = (qboolean)(com_dedicated->integer || serviceNow - serviceTime >= COM_SERVICE_MSEC ||
                                   serviceNow < serviceTime);
     if (com_serviceFrame) {
+        static int priority;
+
         serviceTime = serviceNow;
+        if (com_priority->integer != priority) {
+            priority = com_priority->integer;
+            Sys_SetPriority(priority);
+        }
         Com_FrameTimePart(COM_FT_OTHER);
         Steam_Frame();
         Com_FrameTimePart(COM_FT_STEAM);

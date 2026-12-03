@@ -1226,6 +1226,12 @@ void Sys_BackgroundPriority(void) {
     SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
 }
 
+void Sys_SetPriority(int level) {
+    static const DWORD classes[] = {NORMAL_PRIORITY_CLASS, ABOVE_NORMAL_PRIORITY_CLASS, HIGH_PRIORITY_CLASS};
+
+    SetPriorityClass(GetCurrentProcess(), classes[level < 0 ? 0 : level > 2 ? 2 : level]);
+}
+
 int Sys_PID(void) {
     return GetCurrentProcessId();
 }

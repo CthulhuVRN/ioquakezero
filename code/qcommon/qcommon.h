@@ -907,6 +907,7 @@ void Sys_Beep(void);
 
 void Sys_SetEnv(const char* name, const char* value);
 void Sys_BackgroundPriority(void);
+void Sys_SetPriority(int level);
 
 typedef enum {
     DR_YES = 0,
