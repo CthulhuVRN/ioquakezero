@@ -8145,6 +8145,21 @@ static void Demo_Begin(const hubDemo_t* d, bool watch) {
     }
 }
 
+static bool Demo_SafeName(const char* name) {
+    if (!name[0]) {
+        return false;
+    }
+    for (; *name; name++) {
+        char c = *name;
+
+        if (!(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && c != '.' && c != '-' &&
+            c != '_' && c != '~') {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool Demo_IsFile(const char* path) {
     const char* ext = SDL_strrchr(path, '.');
     SDL_PathInfo info;
@@ -8296,6 +8311,11 @@ static bool Launch_Poll(void) {
         }
     }
     if (!demoNow[0]) {
+        return false;
+    }
+    if (!Demo_SafeName(demoNow)) {
+        demoNow[0] = '\0';
+        Toast(T(TXT_TOAST_DEMO_FAIL));
         return false;
     }
     if (gameProcess) {
@@ -11069,7 +11089,8 @@ static SDL_EnumerationResult SDLCALL Local_Each(void* data, const char* dir, con
     localDemo_t* d;
 
     (void)data;
-    if (localCount >= LOCAL_MAX || !ext || SDL_strncasecmp(ext, ".dm_", 4) || SDL_strlen(name) >= sizeof(localDemos[0].file)) {
+    if (localCount >= LOCAL_MAX || !ext || SDL_strncasecmp(ext, ".dm_", 4) || SDL_strlen(name) >= sizeof(localDemos[0].file) ||
+        !Demo_SafeName(name)) {
         return SDL_ENUM_CONTINUE;
     }
     SDL_snprintf(path, sizeof(path), "%s%s", dir, name);
