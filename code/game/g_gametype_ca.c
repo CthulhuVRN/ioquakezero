@@ -553,11 +553,22 @@ void ClanArenaStatisticsMessage(gentity_t *ent) {
     }
 }
 
+static void ClanArenaScoreboardSend(gentity_t *ent, qboolean first, int count, const char *string) {
+    if (first) {
+        trap_SendServerCommand(ent - g_entities,
+            va("scores_ca %i %i %i%s", count, level.teamScores[TEAM_RED], level.teamScores[TEAM_BLUE], string));
+    } else {
+        trap_SendServerCommand(ent - g_entities, va("scores_ca_ext%s", string));
+    }
+}
+
 void ClanArenaScoreboardMessage(gentity_t *ent) {
     char entry[1024];
     char string[1024];
     int stringlength;
-    int i, j;
+    int i, j, sent = 0;
+    qboolean parts = ent->client && ent->client->pers.ioqlClient;
+    qboolean first = qtrue;
     gclient_t *cl;
 
     string[0] = 0;
@@ -610,13 +621,18 @@ void ClanArenaScoreboardMessage(gentity_t *ent) {
                     perfect, alive);
         j = strlen(entry);
         if (stringlength + j > SCORES_LIST_ROOM) {
-            break;
+            if (!parts || !stringlength) {
+                break;
+            }
+            ClanArenaScoreboardSend(ent, first, i - sent, string);
+            first = qfalse;
+            sent = i;
+            string[0] = 0;
+            stringlength = 0;
         }
         strcpy(string + stringlength, entry);
         stringlength += j;
     }
 
-    trap_SendServerCommand(ent - g_entities,
-        va("scores_ca %i %i %i%s", i,
-           level.teamScores[TEAM_RED], level.teamScores[TEAM_BLUE], string));
+    ClanArenaScoreboardSend(ent, first, i - sent, string);
 }
