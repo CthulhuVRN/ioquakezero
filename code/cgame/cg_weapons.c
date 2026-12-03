@@ -186,7 +186,7 @@ static void CG_NailgunEjectBrass(centity_t* cent) {
     smoke->leType = LE_SCALE_FADE;
 }
 
-static qboolean CG_WeaponColorForced(clientInfo_t* ci, int* packedColor) {
+static qboolean CG_WeaponColorForced(const clientInfo_t* ci, int* packedColor) {
     int viewer, owner;
     qboolean teammate;
 
@@ -255,11 +255,15 @@ static qboolean CG_GetRailColorByte(clientInfo_t* ci, byte* rgb) {
 }
 
 static qboolean CG_RailCoreIsBlack(const clientInfo_t* ci) {
-    return ci && ci->color1Index == 27;
+    int forced;
+
+    return ci && ci->color1Index == 27 && !CG_WeaponColorForced(ci, &forced);
 }
 
 static qboolean CG_RailDiscIsBlack(const clientInfo_t* ci) {
-    return ci && ci->color2Index == 27;
+    int forced;
+
+    return ci && ci->color2Index == 27 && !CG_WeaponColorForced(ci, &forced);
 }
 
 static qhandle_t CG_RailCoreShader(const clientInfo_t* ci) {
