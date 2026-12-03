@@ -1102,6 +1102,25 @@ static void SD_Bind(void) {
 }
 #endif
 
+#if defined(STEAM_DIRECT) && defined(_WIN32)
+static void Steam_LoadOverlay(void) {
+    char dir[MAX_OSPATH], path[MAX_OSPATH];
+    cvar_t* overlay = Cvar_Get("cl_steamOverlay", "0", CVAR_ARCHIVE | CVAR_USERSAVE | CVAR_LATCH);
+
+    if (!overlay->integer || GetModuleHandleA("gameoverlayrenderer64.dll")) {
+        return;
+    }
+    if (!SD_RegistryString("Software\\Valve\\Steam", "SteamPath", dir, sizeof(dir))) {
+        return;
+    }
+    SetEnvironmentVariableA("ENABLE_VK_LAYER_VALVE_steam_overlay_1", "1");
+    Com_sprintf(path, sizeof(path), "%s\\gameoverlayrenderer64.dll", dir);
+    if (LoadLibraryExA(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH)) {
+        Com_DPrintf("Steam: overlay loaded\n");
+    }
+}
+#endif
+
 static qboolean Steam_Load(void) {
 #ifndef STEAM_DIRECT
     const char* steamPath;
@@ -1126,6 +1145,9 @@ static qboolean Steam_Load(void) {
     }
     st.lib = (void*)sd.lib;
     SD_Bind();
+#ifdef _WIN32
+    Steam_LoadOverlay();
+#endif
     return qtrue;
 #else
 #ifdef _WIN32
