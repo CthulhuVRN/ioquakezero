@@ -1165,6 +1165,11 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
         return;
     }
 
+    if (cg.showScores && !cg.demoPlayback && cg.scoresRequestTime + 2000 < cg.time) {
+        cg.scoresRequestTime = cg.time;
+        trap_SendClientCommand("score");
+    }
+
     trap_SetUserCmdValue(cg.weaponSelect, cg.weaponPrimaryQueued,
                          cg.zoomSensitivity, cg.fovTarget);
 
