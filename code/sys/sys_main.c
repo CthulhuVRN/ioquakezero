@@ -43,6 +43,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../qcommon/q_shared.h"
 #include "../qcommon/qcommon.h"
 
+#ifdef _WIN32
+__declspec(dllexport) unsigned long NvOptimusEnablement = 1;
+__declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+#endif
+
 static char binaryPath[MAX_OSPATH] = {0};
 static char binaryName[MAX_OSPATH] = {0};
 static char installPath[MAX_OSPATH] = {0};
