@@ -1173,11 +1173,30 @@ static void IN_ProcessEvents(void) {
     }
 }
 
+static void IN_SyncFocus(void) {
+    SDL_WindowFlags flags;
+    int unfocused, minimized;
+
+    if (!SDL_window) {
+        return;
+    }
+    flags = SDL_GetWindowFlags(SDL_window);
+    unfocused = (flags & SDL_WINDOW_INPUT_FOCUS) ? 0 : 1;
+    minimized = (flags & SDL_WINDOW_MINIMIZED) ? 1 : 0;
+    if (Cvar_VariableIntegerValue("com_unfocused") != unfocused) {
+        Cvar_SetValue("com_unfocused", unfocused);
+    }
+    if (Cvar_VariableIntegerValue("com_minimized") != minimized) {
+        Cvar_SetValue("com_minimized", minimized);
+    }
+}
+
 void IN_Frame(void) {
     static qboolean menuPointerSeen;
     qboolean loading;
 
     IN_JoyMove();
+    IN_SyncFocus();
 
     loading = (clc.state != CA_DISCONNECTED && clc.state != CA_ACTIVE);
 
