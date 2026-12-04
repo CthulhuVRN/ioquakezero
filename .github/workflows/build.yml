@@ -12,6 +12,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 jobs:
   linux:
     name: Linux ${{ matrix.arch }}
@@ -28,8 +31,9 @@ jobs:
     env:
       BIN_ARCH: ${{ matrix.arch }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
+        persist-credentials: false
         submodules: recursive
     - name: Official build key
       if: github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'release:') || startsWith(github.event.head_commit.message, 'prerelease:'))
@@ -64,7 +68,7 @@ jobs:
       run: echo "sha=$(git rev-parse HEAD:code/ffmpeg)" >> "$GITHUB_OUTPUT"
     - name: Cache FFmpeg
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
       with:
         path: code/libs/ffmpeg/linux-${{ matrix.arch }}
         key: ffmpeg-linux-${{ matrix.arch }}-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh') }}
@@ -84,12 +88,12 @@ jobs:
         cp -L "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.so.0" build/release-linux-$BIN_ARCH/
         tar -C build/release-linux-$BIN_ARCH -cf staging/engine/linux-$BIN_ARCH.tar \
           ioquakelive.$BIN_ARCH ioquakelive-vulkan.$BIN_ARCH opengl2$BIN_ARCH.so opengl1$BIN_ARCH.so vulkan$BIN_ARCH.so libSDL3.so.0
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: libs-linux-${{ matrix.arch }}
         path: staging/libs/
         retention-days: 2
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: engine-linux-${{ matrix.arch }}
         path: staging/engine/
@@ -100,8 +104,9 @@ jobs:
     if: (github.event_name == 'workflow_dispatch' && !inputs.windows_only) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:')) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'prerelease:'))
     runs-on: macos-15
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
+        persist-credentials: false
         submodules: recursive
     - name: Official build key
       if: github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'release:') || startsWith(github.event.head_commit.message, 'prerelease:'))
@@ -135,7 +140,7 @@ jobs:
       run: echo "sha=$(git rev-parse HEAD:code/ffmpeg)" >> "$GITHUB_OUTPUT"
     - name: Cache FFmpeg
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
       with:
         path: code/libs/ffmpeg/darwin-arm64
         key: ffmpeg-darwin-arm64-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh') }}
@@ -200,12 +205,12 @@ jobs:
         cp "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.0.dylib" build/release-darwin-arm64/
         tar -C build/release-darwin-arm64 -cf staging/engine-raw/raw-macos-engine.tar \
           ioquakelive.arm64 opengl2arm64.dylib opengl1arm64.dylib vulkanarm64.dylib libSDL3.0.dylib
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: libs-macos-arm64
         path: staging/libs/
         retention-days: 2
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: raw-macos-engine
         path: staging/engine-raw/
@@ -217,14 +222,16 @@ jobs:
     needs: [linux, windows, macos-compile]
     runs-on: macos-15
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
       with:
         python-version: '3.x'
     - name: Install Dependencies
       run: brew install freetype libogg libvorbis
     - name: Download game library artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         pattern: libs-*
         path: iobin-stage
@@ -236,7 +243,7 @@ jobs:
           --input iobin-stage \
           --output shared/baseq3/iobin.pk3
         shasum -a 256 shared/baseq3/iobin.pk3
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: iobin-pk3
         path: shared/baseq3/iobin.pk3
@@ -247,13 +254,13 @@ jobs:
           --input content/pak01 \
           --output shared/baseq3/pak01.pk3
         shasum -a 256 shared/baseq3/pak01.pk3
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: pak01-pk3
         path: shared/baseq3/pak01.pk3
         retention-days: 2
     - name: Download raw macOS engine binaries
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: raw-macos-engine
         path: raw-macos-engine
@@ -413,7 +420,7 @@ jobs:
         done
         tar -xOf staging/engine/ioquakelive.app.tar "$BASE/iobin.pk3" | shasum -a 256
         tar -xOf staging/engine/ioquakelive.app.tar "$BASE/pak01.pk3" | shasum -a 256
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: engine-macos-arm64
         path: staging/engine/
@@ -429,8 +436,9 @@ jobs:
       matrix:
         include: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.windows_only) && '[{"platform":"x64","dir":"x64","arch":"x86_64"}]' || '[{"platform":"x64","dir":"x64","arch":"x86_64"},{"platform":"ARM64","dir":"arm64","arch":"arm64"}]') }}
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
+        persist-credentials: false
         submodules: recursive
 
     - name: Official build key
@@ -447,7 +455,7 @@ jobs:
         fi
 
     - name: Add MSBuild to PATH
-      uses: microsoft/setup-msbuild@v2
+      uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce
 
     - name: Build SDL3 for ARM64
       if: matrix.platform == 'ARM64'
@@ -465,7 +473,7 @@ jobs:
 
     - name: Cache FFmpeg
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
       with:
         path: code/libs/ffmpeg/${{ matrix.platform == 'x64' && 'win64' || 'winarm64' }}
         key: ffmpeg-windows-${{ matrix.platform }}-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh', 'code/tools/Build-FFmpeg.ps1') }}
@@ -473,7 +481,7 @@ jobs:
     - name: Set up MSYS2
       if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
       id: msys2
-      uses: msys2/setup-msys2@v2
+      uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
       with:
         msystem: MSYS
         update: false
@@ -482,7 +490,9 @@ jobs:
     - name: Build FFmpeg
       if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
       shell: pwsh
-      run: ./code/tools/Build-FFmpeg.ps1 -Platform ${{ matrix.platform }} -Msys "${{ steps.msys2.outputs.msys2-location }}"
+      env:
+        MSYS2_DIR: ${{ steps.msys2.outputs.msys2-location }}
+      run: ./code/tools/Build-FFmpeg.ps1 -Platform ${{ matrix.platform }} -Msys "$env:MSYS2_DIR"
 
     - name: Build Solution
       env:
@@ -499,12 +509,12 @@ jobs:
         Copy-Item build/Release/${{ matrix.dir }}/baseq3/ui${{ matrix.arch }}.dll     staging/libs/
         Copy-Item build/Release/${{ matrix.dir }}/*.exe staging/engine/
         Copy-Item build/Release/${{ matrix.dir }}/*.dll staging/engine/
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: libs-windows-${{ matrix.dir }}
         path: staging/libs/
         retention-days: 2
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: engine-windows-${{ matrix.dir }}
         path: staging/engine/
@@ -516,7 +526,13 @@ jobs:
     uses: ./.github/workflows/launcher.yml
     with:
       sign: ${{ github.event_name == 'push' }}
-    secrets: inherit
+    secrets:
+      MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+      MACOS_KEYCHAIN_PWD: ${{ secrets.MACOS_KEYCHAIN_PWD }}
+      MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+      MACOS_NOTARY_KEY_ISSUER: ${{ secrets.MACOS_NOTARY_KEY_ISSUER }}
+      MACOS_NOTARY_KEY_P8: ${{ secrets.MACOS_NOTARY_KEY_P8 }}
 
   package:
     name: Package release artifacts
@@ -524,14 +540,15 @@ jobs:
     needs: [linux, macos-bundle, windows, launcher]
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
+        persist-credentials: false
         fetch-depth: 0
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
       with:
         python-version: '3.x'
     - name: Download engine artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         pattern: engine-*
         path: engines
@@ -549,19 +566,19 @@ jobs:
         ls -l engines/engine-linux-arm64/ioquakelive.arm64
         ls -l engines/engine-macos-arm64/ioquakelive.app/Contents/MacOS/
     - name: Download universal iobin.pk3
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: iobin-pk3
         path: shared/baseq3/
     - name: Download deterministic pak01.pk3
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: pak01-pk3
         path: shared/baseq3/
     - name: Verify shared artifact hashes
       run: sha256sum shared/baseq3/iobin.pk3 shared/baseq3/pak01.pk3
     - name: Download launcher artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         pattern: launcher-*
         path: launchers
@@ -589,12 +606,12 @@ jobs:
         ls -la release/ files/
         cat files/files.txt
         sha256sum release/*
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: release-zips
         path: release/
         retention-days: 2
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: game-files
         path: files/
@@ -606,12 +623,14 @@ jobs:
     needs: [windows]
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
       with:
         python-version: '3.x'
     - name: Download game library artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         pattern: libs-windows-*
         path: iobin-stage
@@ -628,7 +647,7 @@ jobs:
           --input content/pak01 \
           --output shared/baseq3/pak01.pk3
     - name: Download engine artifacts
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         pattern: engine-windows-*
         path: engines
@@ -640,7 +659,7 @@ jobs:
           --output build
         ls -la build/
         sha256sum build/*.zip
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: release-zips
         path: build/*.zip
@@ -656,7 +675,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
     - name: Extract version from commit message
       id: version
       env:
@@ -670,7 +689,7 @@ jobs:
         fi
         echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
         echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: game-files
         path: game-files
@@ -691,18 +710,20 @@ jobs:
         aws s3 cp game-files/ "s3://ioquakelive/v${VERSION}/" --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
         aws s3 sync content/videos/ "s3://ioquakelive/videos/" --endpoint-url "$R2_ENDPOINT" --only-show-errors
     - name: Create tag
+      env:
+        TAG: ${{ steps.version.outputs.tag }}
       run: |
-        git tag "${{ steps.version.outputs.tag }}"
-        git push origin "${{ steps.version.outputs.tag }}"
-    - uses: actions/download-artifact@v4
+        git tag "$TAG"
+        git push origin "$TAG"
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: release-zips
         path: artifacts
-    - uses: actions/attest-build-provenance@v4
+    - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
       with:
         subject-path: 'artifacts/*'
     - name: Create Pre-release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
       with:
         tag_name: ${{ steps.version.outputs.tag }}
         name: ${{ steps.version.outputs.version }} (experimental)
@@ -719,7 +740,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
     - name: Extract version from commit message
       id: version
       env:
@@ -733,7 +754,7 @@ jobs:
         fi
         echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
         echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: game-files
         path: game-files
@@ -754,18 +775,20 @@ jobs:
         aws s3 cp game-files/ "s3://ioquakelive/v${VERSION}/" --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
         aws s3 sync content/videos/ "s3://ioquakelive/videos/" --endpoint-url "$R2_ENDPOINT" --only-show-errors
     - name: Create tag
+      env:
+        TAG: ${{ steps.version.outputs.tag }}
       run: |
-        git tag "${{ steps.version.outputs.tag }}"
-        git push origin "${{ steps.version.outputs.tag }}"
-    - uses: actions/download-artifact@v4
+        git tag "$TAG"
+        git push origin "$TAG"
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: release-zips
         path: artifacts
-    - uses: actions/attest-build-provenance@v4
+    - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
       with:
         subject-path: 'artifacts/*'
     - name: Create Release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
       with:
         tag_name: ${{ steps.version.outputs.tag }}
         name: ${{ steps.version.outputs.version }}

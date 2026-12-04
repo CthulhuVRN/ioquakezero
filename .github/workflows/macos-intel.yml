@@ -19,11 +19,12 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
+        persist-credentials: false
         ref: ${{ inputs.tag }}
         submodules: recursive
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
       with:
         python-version: '3.x'
     - name: Version
@@ -65,7 +66,7 @@ jobs:
       run: echo "sha=$(git rev-parse HEAD:code/ffmpeg)" >> "$GITHUB_OUTPUT"
     - name: Cache FFmpeg
       id: ffmpeg-cache
-      uses: actions/cache@v4
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
       with:
         path: code/libs/ffmpeg/darwin-x86_64
         key: ffmpeg-darwin-x86_64-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh') }}
@@ -200,14 +201,14 @@ jobs:
           --game ioquakelive.app/Contents/MacOS/ioquakelive \
           --self ioquakelive-launcher.app/Contents/MacOS/ioquakelive-launcher \
           --link ioquakelive --version "$VERSION"
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       if: always()
       with:
         name: screens-launcher-macos-x86_64
         path: launcher-test/*.png
         retention-days: 7
         if-no-files-found: ignore
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: macos-x86_64
         path: out/
@@ -222,7 +223,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         name: macos-x86_64
         path: out
@@ -259,7 +260,7 @@ jobs:
           aws s3 cp files.new "$DEST/files.txt" --content-type text/plain --endpoint-url "$R2_ENDPOINT" --only-show-errors
         fi
         aws s3 cp "$DEST/files.txt" - --endpoint-url "$R2_ENDPOINT"
-    - uses: actions/attest-build-provenance@v4
+    - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
       with:
         subject-path: 'out/*'
     - name: Add the files to the release
