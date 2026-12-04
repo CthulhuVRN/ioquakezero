@@ -2157,18 +2157,9 @@ static void CG_RegisterGraphics(void) {
     cgs.media.medalImpressive = trap_R_RegisterShaderNoMip("medal_impressive");
 
     {
-        static const char* const medalNames[6] = {"assist", "capture", "defend", "excellent", "gauntlet", "impressive"};
         fileHandle_t f;
-        int m, n;
+        int n;
 
-        if (trap_FS_FOpenFile("menu/medals/impressive/1.tga", &f, FS_READ) > 0) {
-            trap_FS_FCloseFile(f);
-            for (m = 0; m < 6; m++) {
-                for (n = 0; n < 24; n++) {
-                    cgs.media.medalFrames[m][n] = trap_R_RegisterShaderNoMip(va("menu/medals/%s/%d", medalNames[m], n + 1));
-                }
-            }
-        }
         if (trap_FS_FOpenFile("sprites/chat01.tga", &f, FS_READ) > 0) {
             trap_FS_FCloseFile(f);
             for (n = 0; n < 16; n++) {
@@ -2191,6 +2182,30 @@ static void CG_RegisterGraphics(void) {
     cgs.media.medalQuadGod = trap_R_RegisterShaderNoMip("medal_quadgod");
     cgs.media.medalRampage = trap_R_RegisterShaderNoMip("medal_rampage");
     cgs.media.medalRevenge = trap_R_RegisterShaderNoMip("medal_revenge");
+
+    {
+        static const char* const medalNames[16] = {
+            "accuracy", "assist", "capture", "combokill", "defend", "excellent", "firstfrag", "gauntlet",
+            "headshot", "impressive", "midair", "perfect", "perforated", "quadgod", "rampage", "revenge"};
+        const qhandle_t medalIcons[16] = {
+            cgs.media.medalAccuracy, cgs.media.medalAssist, cgs.media.medalCapture, cgs.media.medalComboKill,
+            cgs.media.medalDefend, cgs.media.medalExcellent, cgs.media.medalFirstFrag, cgs.media.medalGauntlet,
+            cgs.media.medalHeadshot, cgs.media.medalImpressive, cgs.media.medalMidair, cgs.media.medalPerfect,
+            cgs.media.medalPerforated, cgs.media.medalQuadGod, cgs.media.medalRampage, cgs.media.medalRevenge};
+        fileHandle_t f;
+        int m, n;
+
+        for (m = 0; m < 16; m++) {
+            cgs.media.medalFrameIcons[m] = medalIcons[m];
+            if (trap_FS_FOpenFile(va("menu/medals/%s/1.tga", medalNames[m]), &f, FS_READ) <= 0) {
+                continue;
+            }
+            trap_FS_FCloseFile(f);
+            for (n = 0; n < 24; n++) {
+                cgs.media.medalFrames[m][n] = trap_R_RegisterShaderNoMip(va("menu/medals/%s/%d", medalNames[m], n + 1));
+            }
+        }
+    }
 
     cgs.media.pickupRA = trap_R_RegisterShaderNoMip("pickup_RA");
     cgs.media.pickupYA = trap_R_RegisterShaderNoMip("pickup_YA");
