@@ -547,7 +547,10 @@ static void Presence_Steam(int now) {
             Com_sprintf(value[PK_DETAIL], sizeof(value[PK_DETAIL]), "%s on %s",
                         value[PK_MODE][0] ? value[PK_MODE] : "Playing", value[PK_MAP]);
             Q_strncpyz(where, clc.servername, sizeof(where));
-            if (Q_stricmp(clc.servername, "localhost")) {
+            qboolean p2pHost = (qboolean)(!Q_stricmp(clc.servername, "localhost") && com_sv_running->integer &&
+                                          Cvar_VariableIntegerValue("sv_p2p") > 0 && Steam_ClientSteamID());
+
+            if (Q_stricmp(clc.servername, "localhost") || p2pHost) {
                 int players = 0;
                 int maxPlayers = atoi(Info_ValueForKey(info, "sv_maxclients"));
 
@@ -561,10 +564,12 @@ static void Presence_Steam(int now) {
                 if (maxPlayers > 0) {
                     Com_sprintf(value[PK_PLAYERS], sizeof(value[PK_PLAYERS]), "%i/%i", players, maxPlayers);
                 }
-                Q_strncpyz(value[PK_CONNECT], NET_AdrToStringwPort(clc.serverAddress), sizeof(value[PK_CONNECT]));
-            } else if (com_sv_running->integer && Cvar_VariableIntegerValue("sv_p2p") > 0 && Steam_ClientSteamID()) {
-                Com_sprintf(value[PK_CONNECT], sizeof(value[PK_CONNECT]), "steam:%llu",
-                            (unsigned long long)Steam_ClientSteamID());
+                if (p2pHost) {
+                    Com_sprintf(value[PK_CONNECT], sizeof(value[PK_CONNECT]), "steam:%llu",
+                                (unsigned long long)Steam_ClientSteamID());
+                } else {
+                    Q_strncpyz(value[PK_CONNECT], NET_AdrToStringwPort(clc.serverAddress), sizeof(value[PK_CONNECT]));
+                }
             }
         }
     } else if (clc.state > CA_DISCONNECTED && clc.state != CA_CINEMATIC) {

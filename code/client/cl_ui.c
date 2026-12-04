@@ -757,6 +757,12 @@ intptr_t CL_UISystemCalls(intptr_t* args) {
             netadr_t adr;
             unsigned int ip;
 
+            if (args[0] == UI_LAN_STEAM_DETAILS) {
+                if (!Q_stricmpn(VMA(1), "steam:", 6) && NET_StringToAdr(VMA(1), &adr, NA_UNSPEC) && adr.type == NA_STEAM) {
+                    return CL_P2PDetailsRequest(adr);
+                }
+                CL_P2PDetailsClear();
+            }
             if (!NET_StringToAdr(VMA(1), &adr, NA_IP) || adr.type != NA_IP) {
                 return 0;
             }
@@ -768,9 +774,15 @@ intptr_t CL_UISystemCalls(intptr_t* args) {
         }
 
         case UI_LAN_STEAM_DETAILS_GET:
+            if (CL_P2PDetailsActive()) {
+                return CL_P2PDetailsGet(VMA(1), args[2], VMA(3), args[4]);
+            }
             return Steam_ServerDetails(VMA(1), args[2], VMA(3), args[4]);
 
         case UI_LAN_STEAM_DETAILS_INFO:
+            if (CL_P2PDetailsActive()) {
+                return CL_P2PDetailsInfo(VMA(1), args[2]);
+            }
             return Steam_ServerDetailsInfo(VMA(1), args[2]);
 
         case UI_DEMO_INFO:

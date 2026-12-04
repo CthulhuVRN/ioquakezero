@@ -166,6 +166,7 @@ void CL_ShowIP_f(void);
 void CL_PostProcessRestart_f(void);
 void CL_Userinfo_f(void);
 void CL_ServerStatusResponse(netadr_t from, msg_t* msg);
+static qboolean CL_P2PDetailsResponse(netadr_t from, msg_t* msg);
 
 void CL_AddReliableCommand(const char* cmd, qboolean isDisconnectCmd) {
     int unacknowledged = clc.reliableSequence - clc.reliableAcknowledge;
@@ -2892,6 +2893,9 @@ void CL_ConnectionlessPacket(netadr_t from, msg_t* msg) {
     }
 
     if (!Q_stricmp(c, "statusResponse")) {
+        if (CL_P2PDetailsResponse(from, msg)) {
+            return;
+        }
         CL_ServerStatusResponse(from, msg);
         return;
     }
@@ -2943,7 +2947,7 @@ void CL_ConnectionlessPacket(netadr_t from, msg_t* msg) {
 void CL_PacketEvent(netadr_t from, msg_t* msg) {
     int headerBytes;
 
-    if (from.type == NA_STEAM && (clc.state == CA_DISCONNECTED || !NET_CompareBaseAdr(from, clc.serverAddress))) {
+    if (from.type == NA_STEAM && !Steam_NetKnown(NET_AdrSteamID(from))) {
         return;
     }
 
@@ -4327,6 +4331,121 @@ int CL_ServerStatus(char* serverAddress, char* serverStatusString, int maxLen) {
         return qfalse;
     }
     return qfalse;
+}
+
+#define CL_P2P_DETAILS_MSEC 4000
+
+static struct {
+    netadr_t adr;
+    int state;
+    int sent;
+    int ping;
+    char rules[8192];
+    char players[4096];
+    char info[MAX_INFO_STRING];
+} clP2PDetails;
+
+static void CL_P2PDetailsAppend(char* buf, int size, const char* text) {
+    int len = (int)strlen(buf);
+
+    for (; *text && len + 1 < size; text++) {
+        char c = *text;
+
+        buf[len++] = (c == '\\' || c == '\n' || c == '\t' || (unsigned char)c < ' ') ? ' ' : c;
+    }
+    buf[len] = '\0';
+}
+
+void CL_P2PDetailsClear(void) {
+    Com_Memset(&clP2PDetails, 0, sizeof(clP2PDetails));
+}
+
+qboolean CL_P2PDetailsRequest(netadr_t adr) {
+    if (adr.type != NA_STEAM) {
+        return qfalse;
+    }
+    if (clP2PDetails.state == UI_DETAILS_NONE || !NET_CompareAdr(adr, clP2PDetails.adr)) {
+        CL_P2PDetailsClear();
+        clP2PDetails.adr = adr;
+    }
+    if (clP2PDetails.state != UI_DETAILS_DONE) {
+        clP2PDetails.state = UI_DETAILS_LOADING;
+    }
+    clP2PDetails.sent = Sys_Milliseconds();
+    NET_OutOfBandPrint(NS_CLIENT, adr, "getstatus");
+    return qtrue;
+}
+
+qboolean CL_P2PDetailsActive(void) {
+    return clP2PDetails.adr.type == NA_STEAM && clP2PDetails.state != UI_DETAILS_NONE ? qtrue : qfalse;
+}
+
+int CL_P2PDetailsGet(char* rules, int rulesSize, char* players, int playersSize) {
+    if (clP2PDetails.state == UI_DETAILS_LOADING && Sys_Milliseconds() - clP2PDetails.sent > CL_P2P_DETAILS_MSEC) {
+        clP2PDetails.state = UI_DETAILS_FAILED;
+    }
+    if (rules && rulesSize > 0) {
+        Q_strncpyz(rules, clP2PDetails.state == UI_DETAILS_DONE ? clP2PDetails.rules : "", rulesSize);
+    }
+    if (players && playersSize > 0) {
+        Q_strncpyz(players, clP2PDetails.state == UI_DETAILS_DONE ? clP2PDetails.players : "", playersSize);
+    }
+    return clP2PDetails.state;
+}
+
+qboolean CL_P2PDetailsInfo(char* info, int infoSize) {
+    if (!info || infoSize <= 0) {
+        return qfalse;
+    }
+    info[0] = '\0';
+    if (clP2PDetails.state != UI_DETAILS_DONE) {
+        return qfalse;
+    }
+    Q_strncpyz(info, clP2PDetails.info, infoSize);
+    return qtrue;
+}
+
+static qboolean CL_P2PDetailsResponse(netadr_t from, msg_t* msg) {
+    char* s;
+    char cvars[MAX_INFO_STRING];
+    char name[64];
+    char line[128];
+    const char* quote;
+    int score, ping, clients = 0;
+
+    if (from.type != NA_STEAM || !CL_P2PDetailsActive() || !NET_CompareAdr(from, clP2PDetails.adr)) {
+        return qfalse;
+    }
+    s = MSG_ReadStringLine(msg);
+    Q_strncpyz(cvars, s, sizeof(cvars));
+    Q_strncpyz(clP2PDetails.rules, cvars, sizeof(clP2PDetails.rules));
+    clP2PDetails.players[0] = '\0';
+    for (s = MSG_ReadStringLine(msg); *s; s = MSG_ReadStringLine(msg)) {
+        score = ping = 0;
+        sscanf(s, "%d %d", &score, &ping);
+        quote = strchr(s, '"');
+        Q_strncpyz(name, quote ? quote + 1 : "", sizeof(name));
+        if (strchr(name, '"')) {
+            *strchr(name, '"') = '\0';
+        }
+        CL_P2PDetailsAppend(clP2PDetails.players, sizeof(clP2PDetails.players), name);
+        Com_sprintf(line, sizeof(line), "\t%i\t0\n", score);
+        Q_strcat(clP2PDetails.players, sizeof(clP2PDetails.players), line);
+        clients++;
+    }
+    clP2PDetails.ping = Sys_Milliseconds() - clP2PDetails.sent;
+    clP2PDetails.info[0] = '\0';
+    Info_SetValueForKey(clP2PDetails.info, "hostname", Info_ValueForKey(cvars, "sv_hostname"));
+    Info_SetValueForKey(clP2PDetails.info, "mapname", Info_ValueForKey(cvars, "mapname"));
+    Info_SetValueForKey(clP2PDetails.info, "clients", va("%i", clients));
+    Info_SetValueForKey(clP2PDetails.info, "g_humanplayers", va("%i", clients));
+    Info_SetValueForKey(clP2PDetails.info, "sv_maxclients", Info_ValueForKey(cvars, "sv_maxclients"));
+    Info_SetValueForKey(clP2PDetails.info, "gametype", Info_ValueForKey(cvars, "g_gametype"));
+    Info_SetValueForKey(clP2PDetails.info, "g_needpass", Info_ValueForKey(cvars, "g_needpass"));
+    Info_SetValueForKey(clP2PDetails.info, "nettype", "1");
+    Info_SetValueForKey(clP2PDetails.info, "ping", va("%i", clP2PDetails.ping));
+    clP2PDetails.state = UI_DETAILS_DONE;
+    return qtrue;
 }
 
 void CL_ServerStatusResponse(netadr_t from, msg_t* msg) {
