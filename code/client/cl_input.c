@@ -762,6 +762,7 @@ usercmd_t CL_CreateCmd(void) {
 static usercmd_t cl_pendingCmd;
 static qboolean cl_pendingValid;
 static int cl_pendingButtons;
+static int cl_pendingUp;
 static int cl_cmdCredit;
 static int cl_cmdRealtime;
 
@@ -781,6 +782,7 @@ void CL_CreateNewCommands(void) {
     if (clc.state < CA_PRIMED) {
         cl_pendingValid = qfalse;
         cl_pendingButtons = 0;
+        cl_pendingUp = 0;
         return;
     }
 
@@ -808,14 +810,24 @@ void CL_CreateNewCommands(void) {
 
         if (cmd.serverTime >= last && (cmd.serverTime == last || credit < CL_CMD_MSEC_MIN)) {
             cl_pendingButtons |= cmd.buttons;
+            if (cmd.upmove) {
+                cl_pendingUp = cmd.upmove;
+            }
             cl_pendingCmd = cmd;
             cl_pendingCmd.buttons = cl_pendingButtons;
+            if (!cl_pendingCmd.upmove) {
+                cl_pendingCmd.upmove = (signed char)cl_pendingUp;
+            }
             cl_pendingValid = qtrue;
             return;
         }
     }
     cmd.buttons |= cl_pendingButtons;
+    if (!cmd.upmove) {
+        cmd.upmove = (signed char)cl_pendingUp;
+    }
     cl_pendingButtons = 0;
+    cl_pendingUp = 0;
     cl_pendingValid = qfalse;
     cl_cmdCredit = credit - CL_CMD_MSEC;
 
