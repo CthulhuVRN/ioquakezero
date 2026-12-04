@@ -3252,51 +3252,13 @@ int Steam_P2PReceive(void* buffer, int maxSize, uint64_t* from, qboolean asServe
 #define STEAM_P2P_MAX_UNRELIABLE 1200
 #define STEAM_NET_ACTIVE_MSEC 5000
 
-#define STEAM_NET_PEERS 16
-#define STEAM_NET_PEER_MSEC 30000
-
 static int steamNetLast;
-static struct {
-    uint64_t id;
-    int time;
-} steamNetPeers[STEAM_NET_PEERS];
-
-static void Steam_NetRemember(uint64_t to) {
-    int now = Sys_Milliseconds();
-    int oldest = 0;
-    int i;
-
-    for (i = 0; i < STEAM_NET_PEERS; i++) {
-        if (steamNetPeers[i].id == to) {
-            steamNetPeers[i].time = now;
-            return;
-        }
-        if (steamNetPeers[i].time - steamNetPeers[oldest].time < 0) {
-            oldest = i;
-        }
-    }
-    steamNetPeers[oldest].id = to;
-    steamNetPeers[oldest].time = now;
-}
-
-qboolean Steam_NetKnown(uint64_t id) {
-    int now = Sys_Milliseconds();
-    int i;
-
-    for (i = 0; i < STEAM_NET_PEERS; i++) {
-        if (id && steamNetPeers[i].id == id && now - steamNetPeers[i].time < STEAM_NET_PEER_MSEC) {
-            return qtrue;
-        }
-    }
-    return qfalse;
-}
 
 qboolean Steam_NetSend(uint64_t to, const void* data, int size) {
     if (!st.clientUp || !st.networking || !st.SendP2PPacket || !to || size <= 0) {
         return qfalse;
     }
     steamNetLast = Sys_Milliseconds();
-    Steam_NetRemember(to);
     return st.SendP2PPacket(st.networking, to, data, (unsigned int)size,
                             size > STEAM_P2P_MAX_UNRELIABLE ? STEAM_P2P_RELIABLE : STEAM_P2P_SEND_UNRELIABLE,
                             STEAM_GAME_CHANNEL)

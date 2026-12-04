@@ -167,6 +167,7 @@ void CL_PostProcessRestart_f(void);
 void CL_Userinfo_f(void);
 void CL_ServerStatusResponse(netadr_t from, msg_t* msg);
 static qboolean CL_P2PDetailsResponse(netadr_t from, msg_t* msg);
+static void CL_P2PDetailsPacket(netadr_t from, msg_t* msg);
 
 void CL_AddReliableCommand(const char* cmd, qboolean isDisconnectCmd) {
     int unacknowledged = clc.reliableSequence - clc.reliableAcknowledge;
@@ -2947,7 +2948,10 @@ void CL_ConnectionlessPacket(netadr_t from, msg_t* msg) {
 void CL_PacketEvent(netadr_t from, msg_t* msg) {
     int headerBytes;
 
-    if (from.type == NA_STEAM && !Steam_NetKnown(NET_AdrSteamID(from))) {
+    if (from.type == NA_STEAM && (clc.state == CA_DISCONNECTED || !NET_CompareBaseAdr(from, clc.serverAddress))) {
+        if (msg->cursize >= 4 && *(int*)msg->data == -1) {
+            CL_P2PDetailsPacket(from, msg);
+        }
         return;
     }
 
@@ -4446,6 +4450,18 @@ static qboolean CL_P2PDetailsResponse(netadr_t from, msg_t* msg) {
     Info_SetValueForKey(clP2PDetails.info, "ping", va("%i", clP2PDetails.ping));
     clP2PDetails.state = UI_DETAILS_DONE;
     return qtrue;
+}
+
+static void CL_P2PDetailsPacket(netadr_t from, msg_t* msg) {
+    if (!CL_P2PDetailsActive() || !NET_CompareAdr(from, clP2PDetails.adr)) {
+        return;
+    }
+    MSG_BeginReadingOOB(msg);
+    MSG_ReadLong(msg);
+    Cmd_TokenizeString(MSG_ReadStringLine(msg));
+    if (!Q_stricmp(Cmd_Argv(0), "statusResponse")) {
+        CL_P2PDetailsResponse(from, msg);
+    }
 }
 
 void CL_ServerStatusResponse(netadr_t from, msg_t* msg) {
