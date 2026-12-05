@@ -228,6 +228,7 @@ Todos los aportes son bienvenidos.
 - [@Splicho](https://github.com/Splicho)
 - [@mmranni](https://github.com/mmranni)
 - [@bvillarroelr](https://github.com/bvillarroelr)
+- [@pabtorreso](https://github.com/pabtorreso)
 
 ## Créditos y licencia
 
@@ -452,6 +453,7 @@ All contributions are welcome.
 - [@Splicho](https://github.com/Splicho)
 - [@mmranni](https://github.com/mmranni)
 - [@bvillarroelr](https://github.com/bvillarroelr)
+- [@pabtorreso](https://github.com/pabtorreso)
 
 ## Credits and license
 
