@@ -195,18 +195,9 @@ Los binarios se generan en `build/release-darwin-arm64/` o `build/release-darwin
 
 El paquete `.app`, incluyendo MoltenVK para Vulkan, se genera siguiendo los pasos de nuestro workflow de compilación.
 
-### Launcher
+Los comandos de compilación y empaquetado de cada plataforma están en [`build.yml`](.github/workflows/build.yml) y [`macos-intel.yml`](.github/workflows/macos-intel.yml).
 
-Para compilar el launcher solo necesitas el submódulo de SDL3 y, en Linux, las mismas dependencias de X11 y Wayland mencionadas anteriormente.
-
-```bash
-cmake -S code/launcher -B build/launcher -DCMAKE_BUILD_TYPE=MinSizeRel
-cmake --build build/launcher --config MinSizeRel --target ioquakelive-launcher
-```
-
-El ejecutable se genera en `build/launcher/bin`.
-
-Puedes consultar los comandos completos de compilación y empaquetado de cada plataforma en [`build.yml`](.github/workflows/build.yml) y [`launcher.yml`](.github/workflows/launcher.yml).
+El launcher se desarrolla en un repositorio privado independiente y se distribuye junto con las versiones oficiales de ioquakelive. El código fuente del juego sigue siendo público.
 
 ### Estructura del repositorio
 
@@ -215,7 +206,6 @@ Puedes consultar los comandos completos de compilación y empaquetado de cada pl
 | `code/client`, `code/server`, `code/qcommon` | Código del motor |
 | `code/cgame`, `code/game`, `code/ui` | Módulos del juego |
 | `code/renderergl1`, `code/renderergl2`, `code/renderervk` | Renderers OpenGL, OpenGL 2 y Vulkan |
-| `code/launcher` | Código fuente del launcher |
 | `content/pak01` | Archivos propios de ioquakelive incluidos en `pak01.pk3` |
 | `misc/msvc` | Solución de Visual Studio |
 | `.github/workflows` | Procesos de compilación y publicación de nuevas versiones |
@@ -428,18 +418,9 @@ The binaries are placed in `build/release-darwin-arm64/` or `build/release-darwi
 
 The `.app` bundle, including MoltenVK for Vulkan, is built following the steps in our build workflow.
 
-### Launcher
+Platform-specific build and packaging commands are available in [`build.yml`](.github/workflows/build.yml) and [`macos-intel.yml`](.github/workflows/macos-intel.yml).
 
-To build the launcher you only need the SDL3 submodule and, on Linux, the same X11 and Wayland dependencies listed above.
-
-```bash
-cmake -S code/launcher -B build/launcher -DCMAKE_BUILD_TYPE=MinSizeRel
-cmake --build build/launcher --config MinSizeRel --target ioquakelive-launcher
-```
-
-The executable is placed in `build/launcher/bin`.
-
-You can find the full build and packaging commands for each platform in [`build.yml`](.github/workflows/build.yml) and [`launcher.yml`](.github/workflows/launcher.yml).
+The launcher is developed in a separate private repository and distributed with official ioquakelive releases. The game's source code remains public.
 
 ### Repository layout
 
@@ -448,7 +429,6 @@ You can find the full build and packaging commands for each platform in [`build.
 | `code/client`, `code/server`, `code/qcommon` | Engine code |
 | `code/cgame`, `code/game`, `code/ui` | Game modules |
 | `code/renderergl1`, `code/renderergl2`, `code/renderervk` | OpenGL, OpenGL 2 and Vulkan renderers |
-| `code/launcher` | Launcher source code |
 | `content/pak01` | ioquakelive's own files, packed into `pak01.pk3` |
 | `misc/msvc` | Visual Studio solution |
 | `.github/workflows` | Build and release workflows |
