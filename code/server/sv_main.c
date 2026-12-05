@@ -713,6 +713,20 @@ static qboolean SV_CheckPaused(void) {
     return qtrue;
 }
 
+qboolean SV_SteamPeerAllowed(uint64_t id) {
+    int i;
+
+    if (!id || !com_sv_running || !com_sv_running->integer || !svs.clients) {
+        return qfalse;
+    }
+    for (i = 0; i < sv_maxclients->integer; i++) {
+        if (svs.clients[i].state >= CS_CONNECTED && svs.clients[i].steam_id == id) {
+            return qtrue;
+        }
+    }
+    return qfalse;
+}
+
 void SV_VoiceFrame(void) {
     static int lastHello;
     byte packet[1 + 16384];

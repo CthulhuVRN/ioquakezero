@@ -27,6 +27,11 @@ cvar_t* cl_shownet;
 void CL_Shutdown(char* finalmsg, qboolean disconnect, qboolean quit) {
 }
 
+qboolean CL_SteamPeerAllowed(uint64_t id) {
+    (void)id;
+    return qfalse;
+}
+
 qboolean CL_Connected(void) {
     return qfalse;
 }

@@ -102,6 +102,7 @@ qboolean Steam_NetSend(uint64_t to, const void* data, int size);
 int Steam_NetReceive(void* buffer, int maxSize, uint64_t* from);
 qboolean Steam_NetActive(void);
 qboolean Steam_IsFriend(uint64_t steamId);
+qboolean NET_SteamSessionAllowed(uint64_t id, qboolean asServer);
 void Steam_P2PHello(uint64_t to, qboolean asServer);
 qboolean Steam_GS_SendReport(uint64_t to, const void* data, int size);
 void* Steam_P2PReadReport(int* size);

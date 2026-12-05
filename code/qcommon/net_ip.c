@@ -1448,6 +1448,16 @@ static qboolean NET_SteamAllowed(uint64_t id) {
     return Steam_IsFriend(id);
 }
 
+qboolean NET_SteamSessionAllowed(uint64_t id, qboolean asServer) {
+    if (SV_SteamPeerAllowed(id)) {
+        return qtrue;
+    }
+    if (asServer) {
+        return qfalse;
+    }
+    return CL_SteamPeerAllowed(id) || (com_sv_running->integer && NET_SteamAllowed(id));
+}
+
 static void NET_SteamEvent(void) {
     byte bufData[MAX_MSGLEN + 1];
     netadr_t from;

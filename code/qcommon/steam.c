@@ -2578,6 +2578,9 @@ static void STEAM_CB Steam_CB_P2PRequest(STEAM_CB_SELF, void* param) {
     uint64_t who = *(const uint64_t*)param;
     qboolean asServer = (qboolean)((me->flags & STEAM_CB_FLAG_GAMESERVER) != 0);
 
+    if (!NET_SteamSessionAllowed(who, asServer)) {
+        return;
+    }
     Steam_P2PAccept(who, asServer);
 }
 

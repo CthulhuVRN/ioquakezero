@@ -4780,6 +4780,13 @@ static uint64_t CL_ServerSteamID(void) {
 #endif
 }
 
+qboolean CL_SteamPeerAllowed(uint64_t id) {
+    if (!id || clc.state < CA_CONNECTING) {
+        return qfalse;
+    }
+    return id == CL_ServerSteamID() || id == NET_AdrSteamID(clc.serverAddress);
+}
+
 static qboolean CL_FriendByNumber(int number, steamFriend_t* out) {
     int total = Steam_FriendCount();
     int seen = 0;
