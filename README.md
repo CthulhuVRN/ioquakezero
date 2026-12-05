@@ -227,6 +227,7 @@ Todos los aportes son bienvenidos.
 - [@scryd1ke](https://github.com/scryd1ke)
 - [@Splicho](https://github.com/Splicho)
 - [@mmranni](https://github.com/mmranni)
+- [@bvillarroelr](https://github.com/bvillarroelr)
 
 ## Créditos y licencia
 
@@ -450,6 +451,7 @@ All contributions are welcome.
 - [@scryd1ke](https://github.com/scryd1ke)
 - [@Splicho](https://github.com/Splicho)
 - [@mmranni](https://github.com/mmranni)
+- [@bvillarroelr](https://github.com/bvillarroelr)
 
 ## Credits and license
 
