@@ -1869,8 +1869,8 @@ static void CG_RegisterGraphics(void) {
     }
     if (cgs.gametype >= GT_FREEZE) {
         cgs.media.thawIconShader = trap_R_RegisterShader("icons/thaw");
-        cgs.media.gibBrainBase = trap_R_RegisterModel("models/gibs/brain.md3");
-        cgs.media.gibAbdomenBase = trap_R_RegisterModel("models/gibs/abdomen.md3");
+        cgs.media.iceWhiteModel = trap_R_RegisterModel("models/gibs/brain.md3");
+        cgs.media.iceBlueModel = trap_R_RegisterModel("models/gibs/abdomen.md3");
     }
 
     cgs.media.smokePuffShader = trap_R_RegisterShader("smokePuff");

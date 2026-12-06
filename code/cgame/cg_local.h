@@ -928,8 +928,6 @@ typedef struct {
     qhandle_t gibLeg;
     qhandle_t gibSkull;
     qhandle_t gibBrain;
-    qhandle_t gibBrainBase;
-    qhandle_t gibAbdomenBase;
 
     qhandle_t smoke2;
 
