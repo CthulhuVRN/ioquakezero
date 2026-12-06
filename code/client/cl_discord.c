@@ -493,9 +493,15 @@ static void Discord_Thread(void* argument) {
     discordThreadState = 3;
 }
 
+static char matchWritten[128] = "-";
+
 void CL_Discord_Shutdown(void) {
     int waited;
 
+    if (matchWritten[0] && strcmp(matchWritten, "-")) {
+        FS_HomeRemove("launcher_match.txt");
+        matchWritten[0] = 0;
+    }
     if (discordThreadState == 1) {
         discordThreadState = 2;
         for (waited = 0; discordThreadState != 3 && waited < 1000; waited++) {
@@ -589,6 +595,14 @@ static void Presence_Steam(int now) {
     for (i = 0; i < PK_COUNT; i++) {
         if (strcmp(value[i], sent[i]) && Steam_SetRichPresence(presenceKeys[i], value[i])) {
             Q_strncpyz(sent[i], value[i], sizeof(sent[i]));
+        }
+    }
+    if (strcmp(value[PK_CONNECT], matchWritten)) {
+        Q_strncpyz(matchWritten, value[PK_CONNECT], sizeof(matchWritten));
+        if (matchWritten[0]) {
+            FS_WriteFile("launcher_match.txt", matchWritten, (int)strlen(matchWritten));
+        } else {
+            FS_HomeRemove("launcher_match.txt");
         }
     }
 }
