@@ -2032,7 +2032,8 @@ void Com_Init(char* commandLine) {
     char* s;
     int qport;
 
-    Com_Printf("%s %s\n", FULL_PRODUCT_VERSION, PLATFORM_STRING);
+    Com_Printf("%s (%s) - %s @ %s %s\n", CONSOLE_PRODUCT_VERSION, PRODUCT_GIT_HASH, PRODUCT_DATE, PRODUCT_TIME,
+               PLATFORM_STRING);
 
     if (setjmp(abortframe)) {
         Sys_Error("Error during initialization");

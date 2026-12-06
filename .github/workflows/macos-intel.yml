@@ -132,10 +132,10 @@ jobs:
         channel = 'preview' if '-' in os.environ['VERSION'] else 'latest'
         place_launcher.fetch_assets('stage', place_launcher.launcher_version(os.environ['VERSION'], channel))
         place_launcher.place('stage', 'engines', place_launcher.license_text('stage'))
-        os.replace('stage/ioquakelive-setup-macos-x86_64.zip', 'out/ioquakelive-setup-macos-x86_64.zip')
+        os.replace('stage/ioquakelive-setup-macos-x86_64.zip', 'out/ioquakezero-setup-macos-x86_64.zip')
         build_release_zips.build_one('engines/engine-macos-x86_64', 'shared', 'out/ioquakelive-macos-x86_64.zip', False, os.environ['VERSION'])
         EOF
-        unzip -l out/ioquakelive-setup-macos-x86_64.zip
+        unzip -l out/ioquakezero-setup-macos-x86_64.zip
         unzip -l out/ioquakelive-macos-x86_64.zip
         shasum -a 256 out/*
     - name: Check the binaries
@@ -227,6 +227,6 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        gh release upload "$TAG" out/ioquakelive-setup-macos-x86_64.zip \
+        gh release upload "$TAG" out/ioquakezero-setup-macos-x86_64.zip \
           -R "${{ github.repository }}" --clobber
         gh release view "$TAG" -R "${{ github.repository }}" --json assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'

@@ -1254,7 +1254,7 @@ static qboolean Steam_OfferToStart(void) {
     if (Sys_SteamRunning()) {
         return qfalse;
     }
-    if (Sys_Dialog(DT_YES_NO, "Steam is not running. Open Steam to play online?", "ioquakelive") != DR_YES) {
+    if (Sys_Dialog(DT_YES_NO, "Steam is not running. Open Steam to play online?", "ioquakezero") != DR_YES) {
         return qfalse;
     }
     if (!Sys_StartSteam()) {

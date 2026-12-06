@@ -16,11 +16,11 @@
 #endif
 
 #define CL_UPDATE_URL "https://gist.githubusercontent.com/foressssst/65861cb796e4d984cfd73b384e8c2098/raw/ioquakelive-version.txt"
-#define CL_UPDATE_API "https://api.github.com/repos/foressssst/ioquakelive/releases/latest"
-#define CL_UPDATE_BETA_API "https://api.github.com/repos/foressssst/ioquakelive/releases?per_page=1"
+#define CL_UPDATE_API "https://api.github.com/repos/foressssst/ioquakezero/releases/latest"
+#define CL_UPDATE_BETA_API "https://api.github.com/repos/foressssst/ioquakezero/releases?per_page=1"
 #define CL_UPDATE_RECHECK_MS 3600000
-#define CL_UPDATE_RELEASE_TAG "https://github.com/foressssst/ioquakelive/releases/tag/"
-#define CL_UPDATE_DOWNLOAD "https://github.com/foressssst/ioquakelive/releases/download/"
+#define CL_UPDATE_RELEASE_TAG "https://github.com/foressssst/ioquakezero/releases/tag/"
+#define CL_UPDATE_DOWNLOAD "https://github.com/foressssst/ioquakezero/releases/download/"
 #define CL_UPDATE_TIMEOUT_MS 5000
 #define CL_CLUB_SITE "https://quakeclub.com"
 #define CL_SITE_IMAGE_MAX 0x100000
@@ -990,7 +990,7 @@ static void CL_UpdateNotice(void) {
     clUpdateNoticeServer = cl.serverId;
     Q_strncpyz(version, Cvar_VariableString("cl_updateVersion"), sizeof(version));
     Cmd_TokenizeString(va("updatenotice \"^5UPDATE:^7 %s %s is now available. Close the game to update through the launcher.\"",
-                          strstr(version, "-preview-") ? "Experimental build" : "ioquakelive", version));
+                          strstr(version, "-preview-") ? "Experimental build" : "ioquakezero", version));
     CL_GameCommand();
 }
 
@@ -1488,7 +1488,7 @@ static void CL_UpdateDownloadFrame(void) {
         if (CL_UpdateExtract()) {
             CL_UpdateSet(&clDownloadState, CLD_READY);
             Cvar_Set("cl_updateStatus", "ready");
-            Com_Printf("The ioquakelive update is ready; it is installed when the game restarts.\n");
+            Com_Printf("The ioquakezero update is ready; it is installed when the game restarts.\n");
         } else {
             CL_UpdateSet(&clDownloadState, CLD_FAILED);
             Cvar_Set("cl_updateStatus", "failed");
@@ -1499,7 +1499,7 @@ static void CL_UpdateDownloadFrame(void) {
         }
     } else if (state == CLD_FAILED && Q_stricmp(Cvar_VariableString("cl_updateStatus"), "failed")) {
         Cvar_Set("cl_updateStatus", "failed");
-        Com_Printf("The ioquakelive update could not be downloaded.\n");
+        Com_Printf("The ioquakezero update could not be downloaded.\n");
     }
 }
 
@@ -1535,7 +1535,7 @@ void CL_UpdateFrame(void) {
     if (CL_UpdateCompare(version, PRODUCT_VERSION) <= 0) {
         Cvar_Set("cl_updateVersion", PRODUCT_VERSION);
         Cvar_Set("cl_updateStatus", "latest");
-        Com_Printf("ioquakelive is up to date (%s)\n", PRODUCT_VERSION);
+        Com_Printf("ioquakezero is up to date (%s)\n", PRODUCT_VERSION);
         return;
     }
     if (Q_stricmp(Cvar_VariableString("cl_updateVersion"), version)) {
@@ -1545,5 +1545,5 @@ void CL_UpdateFrame(void) {
     Cvar_Set("cl_updateVersion", version);
     Cvar_Set("cl_updateStatus", "available");
     Cvar_Set("cl_updateAuto", clUpdateAsset[0] && clUpdateDir[0] ? "1" : "0");
-    Com_Printf("A new version of ioquakelive is available: %s\n%s\n", version, url);
+    Com_Printf("A new version of ioquakezero is available: %s\n%s\n", version, url);
 }

@@ -25,7 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define PRODUCT_NAME            "ioquakelive"
 #define BASEGAME                "baseqz"
 #define BASEGAME_DIR            "baseq3"
-#define CLIENT_WINDOW_TITLE     "ioquakelive"
+#define CLIENT_WINDOW_TITLE     "ioquakezero"
 #define HOMEPATH_NAME_UNIX      ".ioquakelive"
 #define HOMEPATH_NAME_WIN       "ioquakelive"
 #define HOMEPATH_NAME_MACOSX    HOMEPATH_NAME_WIN
@@ -55,7 +55,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #endif
 
 #define FULL_PRODUCT_VERSION PRODUCT_NAME " v" PRODUCT_VERSION " (" PRODUCT_GIT_HASH ") - " PRODUCT_DATE " @ " PRODUCT_TIME
-#define CONSOLE_PRODUCT_VERSION PRODUCT_NAME " v" PRODUCT_VERSION
+#define CONSOLE_PRODUCT_VERSION CLIENT_WINDOW_TITLE " v" PRODUCT_VERSION
 
 #define MAX_TEAMNAME 32
 

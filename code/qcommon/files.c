@@ -3050,7 +3050,7 @@ static qboolean FS_CopyFileWithProgress(const char *src, const char *dst,
 	op.pFrom = from;
 	op.pTo = part;
 	op.fFlags = FOF_NOCONFIRMATION | FOF_NOCONFIRMMKDIR | FOF_NOERRORUI;
-	op.lpszProgressTitle = "ioquakelive";
+	op.lpszProgressTitle = "ioquakezero";
 
 	Com_Printf("Copying %s...\n", displayName);
 	result = SHFileOperationA(&op);
@@ -3102,7 +3102,7 @@ static void FS_CopyFromSteam(void) {
 
 	Q_strcat(message, sizeof(message), "\nProceed with copy?");
 
-	if (Sys_Dialog(DT_YES_NO, message, "ioquakelive - First Time Setup") != DR_YES) {
+	if (Sys_Dialog(DT_YES_NO, message, "ioquakezero - First Time Setup") != DR_YES) {
 		Com_Printf("Copy cancelled by user.\n");
 		return;
 	}

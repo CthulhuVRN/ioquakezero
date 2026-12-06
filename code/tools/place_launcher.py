@@ -31,6 +31,10 @@ ENGINES = {
 }
 
 
+def published(name):
+    return name.replace('ioquakelive-setup', 'ioquakezero-setup')
+
+
 def get(url):
     req = urllib.request.Request(f'{url}?t={int(time.time())}', headers={'User-Agent': 'ioquakelive-ci'})
     with urllib.request.urlopen(req, timeout=300) as r:
@@ -130,8 +134,9 @@ def main():
     fetch_assets(stage, launcher_version(args.version, args.channel))
     place(stage, args.engines, license_text(stage))
     for name in ASSETS.values():
-        shutil.move(os.path.join(stage, name), os.path.join(args.output, name))
-        print(f'  {name} ({os.path.getsize(os.path.join(args.output, name))} bytes)')
+        out = os.path.join(args.output, published(name))
+        shutil.move(os.path.join(stage, name), out)
+        print(f'  {published(name)} ({os.path.getsize(out)} bytes)')
     shutil.rmtree(stage)
 
 
