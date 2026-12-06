@@ -403,6 +403,7 @@ qboolean CL_GetPendingCmd(usercmd_t* ucmd);
 #define CL_CMD_MSEC 4
 #define CL_CMD_MSEC_MIN 3
 #define CL_CMD_CREDIT_MAX 6
+#define CL_CMD_SPLIT_MAX 16
 void CL_ClearState(void);
 void CL_ReadPackets(void);
 

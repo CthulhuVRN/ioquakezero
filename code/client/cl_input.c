@@ -778,6 +778,8 @@ void CL_CreateNewCommands(void) {
     usercmd_t cmd;
     int cmdNum;
     int credit;
+    int steps = 1;
+    int i;
 
     if (clc.state < CA_PRIMED) {
         cl_pendingValid = qfalse;
@@ -808,7 +810,7 @@ void CL_CreateNewCommands(void) {
     if (clc.state == CA_ACTIVE && cl.cmdNumber > 0) {
         int last = cl.cmds[cl.cmdNumber & CMD_MASK].serverTime;
 
-        if (cmd.serverTime >= last && (cmd.serverTime == last || credit < CL_CMD_MSEC_MIN)) {
+        if (cmd.serverTime >= last && (cmd.serverTime - last < CL_CMD_MSEC || credit < CL_CMD_MSEC_MIN)) {
             cl_pendingButtons |= cmd.buttons;
             if (cmd.upmove) {
                 cl_pendingUp = cmd.upmove;
@@ -821,6 +823,13 @@ void CL_CreateNewCommands(void) {
             cl_pendingValid = qtrue;
             return;
         }
+        if (cmd.serverTime > last) {
+            steps = (cmd.serverTime - last) / CL_CMD_MSEC;
+            cmd.serverTime = last + steps * CL_CMD_MSEC;
+            if (steps > CL_CMD_SPLIT_MAX) {
+                steps = 1;
+            }
+        }
     }
     cmd.buttons |= cl_pendingButtons;
     if (!cmd.upmove) {
@@ -831,9 +840,12 @@ void CL_CreateNewCommands(void) {
     cl_pendingValid = qfalse;
     cl_cmdCredit = credit - CL_CMD_MSEC;
 
-    cl.cmdNumber++;
-    cmdNum = cl.cmdNumber & CMD_MASK;
-    cl.cmds[cmdNum] = cmd;
+    for (i = steps - 1; i >= 0; i--) {
+        cl.cmdNumber++;
+        cmdNum = cl.cmdNumber & CMD_MASK;
+        cl.cmds[cmdNum] = cmd;
+        cl.cmds[cmdNum].serverTime = cmd.serverTime - i * CL_CMD_MSEC;
+    }
 }
 
 static qboolean CL_CommandChangedSinceSent(int oldPacketNum) {
