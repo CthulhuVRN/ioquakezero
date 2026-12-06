@@ -25,8 +25,6 @@ ioquakezero es una implementación de código abierto de Quake Live, desarrollad
 
 El proyecto toma como punto de partida el trabajo de [Thomas Jones](https://github.com/tjone270/ioquakelive), cuya implementación sirvió de base e inspiración para continuar su desarrollo.
 
-El nombre junta ioquake3 y Quake Zero, como se llamó Quake Live en sus primeras betas.
-
 ## Cómo jugar
 
 Necesitas tener una copia legítima de [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) en Steam, ya que ioquakezero no incluye los archivos originales del juego, sino que utiliza los de tu propia instalación.
@@ -251,8 +249,6 @@ Quake Live y sus recursos pertenecen a id Software. El código fuente de ioquake
 ioquakezero is an open-source implementation of Quake Live, developed by the [Quake Club](https://quakeclub.com) team. It reproduces the last original version of the game (build 1069) on the [ioquake3](https://ioquake3.org/) engine, adding its own improvements without losing compatibility with the original game.
 
 The project builds on the work of [Thomas Jones](https://github.com/tjone270/ioquakelive), whose implementation served as the foundation and inspiration for its continued development.
-
-The name combines ioquake3 and Quake Zero, the name Quake Live went by in its first betas.
 
 ## How to play
 
