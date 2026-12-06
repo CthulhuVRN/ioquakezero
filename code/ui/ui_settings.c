@@ -293,6 +293,9 @@ static void ST_ApplyCrosshairPreset(int index) {
         ST_SetCrosshairValue("cg_crosshairoutline", (float)p->outline);
         ST_SetCrosshairValue("cg_crosshairoutlinethickness", p->outlineThickness);
         ST_SetCrosshairValue("cg_crosshairoutlinealpha", p->outlineAlpha);
+        trap_Cvar_Set("cg_crosshairinner", "1");
+        trap_Cvar_Set("cg_crosshairvertical", "0");
+        trap_Cvar_Set("cg_crosshairoutervertical", "0");
     }
 
     trap_Cvar_Set("cg_crosshairpreset", "");
@@ -463,13 +466,15 @@ static void ST_ResetCrosshair(void) {
         "cg_crosshairdotalpha",   "cg_crosshairoutline",     "cg_crosshairoutlinethickness",
         "cg_crosshairoutlinealpha", "cg_crosshairoutlinergb", "cg_crosshairrgb",
         "cg_crosshairusergb",     "cg_crosshairdynamicsize", "cg_crosshairdynamic",
-        "cg_crosshairpreset",
+        "cg_crosshairpreset",     "cg_crosshairinner",       "cg_crosshairvertical",
+        "cg_crosshairverticallength", "cg_crosshairoutervertical", "cg_crosshairouterverticallength",
     };
     int i;
 
     for (i = 0; i < (int)ARRAY_LEN(names); i++) {
-        trap_Cmd_ExecuteText(EXEC_APPEND, va("reset %s\n", names[i]));
+        trap_Cvar_Reset(names[i]);
     }
+    ST_ReadAll();
 }
 
 static void ST_DoTabAction(int tab) {
@@ -514,8 +519,18 @@ static struct {
     float x, y, w, h;
 } stModelBox[2];
 
+static qboolean ST_RowShown(int i) {
+    qboolean custom;
+
+    if (!stCvars[i].only) {
+        return qtrue;
+    }
+    custom = (int)trap_Cvar_VariableValue("cg_crosshairstyle") == CH_STYLE_CUSTOM;
+    return stCvars[i].only == ST_ONLY_CUSTOM ? custom : !custom;
+}
+
 static qboolean ST_InTab(int i) {
-    return stCvars[i].tab == st.tab;
+    return stCvars[i].tab == st.tab && ST_RowShown(i);
 }
 
 static float ST_InputHeight(void) {
@@ -909,7 +924,12 @@ static void ST_DrawCode(int i, float x, float y, const smRect_t* clip) {
     float copyW = SM_WebButtonWidth("Copy"), pasteW = SM_WebButtonWidth("Paste");
 
     if (SM_TextInside(base, 15, clip)) {
-        SM_Text(x + pad, base, FONT_SANS, 15, smText, code, -1, qfalse);
+        float size = 15.0f, room = ST_ControlW(i) - pad;
+
+        while (size > 10.0f && SM_Fit(FONT_SANS, size, code, room) < (int)strlen(code)) {
+            size -= 1.0f;
+        }
+        SM_Text(x + pad, base, FONT_SANS, size, smText, code, SM_Fit(FONT_SANS, size, code, room), qfalse);
     }
     SM_WebButton(bx, by, copyW, "Copy", (qboolean)!st.values[i][0], SM_Over(ST_HIT_CODECOPY, i), clip);
     if (st.values[i][0]) {
@@ -1070,7 +1090,8 @@ static const char* const stCrosshairCvars[CHV_COUNT] = {
     "cg_crosshairOuterAlpha", "cg_crosshairDot",            "cg_crosshairDotSize",
     "cg_crosshairDotAlpha",  "cg_crosshairOutline",         "cg_crosshairOutlineThickness",
     "cg_crosshairOutlineAlpha", "cg_crosshairUseRGB",       "cg_crosshairDynamic",
-    "cg_crosshairDynamicSize",
+    "cg_crosshairDynamicSize", "cg_crosshairInner",         "cg_crosshairVertical",
+    "cg_crosshairVerticalLength", "cg_crosshairOuterVertical", "cg_crosshairOuterVerticalLength",
 };
 
 static void ST_CrosshairValues(float* v) {
@@ -1111,7 +1132,7 @@ static void ST_CrosshairFillColor(vec4_t color) {
     ST_CrosshairPaletteColor(color);
 }
 
-static void ST_CrosshairBuild(float unitScale, float cx, float cy, float step, chGeometry_t* geo, chStyle_t* style) {
+static void ST_CrosshairBuild(float baseScale, float cx, float cy, chGeometry_t* geo, chStyle_t* style) {
     float v[CHV_COUNT];
     char text[64];
 
@@ -1119,7 +1140,7 @@ static void ST_CrosshairBuild(float unitScale, float cx, float cy, float step, c
     CH_StyleFromValues(v, style);
     trap_Cvar_VariableStringBuffer("cg_crosshairOutlineRGB", text, sizeof(text));
     CH_ParseRGB(text, style->outlineColor);
-    CH_Build(style, unitScale, step, cx, cy, geo);
+    CH_BuildPixels(style, baseScale * CH_Clamp(v[CHV_SCALE], 0.05f, 8.0f), cx, cy, geo);
 }
 
 static qboolean ST_CrosshairPassColor(int pass, const chStyle_t* style, const vec4_t base, vec4_t out) {
@@ -1149,14 +1170,15 @@ static qboolean ST_CrosshairPassColor(int pass, const chStyle_t* style, const ve
     return alpha > 0.0f;
 }
 
-void UI_CustomCrosshair_DrawSM(float cx, float cy, float unitScale, const float* clip) {
+void UI_CustomCrosshair_DrawSM(float cx, float cy, float zoom, const float* clip) {
     static chGeometry_t geo;
     chStyle_t style;
     vec4_t base, color;
     smRect_t clipRect;
+    float px = (float)floor(cx * smScale), py = (float)floor(smTop + cy * smScale);
     int pass, i;
 
-    ST_CrosshairBuild(unitScale, cx, cy, 1.0f / smScale, &geo, &style);
+    ST_CrosshairBuild((float)uiInfo.uiDC.glconfig.vidWidth / CH_REFERENCE_WIDTH, px + 0.5f, py + 0.5f, &geo, &style);
     if (style.shape <= CH_SHAPE_NONE) {
         return;
     }
@@ -1170,8 +1192,10 @@ void UI_CustomCrosshair_DrawSM(float cx, float cy, float unitScale, const float*
         }
         for (i = 0; i < geo.count[pass]; i++) {
             const float* r = geo.rect[pass][i];
+            float x = px + (r[0] - px) * zoom, y = py + (r[1] - py) * zoom;
 
-            SM_Fill(r[0], r[1], r[2], r[3], color, clip ? &clipRect : NULL);
+            SM_Fill(x / smScale, (y - smTop) / smScale, r[2] * zoom / smScale, r[3] * zoom / smScale, color,
+                    clip ? &clipRect : NULL);
         }
     }
 }
@@ -1182,7 +1206,7 @@ void UI_CustomCrosshair_DrawPx(float cx, float cy, float unitScale) {
     vec4_t base, color;
     int pass, i;
 
-    ST_CrosshairBuild(unitScale, cx, cy, 1.0f, &geo, &style);
+    ST_CrosshairBuild(unitScale, cx, cy, &geo, &style);
     if (style.shape <= CH_SHAPE_NONE) {
         return;
     }
@@ -1203,7 +1227,6 @@ void UI_CustomCrosshair_DrawPx(float cx, float cy, float unitScale) {
 
 static void ST_DrawCrosshairBox(const smRect_t* box, float zoom, const smRect_t* clip) {
     float cx = box->x + box->w * 0.5f, cy = box->y + box->h * 0.5f;
-    float scale = (float)uiInfo.uiDC.glconfig.vidWidth / CH_REFERENCE_WIDTH;
     float labelLine = SM_LineHeight(10.0f, 1.2f), labelBase;
     char label[64];
     int style = (int)trap_Cvar_VariableValue("cg_crosshairStyle");
@@ -1218,7 +1241,7 @@ static void ST_DrawCrosshairBox(const smRect_t* box, float zoom, const smRect_t*
         clipf[1] = box->y;
         clipf[2] = box->w;
         clipf[3] = box->h;
-        UI_CustomCrosshair_DrawSM(cx, cy, scale * zoom / smScale, clipf);
+        UI_CustomCrosshair_DrawSM(cx, cy, zoom, clipf);
     } else {
         int n = (int)trap_Cvar_VariableValue("cg_drawCrosshair");
         float size = trap_Cvar_VariableValue("cg_crosshairSize") * ((float)uiInfo.uiDC.glconfig.vidWidth / 640.0f) /
@@ -2430,7 +2453,8 @@ static void ST_Click(void) {
             break;
         case ST_HIT_RESET:
             if (stCvars[index].cvar) {
-                trap_Cmd_ExecuteText(EXEC_APPEND, va("reset %s\n", stCvars[index].cvar));
+                trap_Cvar_Reset(stCvars[index].cvar);
+                ST_ReadAll();
             }
             break;
         case ST_HIT_RGB:
@@ -2585,7 +2609,7 @@ static void ST_EditNext(int dir) {
 
     ST_Set(st.edit, st.values[st.edit]);
     for (i = st.edit + dir; i >= 0 && i < ST_NUM_CVARS; i += dir) {
-        if (stCvars[i].tab == st.tab && stCvars[i].widget == ST_INPUT) {
+        if (ST_InTab(i) && stCvars[i].widget == ST_INPUT) {
             st.edit = i;
             st.editAnchor = 0;
             st.editCursor = (int)strlen(st.values[i]);

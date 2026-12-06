@@ -116,3 +116,139 @@ static ID_INLINE qboolean XH_Decode(const char* text, int* idx) {
     }
     return qtrue;
 }
+
+#define XC_PREFIX "XC"
+#define XC_VERSION 1
+#define XC_VERSION_BITS 3
+#define XC_DATA 37
+#define XC_LEN 38
+
+typedef struct {
+    const char* name;
+    const char* def;
+    int bits;
+    int scale;
+    int rgb;
+} xcField_t;
+
+static const xcField_t xcFields[] = {
+    {"cg_crosshairShape", "1", 4, 1, 0},
+    {"cg_crosshairSides", "15", 4, 1, 0},
+    {"cg_crosshairScale", "1", 7, 20, 0},
+    {"cg_crosshairThickness", "2", 6, 2, 0},
+    {"cg_crosshairGap", "4", 8, 2, 0},
+    {"cg_crosshairLength", "6", 8, 2, 0},
+    {"cg_crosshairInner", "1", 1, 1, 0},
+    {"cg_crosshairVertical", "0", 1, 1, 0},
+    {"cg_crosshairVerticalLength", "6", 8, 2, 0},
+    {"cg_crosshairInnerAlpha", "1", 5, 20, 0},
+    {"cg_crosshairOuter", "0", 1, 1, 0},
+    {"cg_crosshairOuterThickness", "1.5", 6, 2, 0},
+    {"cg_crosshairOuterGap", "9", 8, 2, 0},
+    {"cg_crosshairOuterLength", "3", 8, 2, 0},
+    {"cg_crosshairOuterVertical", "0", 1, 1, 0},
+    {"cg_crosshairOuterVerticalLength", "3", 8, 2, 0},
+    {"cg_crosshairOuterAlpha", "0.6", 5, 20, 0},
+    {"cg_crosshairDot", "0", 1, 1, 0},
+    {"cg_crosshairDotSize", "2", 6, 2, 0},
+    {"cg_crosshairDotAlpha", "1", 5, 20, 0},
+    {"cg_crosshairOutline", "1", 1, 1, 0},
+    {"cg_crosshairOutlineThickness", "1", 5, 2, 0},
+    {"cg_crosshairOutlineAlpha", "0.65", 5, 20, 0},
+    {"cg_crosshairUseRGB", "0", 1, 1, 0},
+    {"cg_crosshairRGB", "0xFFFFFFFF", 24, 1, 1},
+    {"cg_crosshairOutlineRGB", "0x000000FF", 24, 1, 1},
+    {"cg_crosshairColor", "25", 5, 1, 0},
+    {"cg_crosshairBrightness", "1.0", 4, 10, 0},
+    {"cg_crosshairDynamic", "0", 2, 1, 0},
+    {"cg_crosshairDynamicSize", "6", 6, 1, 0},
+};
+
+#define XC_NUM_FIELDS ((int)ARRAY_LEN(xcFields))
+
+static ID_INLINE void XC_PutBits(int* sym, int* pos, unsigned int value, int bits) {
+    int i;
+
+    for (i = bits - 1; i >= 0; i--) {
+        if ((value >> i) & 1) {
+            sym[*pos / 5] |= 1 << (4 - *pos % 5);
+        }
+        (*pos)++;
+    }
+}
+
+static ID_INLINE unsigned int XC_GetBits(const int* sym, int* pos, int bits) {
+    unsigned int v = 0;
+    int i;
+
+    for (i = 0; i < bits; i++) {
+        v = (v << 1) | (unsigned int)((sym[*pos / 5] >> (4 - *pos % 5)) & 1);
+        (*pos)++;
+    }
+    return v;
+}
+
+static ID_INLINE int XC_Check(const int* sym) {
+    int i, sum = 0;
+
+    for (i = 0; i < XC_DATA; i++) {
+        sum += (2 * i + 1) * sym[i];
+    }
+    return sum & 31;
+}
+
+static ID_INLINE void XC_Pack(const unsigned int* raw, char* out) {
+    int sym[XC_LEN];
+    int pos = 0, i;
+
+    memset(sym, 0, sizeof(sym));
+    XC_PutBits(sym, &pos, XC_VERSION, XC_VERSION_BITS);
+    for (i = 0; i < XC_NUM_FIELDS; i++) {
+        XC_PutBits(sym, &pos, raw[i], xcFields[i].bits);
+    }
+    sym[XC_DATA] = XC_Check(sym);
+    for (i = 0; i < XC_LEN; i++) {
+        out[i] = xhAlphabet[sym[i]];
+    }
+    out[XC_LEN] = '\0';
+}
+
+static ID_INLINE qboolean XC_Unpack(const char* text, unsigned int* raw) {
+    char clean[64];
+    int sym[XC_LEN];
+    int len = 0, pos = 0, i;
+
+    for (; *text; text++) {
+        if (*text == '-' || *text == ' ' || *text == '\t' || *text == '\r' || *text == '\n') {
+            continue;
+        }
+        if (len >= (int)sizeof(clean) - 1) {
+            return qfalse;
+        }
+        clean[len++] = *text;
+    }
+    clean[len] = '\0';
+    if (len == XC_LEN + 2 && !Q_stricmpn(clean, XC_PREFIX, 2)) {
+        memmove(clean, clean + 2, XC_LEN + 1);
+        len = XC_LEN;
+    }
+    if (len != XC_LEN) {
+        return qfalse;
+    }
+    for (i = 0; i < XC_LEN; i++) {
+        sym[i] = XH_Symbol(clean[i]);
+        if (sym[i] < 0) {
+            return qfalse;
+        }
+    }
+    if (XC_Check(sym) != sym[XC_DATA]) {
+        return qfalse;
+    }
+    if (XC_GetBits(sym, &pos, XC_VERSION_BITS) != XC_VERSION) {
+        return qfalse;
+    }
+    for (i = 0; i < XC_NUM_FIELDS; i++) {
+        raw[i] = XC_GetBits(sym, &pos, xcFields[i].bits);
+    }
+    return qtrue;
+}

@@ -69,11 +69,14 @@ typedef struct {
     float thickness;
     float gap;
     float length;
+    float lengthV;
+    int inner;
     float alpha;
     int outer;
     float outerThickness;
     float outerGap;
     float outerLength;
+    float outerLengthV;
     float outerAlpha;
     int dot;
     float dotSize;
@@ -114,6 +117,11 @@ typedef enum {
     CHV_USE_RGB,
     CHV_DYNAMIC,
     CHV_DYNAMIC_SIZE,
+    CHV_INNER,
+    CHV_VERTICAL,
+    CHV_VERTICAL_LENGTH,
+    CHV_OUTER_VERTICAL,
+    CHV_OUTER_VERTICAL_LENGTH,
     CHV_COUNT
 } chValue_t;
 
@@ -122,6 +130,7 @@ typedef struct {
     float cx, cy;
     float k;
     float step;
+    int snap;
 } chBuild_t;
 
 static ID_INLINE float CH_Clamp(float v, float lo, float hi) {
@@ -183,11 +192,14 @@ static ID_INLINE void CH_StyleFromValues(const float* v, chStyle_t* s) {
     s->thickness = CH_Clamp(v[CHV_THICKNESS], 0.0f, 64.0f);
     s->gap = CH_Clamp(v[CHV_GAP], 0.0f, 256.0f);
     s->length = CH_Clamp(v[CHV_LENGTH], 0.0f, 256.0f);
+    s->lengthV = v[CHV_VERTICAL] != 0.0f ? CH_Clamp(v[CHV_VERTICAL_LENGTH], 0.0f, 256.0f) : s->length;
+    s->inner = v[CHV_INNER] != 0.0f;
     s->alpha = CH_Clamp(v[CHV_ALPHA], 0.0f, 1.0f);
     s->outer = v[CHV_OUTER] != 0.0f;
     s->outerThickness = CH_Clamp(v[CHV_OUTER_THICKNESS], 0.0f, 64.0f);
     s->outerGap = CH_Clamp(v[CHV_OUTER_GAP], 0.0f, 256.0f);
     s->outerLength = CH_Clamp(v[CHV_OUTER_LENGTH], 0.0f, 256.0f);
+    s->outerLengthV = v[CHV_OUTER_VERTICAL] != 0.0f ? CH_Clamp(v[CHV_OUTER_VERTICAL_LENGTH], 0.0f, 256.0f) : s->outerLength;
     s->outerAlpha = CH_Clamp(v[CHV_OUTER_ALPHA], 0.0f, 1.0f);
     s->dot = v[CHV_DOT] != 0.0f;
     s->dotSize = CH_Clamp(v[CHV_DOT_SIZE], 0.0f, 64.0f);
@@ -285,10 +297,22 @@ static ID_INLINE void CH_LineQuad(chBuild_t* b, int pass, float ax, float ay, fl
 }
 
 static ID_INLINE void CH_UnitRect(chBuild_t* b, int pass, float x, float y, float w, float h) {
+    float x0, y0, x1, y1;
+
     if (w <= 0.0f || h <= 0.0f) {
         return;
     }
-    CH_Push(b->g, pass, b->cx + x * b->k, b->cy + y * b->k, w * b->k, h * b->k);
+    x0 = b->cx + x * b->k;
+    y0 = b->cy + y * b->k;
+    x1 = x0 + w * b->k;
+    y1 = y0 + h * b->k;
+    if (b->snap) {
+        x0 = (float)floor(x0 + 0.5f);
+        y0 = (float)floor(y0 + 0.5f);
+        x1 = (float)floor(x1 + 0.5f);
+        y1 = (float)floor(y1 + 0.5f);
+    }
+    CH_Push(b->g, pass, x0, y0, x1 - x0, y1 - y0);
 }
 
 static ID_INLINE void CH_UnitRing(chBuild_t* b, int pass, float rIn, float rOut) {
@@ -327,36 +351,38 @@ static ID_INLINE void CH_UnitRing(chBuild_t* b, int pass, float rIn, float rOut)
     }
 }
 
-static ID_INLINE void CH_EmitShape(chBuild_t* b, int pass, int shape, int sides, float t, float g, float l,
+static ID_INLINE void CH_EmitShape(chBuild_t* b, int pass, int shape, int sides, float t, float g, float l, float lv,
                                    float dotSize, int drawDot, float pad) {
-    float th, start, end, len, h, arm;
+    float th, start, end, len, endV, lenV, h, arm;
 
     th = t + 2.0f * pad;
     if (th < 0.05f) {
         th = 0.05f;
     }
     start = g - pad;
-    if (start < 0.0f) {
+    if (start < 0.0f && !b->snap) {
         start = 0.0f;
     }
     end = g + l + pad;
     len = end - start;
+    endV = g + lv + pad;
+    lenV = endV - start;
     h = g + l;
     arm = (l > t * 2.0f ? l : t * 2.0f) + pad;
 
     switch (shape) {
         case CH_SHAPE_CROSS:
         case CH_SHAPE_ASTERISK:
-            if (sides & CH_SIDE_TOP) {
-                CH_UnitRect(b, pass, -th * 0.5f, -end, th, len);
+            if ((sides & CH_SIDE_TOP) && lv > 0.0f) {
+                CH_UnitRect(b, pass, -th * 0.5f, -endV, th, lenV);
             }
-            if (sides & CH_SIDE_BOTTOM) {
-                CH_UnitRect(b, pass, -th * 0.5f, start, th, len);
+            if ((sides & CH_SIDE_BOTTOM) && lv > 0.0f) {
+                CH_UnitRect(b, pass, -th * 0.5f, start, th, lenV);
             }
-            if (sides & CH_SIDE_LEFT) {
+            if ((sides & CH_SIDE_LEFT) && l > 0.0f) {
                 CH_UnitRect(b, pass, -end, -th * 0.5f, len, th);
             }
-            if (sides & CH_SIDE_RIGHT) {
+            if ((sides & CH_SIDE_RIGHT) && l > 0.0f) {
                 CH_UnitRect(b, pass, start, -th * 0.5f, len, th);
             }
             if (shape == CH_SHAPE_ASTERISK) {
@@ -435,15 +461,16 @@ static ID_INLINE void CH_EmitShape(chBuild_t* b, int pass, int shape, int sides,
         float d = dotSize + 2.0f * pad;
 
         if (d > 0.0f) {
-            CH_UnitRect(b, pass, -d * 0.5f, -d * 0.5f, d, d);
+            CH_UnitRect(b, pass == CH_PASS_INNER ? CH_PASS_DOT : pass, -d * 0.5f, -d * 0.5f, d, d);
         }
     }
 }
 
-static ID_INLINE void CH_Build(const chStyle_t* s, float unitScale, float step, float cx, float cy, chGeometry_t* g) {
+static ID_INLINE void CH_BuildEx(const chStyle_t* s, float unitScale, float step, float cx, float cy, int snap,
+                                 chGeometry_t* g) {
     chBuild_t b;
     float gap, outerGap, dotSize, o;
-    int i, sides, drawDot;
+    int i, sides, drawDot, lineShape;
 
     for (i = 0; i < CH_NUM_PASSES; i++) {
         g->count[i] = 0;
@@ -457,6 +484,7 @@ static ID_INLINE void CH_Build(const chStyle_t* s, float unitScale, float step, 
     b.cy = cy;
     b.k = unitScale;
     b.step = step > 0.0f ? step : 1.0f;
+    b.snap = snap;
 
     sides = s->sides & CH_SIDES_ALL;
     if (!sides) {
@@ -471,14 +499,75 @@ static ID_INLINE void CH_Build(const chStyle_t* s, float unitScale, float step, 
     drawDot = (s->dot || s->shape == CH_SHAPE_DOT) ? 1 : 0;
     o = (s->outline && s->outlineThickness > 0.0f) ? s->outlineThickness : 0.0f;
 
+    lineShape = s->inner ? s->shape : CH_SHAPE_NONE;
     if (o > 0.0f) {
-        CH_EmitShape(&b, CH_PASS_OUTLINE, s->shape, sides, s->thickness, gap, s->length, dotSize, drawDot, o);
+        CH_EmitShape(&b, CH_PASS_OUTLINE, lineShape, sides, s->thickness, gap, s->length, s->lengthV, dotSize, drawDot, o);
     }
-    CH_EmitShape(&b, CH_PASS_INNER, s->shape, sides, s->thickness, gap, s->length, dotSize, drawDot, 0.0f);
+    CH_EmitShape(&b, CH_PASS_INNER, lineShape, sides, s->thickness, gap, s->length, s->lengthV, dotSize, drawDot, 0.0f);
 
-    if (s->outer && s->shape != CH_SHAPE_DOT && s->outerThickness > 0.0f && s->outerLength > 0.0f) {
-        CH_EmitShape(&b, CH_PASS_OUTER, s->shape, sides, s->outerThickness, outerGap, s->outerLength, dotSize, 0, o);
+    if (s->outer && s->shape != CH_SHAPE_DOT && s->outerThickness > 0.0f &&
+        (s->outerLength > 0.0f || s->outerLengthV > 0.0f)) {
+        if (o > 0.0f) {
+            CH_EmitShape(&b, CH_PASS_OUTLINE, s->shape, sides, s->outerThickness, outerGap, s->outerLength,
+                         s->outerLengthV, dotSize, 0, o);
+        }
+        CH_EmitShape(&b, CH_PASS_OUTER, s->shape, sides, s->outerThickness, outerGap, s->outerLength, s->outerLengthV,
+                     dotSize, 0, 0.0f);
     }
+}
+
+static ID_INLINE void CH_Build(const chStyle_t* s, float unitScale, float step, float cx, float cy, chGeometry_t* g) {
+    CH_BuildEx(s, unitScale, step, cx, cy, 0, g);
+}
+
+static ID_INLINE float CH_Pixels(float v, float scale, float minimum) {
+    float p = (float)floor(v * scale + 0.5f);
+
+    if (v > 0.0f && p < minimum) {
+        p = minimum;
+    }
+    return p > 0.0f ? p : 0.0f;
+}
+
+static ID_INLINE int CH_AxisShape(int shape) {
+    return shape == CH_SHAPE_CROSS || shape == CH_SHAPE_DOT || shape == CH_SHAPE_SQUARE || shape == CH_SHAPE_BRACKET;
+}
+
+static ID_INLINE void CH_BuildPixels(const chStyle_t* s, float unitScale, float cx, float cy, chGeometry_t* g) {
+    chStyle_t p;
+    float center;
+
+    if (!CH_AxisShape(s->shape)) {
+        CH_BuildEx(s, unitScale, 1.0f, cx, cy, 0, g);
+        return;
+    }
+    p = *s;
+    p.thickness = CH_Pixels(s->thickness, unitScale, 1.0f);
+    p.gap = CH_Pixels(s->gap + s->extraGap, unitScale, 0.0f);
+    p.length = CH_Pixels(s->length, unitScale, 1.0f);
+    p.lengthV = CH_Pixels(s->lengthV, unitScale, 1.0f);
+    p.outerThickness = CH_Pixels(s->outerThickness, unitScale, 1.0f);
+    p.outerGap = CH_Pixels(s->outerGap + s->extraGap, unitScale, 0.0f);
+    p.outerLength = CH_Pixels(s->outerLength, unitScale, 1.0f);
+    p.outerLengthV = CH_Pixels(s->outerLengthV, unitScale, 1.0f);
+    p.dotSize = CH_Pixels(s->dotSize, unitScale, 1.0f);
+    p.outlineThickness = CH_Pixels(s->outlineThickness, unitScale, 1.0f);
+    p.extraGap = 0.0f;
+    if (s->shape == CH_SHAPE_DOT && p.dotSize < 0.5f) {
+        p.dotSize = p.thickness * 2.0f;
+    }
+    if (((int)p.dotSize & 1) != ((int)p.thickness & 1)) {
+        p.dotSize += 1.0f;
+    }
+    if (((int)p.outerThickness & 1) != ((int)p.thickness & 1)) {
+        p.outerThickness += 1.0f;
+    }
+    center = ((int)p.thickness & 1) ? 0.5f : 0.0f;
+    if (s->shape == CH_SHAPE_CROSS && center > 0.0f) {
+        p.gap = p.gap > 0.0f ? p.gap + 0.5f : -0.5f;
+        p.outerGap = p.outerGap > 0.0f ? p.outerGap + 0.5f : -0.5f;
+    }
+    CH_BuildEx(&p, 1.0f, 1.0f, (float)floor(cx) + center, (float)floor(cy) + center, 1, g);
 }
 
 #endif

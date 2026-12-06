@@ -307,6 +307,11 @@ vmCvar_t cg_crosshairUseRGB;
 vmCvar_t cg_crosshairDynamic;
 vmCvar_t cg_crosshairDynamicSize;
 vmCvar_t cg_crosshairPreset;
+vmCvar_t cg_crosshairInner;
+vmCvar_t cg_crosshairVertical;
+vmCvar_t cg_crosshairVerticalLength;
+vmCvar_t cg_crosshairOuterVertical;
+vmCvar_t cg_crosshairOuterVerticalLength;
 vmCvar_t cg_damagePlum;
 vmCvar_t cg_damagePlumColorStyle;
 vmCvar_t cg_damagePlumStack;
@@ -741,6 +746,11 @@ static cvarTable_t cvarTable[] = {
     {&cg_crosshairDynamic, "cg_crosshairDynamic", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "3"},
     {&cg_crosshairDynamicSize, "cg_crosshairDynamicSize", "6", CVAR_CG_CROSSHAIR_FLAGS, "0", "32"},
     {&cg_crosshairPreset, "cg_crosshairPreset", "", CVAR_CG_CROSSHAIR_FLAGS},
+    {&cg_crosshairInner, "cg_crosshairInner", "1", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairVertical, "cg_crosshairVertical", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairVerticalLength, "cg_crosshairVerticalLength", "6", CVAR_CG_CROSSHAIR_FLAGS, "0", "64"},
+    {&cg_crosshairOuterVertical, "cg_crosshairOuterVertical", "0", CVAR_CG_CROSSHAIR_FLAGS, "0", "1"},
+    {&cg_crosshairOuterVerticalLength, "cg_crosshairOuterVerticalLength", "3", CVAR_CG_CROSSHAIR_FLAGS, "0", "64"},
     {&cg_damagePlum, "cg_damagePlum", "g mg sg gl rl lg rg pg bfg gh cg ng pl hmg", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_damagePlumColorStyle, "cg_damagePlumColorStyle", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "1", "3"},
     {&cg_damagePlumStack, "cg_damagePlumStack", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},

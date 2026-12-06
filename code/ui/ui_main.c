@@ -5940,6 +5940,11 @@ static void UI_RegisterCrosshairCvars(void) {
         {"cg_crosshairDynamic", "0"},
         {"cg_crosshairDynamicSize", "6"},
         {"cg_crosshairPreset", ""},
+        {"cg_crosshairInner", "1"},
+        {"cg_crosshairVertical", "0"},
+        {"cg_crosshairVerticalLength", "6"},
+        {"cg_crosshairOuterVertical", "0"},
+        {"cg_crosshairOuterVerticalLength", "3"},
     };
     int i;
 

@@ -71,14 +71,18 @@ typedef struct {
     int numOptions;
     const char* tip;
     int column;
+    int only;
 } stCvar_t;
+
+#define ST_ONLY_CLASSIC 1
+#define ST_ONLY_CUSTOM 2
 
 int UI_SettingsCount(void);
 const stCvar_t* UI_SettingsAt(int i);
 const stCvar_t* UI_SettingsCvar(const char* cvar);
 const vec4_t* UI_CrosshairPalette(void);
 
-void UI_CustomCrosshair_DrawSM(float cx, float cy, float unitScale, const float* clip);
+void UI_CustomCrosshair_DrawSM(float cx, float cy, float zoom, const float* clip);
 void UI_CustomCrosshair_DrawPx(float cx, float cy, float unitScale);
 
 #endif

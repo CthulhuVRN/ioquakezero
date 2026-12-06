@@ -1954,6 +1954,11 @@ static void CG_CrosshairValues(float* v) {
 	v[CHV_USE_RGB] = (float)cg_crosshairUseRGB.integer;
 	v[CHV_DYNAMIC] = (float)cg_crosshairDynamic.integer;
 	v[CHV_DYNAMIC_SIZE] = cg_crosshairDynamicSize.value;
+	v[CHV_INNER] = (float)cg_crosshairInner.integer;
+	v[CHV_VERTICAL] = (float)cg_crosshairVertical.integer;
+	v[CHV_VERTICAL_LENGTH] = cg_crosshairVerticalLength.value;
+	v[CHV_OUTER_VERTICAL] = (float)cg_crosshairOuterVertical.integer;
+	v[CHV_OUTER_VERTICAL_LENGTH] = cg_crosshairOuterVerticalLength.value;
 }
 
 static qboolean CG_CrosshairShown(void) {
@@ -2036,10 +2041,12 @@ static void CG_DrawCustomCrosshair(void) {
 		style.thickness *= factor;
 		style.gap *= factor;
 		style.length *= factor;
+		style.lengthV *= factor;
 		style.dotSize *= factor;
 		style.outerThickness *= factor;
 		style.outerGap *= factor;
 		style.outerLength *= factor;
+		style.outerLengthV *= factor;
 	}
 
 	unitScale = (float)cgs.glconfig.vidWidth / CH_REFERENCE_WIDTH * CH_Clamp(v[CHV_SCALE], 0.05f, 8.0f);
@@ -2048,7 +2055,7 @@ static void CG_DrawCustomCrosshair(void) {
 	cy = cg.refdef.y + cg.refdef.height * 0.5f + cg_crosshairY.integer * offsetScale;
 	cx = (float)floor(cx) + 0.5f;
 	cy = (float)floor(cy) + 0.5f;
-	CH_Build(&style, unitScale, 1.0f, cx, cy, &cg_crosshairGeometry);
+	CH_BuildPixels(&style, unitScale, cx, cy, &cg_crosshairGeometry);
 
 	alpha[CH_PASS_OUTLINE] = style.outlineAlpha;
 	alpha[CH_PASS_INNER] = style.alpha;
