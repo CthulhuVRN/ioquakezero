@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="misc/ioquakelive-banner.gif" width="100%" alt="ioquakelive">
+  <img src="misc/ioquakezero-banner.gif" width="100%" alt="ioquakezero">
 </p>
 
 <p align="center">
@@ -7,38 +7,40 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/foressssst/ioquakelive/releases/latest"><img src="https://img.shields.io/github/v/release/foressssst/ioquakelive?label=versi%C3%B3n&color=4073FF" alt="Última versión"></a>
-  <a href="https://github.com/foressssst/ioquakelive/releases"><img src="https://img.shields.io/github/downloads/foressssst/ioquakelive/total?label=descargas&color=4073FF" alt="Descargas"></a>
-  <a href="https://github.com/foressssst/ioquakelive/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/foressssst/ioquakelive/build.yml?branch=main&label=build" alt="Build"></a>
+  <a href="https://github.com/foressssst/ioquakezero/releases/latest"><img src="https://img.shields.io/github/v/release/foressssst/ioquakezero?label=versi%C3%B3n&color=4073FF" alt="Última versión"></a>
+  <a href="https://github.com/foressssst/ioquakezero/releases"><img src="https://img.shields.io/github/downloads/foressssst/ioquakezero/total?label=descargas&color=4073FF" alt="Descargas"></a>
+  <a href="https://github.com/foressssst/ioquakezero/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/foressssst/ioquakezero/build.yml?branch=main&label=build" alt="Build"></a>
   <a href="COPYING.txt"><img src="https://img.shields.io/badge/licencia-GPL--2.0-4073FF" alt="Licencia GPL-2.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/foressssst/ioquakelive/releases/latest"><b>Descargar</b></a>
+  <a href="https://github.com/foressssst/ioquakezero/releases/latest"><b>Descargar</b></a>
   &nbsp;·&nbsp;
   <a href="https://discord.gg/JKDWykm2Jy"><b>Discord</b></a>
   &nbsp;·&nbsp;
   <a href="https://quakeclub.com"><b>Quake Club</b></a>
 </p>
 
-ioquakelive es una implementación de código abierto de Quake Live, desarrollada por el equipo de [Quake Club](https://quakeclub.com). Reproduce la última versión original del juego (build 1069) sobre el motor [ioquake3](https://ioquake3.org/), incorporando mejoras propias sin perder compatibilidad con el juego original.
+ioquakezero es una implementación de código abierto de Quake Live, desarrollada por el equipo de [Quake Club](https://quakeclub.com). Reproduce la última versión original del juego (build 1069) sobre el motor [ioquake3](https://ioquake3.org/), incorporando mejoras propias sin perder compatibilidad con el juego original.
 
 El proyecto toma como punto de partida el trabajo de [Thomas Jones](https://github.com/tjone270/ioquakelive), cuya implementación sirvió de base e inspiración para continuar su desarrollo.
 
+El nombre junta ioquake3 y Quake Zero, como se llamó Quake Live en sus primeras betas.
+
 ## Cómo jugar
 
-Necesitas tener una copia legítima de [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) en Steam, ya que ioquakelive no incluye los archivos originales del juego, sino que utiliza los de tu propia instalación.
+Necesitas tener una copia legítima de [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) en Steam, ya que ioquakezero no incluye los archivos originales del juego, sino que utiliza los de tu propia instalación.
 
 1. Descarga el instalador correspondiente a tu sistema operativo. Todos los enlaces apuntan directamente a la última versión estable.
 
    | Sistema | Instalador |
    | --- | --- |
-   | Windows (x64) | [`ioquakelive-setup-windows-x64.exe`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-windows-x64.exe) |
-   | Windows (ARM64) | [`ioquakelive-setup-windows-arm64.exe`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-windows-arm64.exe) |
-   | Linux (x86_64) | [`ioquakelive-setup-linux-x86_64.tar.gz`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-linux-x86_64.tar.gz) |
-   | Linux (ARM64) | [`ioquakelive-setup-linux-arm64.tar.gz`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-linux-arm64.tar.gz) |
-   | macOS (Apple Silicon) | [`ioquakelive-setup-macos.zip`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-macos.zip) |
-   | macOS (Intel) | [`ioquakelive-setup-macos-x86_64.zip`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-macos-x86_64.zip) |
+   | Windows (x64) | [`ioquakezero-setup-windows-x64.exe`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-windows-x64.exe) |
+   | Windows (ARM64) | [`ioquakezero-setup-windows-arm64.exe`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-windows-arm64.exe) |
+   | Linux (x86_64) | [`ioquakezero-setup-linux-x86_64.tar.gz`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-linux-x86_64.tar.gz) |
+   | Linux (ARM64) | [`ioquakezero-setup-linux-arm64.tar.gz`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-linux-arm64.tar.gz) |
+   | macOS (Apple Silicon) | [`ioquakezero-setup-macos.zip`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-macos.zip) |
+   | macOS (Intel) | [`ioquakezero-setup-macos-x86_64.zip`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-macos-x86_64.zip) |
 
 2. Abre el instalador, selecciona la carpeta donde quieres instalar el juego y pulsa Instalar.
 3. Sigue los pasos de instalación. El launcher buscará automáticamente tu instalación de Quake Live y te dará la opción de importar tu configuración, HUD y demos. También podrás crear un acceso directo en el escritorio.
@@ -49,13 +51,13 @@ En Windows y Linux, el launcher iniciará el juego con Vulkan si tu equipo es co
 
 Si el launcher no encuentra tu instalación de Quake Live, puedes seleccionar manualmente el archivo `pak00.pk3`.
 
-Si tienes dudas o algún problema, en el [Discord de Quake Club](https://discord.gg/JKDWykm2Jy) encontrarás una guía de instalación paso a paso y un canal dedicado al soporte de ioquakelive.
+Si tienes dudas o algún problema, en el [Discord de Quake Club](https://discord.gg/JKDWykm2Jy) encontrarás una guía de instalación paso a paso y un canal dedicado al soporte de ioquakezero.
 
 ## Si el antivirus lo bloquea
 
-ioquakelive es un proyecto relativamente nuevo y sus ejecutables aún no cuentan con una firma digital, por lo que el navegador o Microsoft Defender pueden marcar algunas versiones como sospechosas.
+ioquakezero es un proyecto relativamente nuevo y sus ejecutables aún no cuentan con una firma digital, por lo que el navegador o Microsoft Defender pueden marcar algunas versiones como sospechosas.
 
-El código fuente es público y cada versión se compila directamente en GitHub desde este repositorio. Por ello, recomendamos descargar ioquakelive únicamente desde nuestra sección de [Releases](https://github.com/foressssst/ioquakelive/releases).
+El código fuente es público y cada versión se compila directamente en GitHub desde este repositorio. Por ello, recomendamos descargar ioquakezero únicamente desde nuestra sección de [Releases](https://github.com/foressssst/ioquakezero/releases).
 
 Antes de continuar ante una advertencia de seguridad, comprueba la procedencia del instalador siguiendo las instrucciones de la sección «Cómo se publica cada versión».
 
@@ -72,15 +74,15 @@ Si Microsoft Defender detecta algún archivo como una amenaza, revisa el detalle
 
 ## Cómo se publica cada versión
 
-- Todas las versiones de ioquakelive se compilan mediante [GitHub Actions](https://github.com/foressssst/ioquakelive/actions), directamente desde el código fuente de este repositorio y en entornos de compilación limpios.
+- Todas las versiones de ioquakezero se compilan mediante [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), directamente desde el código fuente de este repositorio y en entornos de compilación limpios.
 - Los instaladores cuentan con una certificación de procedencia de GitHub que permite verificar de qué compilación provienen. Puedes comprobarlo utilizando [GitHub CLI](https://cli.github.com/):
 
   ```bash
-  gh attestation verify ioquakelive-setup-windows-x64.exe -R foressssst/ioquakelive
+  gh attestation verify ioquakezero-setup-windows-x64.exe -R foressssst/ioquakezero
   ```
 
 - El launcher verifica la integridad de cada archivo del juego que descarga mediante SHA-256 antes de instalarlo.
-- ioquakelive no distribuye los archivos originales de Quake Live. Utiliza el archivo `pak00.pk3` de tu instalación de Steam, sin modificarla.
+- ioquakezero no distribuye los archivos originales de Quake Live. Utiliza el archivo `pak00.pk3` de tu instalación de Steam, sin modificarla.
 - El juego y el launcher se conectan a GitHub y Cloudflare para consultar y descargar nuevas versiones, y a [quakeclub.com](https://quakeclub.com) para mostrar servidores, partidas, perfiles, demos y noticias.
 
 ## Compilar desde el código fuente
@@ -88,7 +90,7 @@ Si Microsoft Defender detecta algún archivo como una amenaza, revisa el detalle
 El repositorio utiliza submódulos de Git para SDL3, curl, libogg, libvorbis, opus, opusfile y FFmpeg. Para clonar el repositorio junto con sus dependencias, ejecuta:
 
 ```bash
-git clone --recursive https://github.com/foressssst/ioquakelive.git
+git clone --recursive https://github.com/foressssst/ioquakezero.git
 ```
 
 Si ya tienes el repositorio clonado, puedes descargar o actualizar los submódulos con:
@@ -197,7 +199,7 @@ El paquete `.app`, incluyendo MoltenVK para Vulkan, se genera siguiendo los paso
 
 Los comandos de compilación y empaquetado de cada plataforma están en [`build.yml`](.github/workflows/build.yml) y [`macos-intel.yml`](.github/workflows/macos-intel.yml).
 
-El launcher se desarrolla en un repositorio privado independiente y se distribuye junto con las versiones oficiales de ioquakelive. El código fuente del juego sigue siendo público.
+El launcher se desarrolla en un repositorio privado independiente y se distribuye junto con las versiones oficiales de ioquakezero. El código fuente del juego sigue siendo público.
 
 ### Estructura del repositorio
 
@@ -206,19 +208,19 @@ El launcher se desarrolla en un repositorio privado independiente y se distribuy
 | `code/client`, `code/server`, `code/qcommon` | Código del motor |
 | `code/cgame`, `code/game`, `code/ui` | Módulos del juego |
 | `code/renderergl1`, `code/renderergl2`, `code/renderervk` | Renderers OpenGL, OpenGL 2 y Vulkan |
-| `content/pak01` | Archivos propios de ioquakelive incluidos en `pak01.pk3` |
+| `content/pak01` | Archivos propios de ioquakezero incluidos en `pak01.pk3` |
 | `misc/msvc` | Solución de Visual Studio |
 | `.github/workflows` | Procesos de compilación y publicación de nuevas versiones |
 
 ## Reportar errores
 
-Si encuentras algún error, puedes reportarlo desde la sección de [Issues](https://github.com/foressssst/ioquakelive/issues) de este repositorio o en nuestro canal de soporte en el [Discord de Quake Club](https://discord.gg/JKDWykm2Jy).
+Si encuentras algún error, puedes reportarlo desde la sección de [Issues](https://github.com/foressssst/ioquakezero/issues) de este repositorio o en nuestro canal de soporte en el [Discord de Quake Club](https://discord.gg/JKDWykm2Jy).
 
-En lo posible, indica qué versión de ioquakelive estás utilizando, tu sistema operativo, el renderer y los pasos para reproducir el error.
+En lo posible, indica qué versión de ioquakezero estás utilizando, tu sistema operativo, el renderer y los pasos para reproducir el error.
 
 ## Colaborar
 
-ioquakelive es un proyecto abierto a toda la comunidad de Quake Live. Si quieres contribuir al desarrollo, proponer mejoras o reportar errores, puedes hacerlo mediante un [pull request](https://github.com/foressssst/ioquakelive/pulls), un [issue](https://github.com/foressssst/ioquakelive/issues) o a través del [Discord de Quake Club](https://discord.gg/JKDWykm2Jy).
+ioquakezero es un proyecto abierto a toda la comunidad de Quake Live. Si quieres contribuir al desarrollo, proponer mejoras o reportar errores, puedes hacerlo mediante un [pull request](https://github.com/foressssst/ioquakezero/pulls), un [issue](https://github.com/foressssst/ioquakezero/issues) o a través del [Discord de Quake Club](https://discord.gg/JKDWykm2Jy).
 
 Todos los aportes son bienvenidos.
 
@@ -239,31 +241,33 @@ Este proyecto también se basa en el trabajo de otros desarrolladores y proyecto
 - [Quake3e](https://github.com/ec-/Quake3e)
 - [CPMA](https://playmorepromode.com/)
 
-Quake Live y sus recursos pertenecen a id Software. El código fuente de ioquakelive se distribuye bajo la licencia GPL v2.
+Quake Live y sus recursos pertenecen a id Software. El código fuente de ioquakezero se distribuye bajo la licencia GPL v2.
 
 <a id="english"></a>
 
 <details>
 <summary><b>English</b></summary>
 
-ioquakelive is an open-source implementation of Quake Live, developed by the [Quake Club](https://quakeclub.com) team. It reproduces the last original version of the game (build 1069) on the [ioquake3](https://ioquake3.org/) engine, adding its own improvements without losing compatibility with the original game.
+ioquakezero is an open-source implementation of Quake Live, developed by the [Quake Club](https://quakeclub.com) team. It reproduces the last original version of the game (build 1069) on the [ioquake3](https://ioquake3.org/) engine, adding its own improvements without losing compatibility with the original game.
 
 The project builds on the work of [Thomas Jones](https://github.com/tjone270/ioquakelive), whose implementation served as the foundation and inspiration for its continued development.
 
+The name combines ioquake3 and Quake Zero, the name Quake Live went by in its first betas.
+
 ## How to play
 
-You need a legitimate copy of [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) on Steam: ioquakelive does not include the original game files, it uses the ones from your own installation.
+You need a legitimate copy of [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) on Steam: ioquakezero does not include the original game files, it uses the ones from your own installation.
 
 1. Download the installer for your operating system. All links point directly to the latest stable version.
 
    | System | Installer |
    | --- | --- |
-   | Windows (x64) | [`ioquakelive-setup-windows-x64.exe`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-windows-x64.exe) |
-   | Windows (ARM64) | [`ioquakelive-setup-windows-arm64.exe`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-windows-arm64.exe) |
-   | Linux (x86_64) | [`ioquakelive-setup-linux-x86_64.tar.gz`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-linux-x86_64.tar.gz) |
-   | Linux (ARM64) | [`ioquakelive-setup-linux-arm64.tar.gz`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-linux-arm64.tar.gz) |
-   | macOS (Apple Silicon) | [`ioquakelive-setup-macos.zip`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-macos.zip) |
-   | macOS (Intel) | [`ioquakelive-setup-macos-x86_64.zip`](https://github.com/foressssst/ioquakelive/releases/latest/download/ioquakelive-setup-macos-x86_64.zip) |
+   | Windows (x64) | [`ioquakezero-setup-windows-x64.exe`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-windows-x64.exe) |
+   | Windows (ARM64) | [`ioquakezero-setup-windows-arm64.exe`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-windows-arm64.exe) |
+   | Linux (x86_64) | [`ioquakezero-setup-linux-x86_64.tar.gz`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-linux-x86_64.tar.gz) |
+   | Linux (ARM64) | [`ioquakezero-setup-linux-arm64.tar.gz`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-linux-arm64.tar.gz) |
+   | macOS (Apple Silicon) | [`ioquakezero-setup-macos.zip`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-macos.zip) |
+   | macOS (Intel) | [`ioquakezero-setup-macos-x86_64.zip`](https://github.com/foressssst/ioquakezero/releases/latest/download/ioquakezero-setup-macos-x86_64.zip) |
 
 2. Open the installer, choose the folder where you want to install the game and press Install.
 3. Follow the setup steps. The launcher will automatically look for your Quake Live installation and offer to import your config, HUD and demos. You can also create a desktop shortcut.
@@ -274,13 +278,13 @@ On Windows and Linux, the launcher starts the game with Vulkan if your computer 
 
 If the launcher can't find your Quake Live installation, you can select the `pak00.pk3` file manually.
 
-If you have questions or run into a problem, the [Quake Club Discord](https://discord.gg/JKDWykm2Jy) has a step-by-step installation guide and a support channel for ioquakelive.
+If you have questions or run into a problem, the [Quake Club Discord](https://discord.gg/JKDWykm2Jy) has a step-by-step installation guide and a support channel for ioquakezero.
 
 ## If your antivirus blocks it
 
-ioquakelive is a fairly new project and its executables are not digitally signed yet, so your browser or Microsoft Defender may flag some versions as suspicious.
+ioquakezero is a fairly new project and its executables are not digitally signed yet, so your browser or Microsoft Defender may flag some versions as suspicious.
 
-The source code is public and every version is built on GitHub straight from this repository. That's why we recommend downloading ioquakelive only from our [Releases](https://github.com/foressssst/ioquakelive/releases) page.
+The source code is public and every version is built on GitHub straight from this repository. That's why we recommend downloading ioquakezero only from our [Releases](https://github.com/foressssst/ioquakezero/releases) page.
 
 Before going past a security warning, check where the installer comes from by following the steps in "How each version is published".
 
@@ -297,15 +301,15 @@ If Microsoft Defender flags a file as a threat, check the details of the detecti
 
 ## How each version is published
 
-- Every version of ioquakelive is built with [GitHub Actions](https://github.com/foressssst/ioquakelive/actions), straight from the source code in this repository and in clean build environments.
+- Every version of ioquakezero is built with [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), straight from the source code in this repository and in clean build environments.
 - The installers come with a GitHub provenance attestation that lets you verify which build they come from. You can check it with [GitHub CLI](https://cli.github.com/):
 
   ```bash
-  gh attestation verify ioquakelive-setup-windows-x64.exe -R foressssst/ioquakelive
+  gh attestation verify ioquakezero-setup-windows-x64.exe -R foressssst/ioquakezero
   ```
 
 - The launcher verifies every game file it downloads with SHA-256 before installing it.
-- ioquakelive does not distribute the original Quake Live files. It uses the `pak00.pk3` file from your Steam installation, without modifying it.
+- ioquakezero does not distribute the original Quake Live files. It uses the `pak00.pk3` file from your Steam installation, without modifying it.
 - The game and the launcher connect to GitHub and Cloudflare to check for and download new versions, and to [quakeclub.com](https://quakeclub.com) to show servers, matches, profiles, demos and news.
 
 ## Building from source
@@ -313,7 +317,7 @@ If Microsoft Defender flags a file as a threat, check the details of the detecti
 The repository uses Git submodules for SDL3, curl, libogg, libvorbis, opus, opusfile, and FFmpeg. To clone the repository along with its dependencies, run:
 
 ```bash
-git clone --recursive https://github.com/foressssst/ioquakelive.git
+git clone --recursive https://github.com/foressssst/ioquakezero.git
 ```
 
 If you have already cloned the repository, you can download or update the submodules with:
@@ -422,7 +426,7 @@ The `.app` bundle, including MoltenVK for Vulkan, is built following the steps i
 
 Platform-specific build and packaging commands are available in [`build.yml`](.github/workflows/build.yml) and [`macos-intel.yml`](.github/workflows/macos-intel.yml).
 
-The launcher is developed in a separate private repository and distributed with official ioquakelive releases. The game's source code remains public.
+The launcher is developed in a separate private repository and distributed with official ioquakezero releases. The game's source code remains public.
 
 ### Repository layout
 
@@ -431,19 +435,19 @@ The launcher is developed in a separate private repository and distributed with 
 | `code/client`, `code/server`, `code/qcommon` | Engine code |
 | `code/cgame`, `code/game`, `code/ui` | Game modules |
 | `code/renderergl1`, `code/renderergl2`, `code/renderervk` | OpenGL, OpenGL 2 and Vulkan renderers |
-| `content/pak01` | ioquakelive's own files, packed into `pak01.pk3` |
+| `content/pak01` | ioquakezero's own files, packed into `pak01.pk3` |
 | `misc/msvc` | Visual Studio solution |
 | `.github/workflows` | Build and release workflows |
 
 ## Reporting bugs
 
-If you find a bug, you can report it in the [Issues](https://github.com/foressssst/ioquakelive/issues) section of this repository or in our support channel on the [Quake Club Discord](https://discord.gg/JKDWykm2Jy).
+If you find a bug, you can report it in the [Issues](https://github.com/foressssst/ioquakezero/issues) section of this repository or in our support channel on the [Quake Club Discord](https://discord.gg/JKDWykm2Jy).
 
-If possible, include the ioquakelive version you're using, your operating system, the renderer and the steps to reproduce the bug.
+If possible, include the ioquakezero version you're using, your operating system, the renderer and the steps to reproduce the bug.
 
 ## Contributing
 
-ioquakelive is open to the entire Quake Live community. If you'd like to contribute to development, suggest improvements or report bugs, you can submit a [pull request](https://github.com/foressssst/ioquakelive/pulls), open an [issue](https://github.com/foressssst/ioquakelive/issues) or reach out to us on the [Quake Club Discord](https://discord.gg/JKDWykm2Jy).
+ioquakezero is open to the entire Quake Live community. If you'd like to contribute to development, suggest improvements or report bugs, you can submit a [pull request](https://github.com/foressssst/ioquakezero/pulls), open an [issue](https://github.com/foressssst/ioquakezero/issues) or reach out to us on the [Quake Club Discord](https://discord.gg/JKDWykm2Jy).
 
 All contributions are welcome.
 
@@ -464,6 +468,6 @@ This project also builds on the work of other developers and open-source project
 - [Quake3e](https://github.com/ec-/Quake3e)
 - [CPMA](https://playmorepromode.com/)
 
-Quake Live and its assets belong to id Software. The ioquakelive source code is distributed under the GPL v2 license.
+Quake Live and its assets belong to id Software. The ioquakezero source code is distributed under the GPL v2 license.
 
 </details>
