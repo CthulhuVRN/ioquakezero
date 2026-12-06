@@ -1796,6 +1796,7 @@ extern vmCvar_t cg_animateChatBalloon;
 extern vmCvar_t ch_animateScroll;
 extern vmCvar_t cg_zoomAnimationTime;
 extern vmCvar_t cg_drawBrightWeapons;
+extern vmCvar_t cg_brightWeaponsBrightness;
 extern vmCvar_t ch_chatLines;
 extern vmCvar_t ch_drawLocalTime;
 extern vmCvar_t ch_drawSpectators;

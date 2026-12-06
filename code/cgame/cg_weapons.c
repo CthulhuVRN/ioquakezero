@@ -1342,8 +1342,9 @@ static const byte cg_brightWeaponColors[WP_NUM_WEAPONS][3] = {
 };
 
 void CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t kind) {
-    int bit, viewerTeam, ownerTeam;
+    int bit, viewerTeam, ownerTeam, i;
     qboolean ownSkin;
+    float level;
 
     ownSkin = (kind == BRIGHTWEAPON_OWN_VIEW && cg_gunSkin.integer == 1);
     if ((!cg_drawBrightWeapons.integer && !ownSkin) || weaponNum <= WP_NONE || weaponNum >= WP_NUM_WEAPONS) {
@@ -1371,10 +1372,11 @@ void CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t 
         return;
     }
 
+    level = Com_Clamp(0.0f, 1.0f, cg_brightWeaponsBrightness.value);
     ent->customShader = cgs.media.brightWeaponShader;
-    ent->shaderRGBA[0] = cg_brightWeaponColors[weaponNum][0];
-    ent->shaderRGBA[1] = cg_brightWeaponColors[weaponNum][1];
-    ent->shaderRGBA[2] = cg_brightWeaponColors[weaponNum][2];
+    for (i = 0; i < 3; i++) {
+        ent->shaderRGBA[i] = (byte)(cg_brightWeaponColors[weaponNum][i] * level + 0.5f);
+    }
     ent->shaderRGBA[3] = 255;
 }
 

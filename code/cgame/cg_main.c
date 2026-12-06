@@ -359,6 +359,7 @@ vmCvar_t cg_animateChatBalloon;
 vmCvar_t ch_animateScroll;
 vmCvar_t cg_zoomAnimationTime;
 vmCvar_t cg_drawBrightWeapons;
+vmCvar_t cg_brightWeaponsBrightness;
 vmCvar_t ch_chatLines;
 vmCvar_t ch_drawLocalTime;
 vmCvar_t ch_drawSpectators;
@@ -800,6 +801,7 @@ static cvarTable_t cvarTable[] = {
     {&ch_animateScroll, "ch_animateScroll", "1", CVAR_ARCHIVE},
     {&cg_zoomAnimationTime, "cg_zoomAnimationTime", "150", CVAR_ARCHIVE},
     {&cg_drawBrightWeapons, "cg_drawBrightWeapons", "0", CVAR_ARCHIVE},
+    {&cg_brightWeaponsBrightness, "cg_brightWeaponsBrightness", "1.0", CVAR_ARCHIVE, "0.0", "1.0"},
     {&ch_chatLines, "ch_chatLines", "3", CVAR_ARCHIVE},
     {&ch_drawLocalTime, "ch_drawLocalTime", "0", CVAR_ARCHIVE},
     {&ch_drawSpectators, "ch_drawSpectators", "1", CVAR_ARCHIVE | CVAR_USERINFO},
