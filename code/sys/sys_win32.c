@@ -43,6 +43,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <wincrypt.h>
 #include <shlobj.h>
 #include <psapi.h>
+#include <sys/stat.h>
+#include <time.h>
 #include <float.h>
 
 #ifndef KEY_WOW64_32KEY
@@ -1380,7 +1382,16 @@ qboolean Sys_LauncherJoin(char* out, int size) {
     FILE* f;
     size_t got;
 
-    if (!n || n >= ARRAY_LEN(path) || (f = _wfopen(path, L"rb")) == NULL) {
+    if (!n || n >= ARRAY_LEN(path)) {
+        struct _stat64 st;
+
+        if (!MultiByteToWideChar(CP_UTF8, 0, va("%s\\ioquakelive-join.txt", Cvar_VariableString("fs_basepath")), -1, path,
+                                 ARRAY_LEN(path)) ||
+            _wstat64(path, &st) != 0 || _time64(NULL) - st.st_mtime > 30) {
+            return qfalse;
+        }
+    }
+    if ((f = _wfopen(path, L"rb")) == NULL) {
         return qfalse;
     }
     got = fread(text, 1, sizeof(text) - 1, f);

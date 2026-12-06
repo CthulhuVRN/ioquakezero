@@ -1289,7 +1289,15 @@ qboolean Sys_LauncherJoin(char* out, int size) {
     FILE* f;
     size_t got;
 
-    if (!path || !path[0] || (f = fopen(path, "rb")) == NULL) {
+    if (!path || !path[0]) {
+        struct stat st;
+
+        path = va("%s/ioquakelive-join.txt", Cvar_VariableString("fs_basepath"));
+        if (stat(path, &st) != 0 || time(NULL) - st.st_mtime > 30) {
+            return qfalse;
+        }
+    }
+    if ((f = fopen(path, "rb")) == NULL) {
         return qfalse;
     }
     got = fread(text, 1, sizeof(text) - 1, f);
