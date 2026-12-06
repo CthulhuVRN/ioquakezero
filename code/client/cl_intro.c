@@ -796,6 +796,9 @@ qboolean CL_IntroKey(int key, qboolean down) {
     if (intro.state == INTRO_RUNNING) {
         if (down) {
             intro.swallowKey = key;
+            if ((key == K_ESCAPE || key == K_ENTER || key == K_KP_ENTER || key == K_MOUSE1) && intro.time < INTRO_OUT0) {
+                intro.time = INTRO_OUT0;
+            }
         } else if (key == intro.swallowKey) {
             intro.swallowKey = -1;
         }
