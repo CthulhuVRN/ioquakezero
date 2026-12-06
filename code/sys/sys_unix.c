@@ -35,6 +35,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <pwd.h>
 #include <libgen.h>
 #include <fcntl.h>
+#include <sys/file.h>
 #include <fenv.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -1253,6 +1254,18 @@ qboolean Sys_LauncherHandoff(int argc, char** argv) {
         return qfalse;
     }
     return Sys_StartLauncher(argc, argv, LAUNCHER_WAIT_MS);
+}
+
+void Sys_GameLock(void) {
+    const char* dir = getenv("XDG_RUNTIME_DIR");
+    char path[MAX_OSPATH];
+    int fd;
+
+    Com_sprintf(path, sizeof(path), "%s/ioquakelive-game.lock", dir && dir[0] ? dir : "/tmp");
+    fd = open(path, O_RDWR | O_CREAT, 0600);
+    if (fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        close(fd);
+    }
 }
 
 static qboolean sys_launcherOpened;

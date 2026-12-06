@@ -1353,6 +1353,10 @@ qboolean Sys_LauncherHandoff(int argc, char** argv) {
     return Sys_StartLauncher(p, LAUNCHER_WAIT_MS);
 }
 
+void Sys_GameLock(void) {
+    CreateMutexW(NULL, FALSE, L"Local\\ioquakelive-game");
+}
+
 static qboolean sys_launcherOpened;
 
 qboolean Sys_OpenLauncher(void) {

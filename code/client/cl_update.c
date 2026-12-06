@@ -17,6 +17,8 @@
 
 #define CL_UPDATE_URL "https://gist.githubusercontent.com/foressssst/65861cb796e4d984cfd73b384e8c2098/raw/ioquakelive-version.txt"
 #define CL_UPDATE_API "https://api.github.com/repos/foressssst/ioquakelive/releases/latest"
+#define CL_UPDATE_BETA_API "https://api.github.com/repos/foressssst/ioquakelive/releases?per_page=1"
+#define CL_UPDATE_RECHECK_MS 3600000
 #define CL_UPDATE_RELEASE_TAG "https://github.com/foressssst/ioquakelive/releases/tag/"
 #define CL_UPDATE_DOWNLOAD "https://github.com/foressssst/ioquakelive/releases/download/"
 #define CL_UPDATE_TIMEOUT_MS 5000
@@ -79,6 +81,9 @@ static char clClubText[8192];
 static byte clClubImage[CL_CLUB_IMAGE_MAX];
 static volatile long clUpdateState;
 static cvar_t* cl_checkUpdates;
+static qboolean clUpdateBeta;
+static int clUpdateCheckedAt;
+static int clUpdateNoticeServer = -1;
 
 static char clUpdateAsset[512];
 static char clUpdateDigest[72];
@@ -536,7 +541,7 @@ int CL_UpdateNotes(char* buf, int size) {
         return 0;
     }
     buf[0] = '\0';
-    if (!clUpdateURL[0] || !clUpdateNotes[0]) {
+    if (!clUpdateURL[0] || !clUpdateNotes[0] || CL_UpdateGet(&clUpdateState) == CLU_RUNNING) {
         return 0;
     }
     Q_strncpyz(buf, clUpdateNotes, size);
@@ -664,7 +669,7 @@ static qboolean CL_UpdateFromGitHub(void) {
     const char* p;
     int n;
 
-    if (!CL_UpdateFetch(CL_UPDATE_API, clUpdateText, sizeof(clUpdateText))) {
+    if (!CL_UpdateFetch(clUpdateBeta ? CL_UPDATE_BETA_API : CL_UPDATE_API, clUpdateText, sizeof(clUpdateText))) {
         return qfalse;
     }
     p = CL_UpdateJsonValue(clUpdateText, "\"tag_name\"");
@@ -672,7 +677,7 @@ static qboolean CL_UpdateFromGitHub(void) {
         return qfalse;
     }
     for (n = 0; n < (int)sizeof(tag) - 1 && p[n] && p[n] != '"'; n++) {
-        if ((p[n] < '0' || p[n] > '9') && p[n] != '.' && p[n] != 'v') {
+        if ((p[n] < '0' || p[n] > '9') && p[n] != '.' && p[n] != 'v' && !(clUpdateBeta && (p[n] == '-' || (p[n] >= 'a' && p[n] <= 'z')))) {
             return qfalse;
         }
         tag[n] = p[n];
@@ -922,6 +927,86 @@ static void CL_ClubFrame(void) {
     }
 }
 
+static void CL_UpdateRecheckThread(void* unused) {
+    (void)unused;
+    CL_UpdateSet(&clUpdateState, CL_UpdateFromGitHub() ? CLU_DONE : CLU_FAILED);
+}
+
+static qboolean CL_UpdateBetaChannel(void) {
+    static const char* const names[] = {"launcher.toml", "launcher.cfg"};
+    char* text;
+    const char* line;
+    qboolean beta = qfalse;
+    int i;
+
+    for (i = 0; i < (int)ARRAY_LEN(names); i++) {
+        if (FS_ReadFile(names[i], (void**)&text) <= 0 || !text) {
+            continue;
+        }
+        for (line = text; line && *line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
+            while (*line == ' ' || *line == '\t') {
+                line++;
+            }
+            if (!Q_strncmp(line, "channel", 7)) {
+                const char* end = strchr(line, '\n');
+                int len = end ? (int)(end - line) : (int)strlen(line);
+                char buf[64];
+
+                Q_strncpyz(buf, line, len + 1 < (int)sizeof(buf) ? len + 1 : (int)sizeof(buf));
+                beta = strstr(buf, "beta") != NULL;
+            }
+        }
+        FS_FreeFile(text);
+        return beta;
+    }
+    return qfalse;
+}
+
+static qboolean CL_UpdateVersionOk(const char* s) {
+    if (*s < '0' || *s > '9') {
+        return qfalse;
+    }
+    while ((*s >= '0' && *s <= '9') || *s == '.') {
+        s++;
+    }
+    if (!*s) {
+        return qtrue;
+    }
+    if (Q_strncmp(s, "-preview-", 9) || s[9] < '0' || s[9] > '9') {
+        return qfalse;
+    }
+    for (s += 9; *s >= '0' && *s <= '9'; s++) {
+    }
+    return *s == '\0';
+}
+
+static void CL_UpdateNotice(void) {
+    char version[32];
+
+    if (clc.state != CA_ACTIVE || clc.demoplaying || !cgvm || cl.serverId == clUpdateNoticeServer ||
+        Q_stricmp(Cvar_VariableString("cl_updateStatus"), "available")) {
+        return;
+    }
+    clUpdateNoticeServer = cl.serverId;
+    Q_strncpyz(version, Cvar_VariableString("cl_updateVersion"), sizeof(version));
+    Cmd_TokenizeString(va("updatenotice \"^5UPDATE:^7 %s %s is now available. Close the game to update through the launcher.\"",
+                          strstr(version, "-preview-") ? "Experimental build" : "ioquakelive", version));
+    CL_GameCommand();
+}
+
+static void CL_UpdateRecheck(void) {
+    if (!cl_checkUpdates->integer || CL_UpdateGet(&clUpdateState) != CLU_HANDLED ||
+        CL_UpdateGet(&clDownloadState) != CLD_IDLE || cls.realtime - clUpdateCheckedAt < CL_UPDATE_RECHECK_MS) {
+        return;
+    }
+    clUpdateCheckedAt = cls.realtime;
+    clUpdateBeta = CL_UpdateBetaChannel();
+    CL_UpdateSet(&clUpdateState, CLU_RUNNING);
+    if (!Sys_ThreadCreate(CL_UpdateRecheckThread, NULL)) {
+        CL_UpdateSet(&clUpdateState, CLU_HANDLED);
+    }
+}
+
 static void CL_UpdateThread(void* unused) {
     (void)unused;
     if (CL_UpdateGet(&clUpdateState) == CLU_RUNNING) {
@@ -1157,6 +1242,9 @@ static void CL_OpenUpdate_f(void) {
 static void CL_UpdateDownload_f(void) {
     long state = CL_UpdateGet(&clDownloadState);
 
+    if (CL_UpdateGet(&clUpdateState) == CLU_RUNNING) {
+        return;
+    }
     if (!clUpdateAsset[0] || !clUpdateDir[0] || state == CLD_FAILED) {
         CL_OpenUpdate_f();
         return;
@@ -1370,6 +1458,8 @@ void CL_UpdateInit(void) {
     }
     CL_UpdateSet(&clVerifiedState, CLU_RUNNING);
     if (cl_checkUpdates->integer && CL_UpdateGet(&clUpdateState) == CLU_IDLE) {
+        clUpdateBeta = CL_UpdateBetaChannel();
+        clUpdateCheckedAt = cls.realtime;
         CL_UpdateSet(&clUpdateState, CLU_RUNNING);
     }
     if (!Sys_ThreadCreate(CL_UpdateThread, NULL)) {
@@ -1416,17 +1506,19 @@ static void CL_UpdateDownloadFrame(void) {
 void CL_UpdateFrame(void) {
     char version[32];
     char url[512];
-    const char* p;
     long state;
 
     CL_UpdateDownloadFrame();
     CL_VideoFetchFrame();
     CL_ClubFrame();
+    CL_UpdateNotice();
+    CL_UpdateRecheck();
     state = CL_UpdateGet(&clUpdateState);
     if (state != CLU_DONE && state != CLU_FAILED) {
         return;
     }
     CL_UpdateSet(&clUpdateState, CLU_HANDLED);
+    clUpdateCheckedAt = cls.realtime;
     if (state == CLU_FAILED) {
         Com_DPrintf("update check: no answer\n");
         return;
@@ -1434,10 +1526,8 @@ void CL_UpdateFrame(void) {
     if (sscanf(clUpdateText, "%31s %511s", version, url) < 2) {
         return;
     }
-    for (p = version; *p; p++) {
-        if ((*p < '0' || *p > '9') && *p != '.') {
-            return;
-        }
+    if (!CL_UpdateVersionOk(version)) {
+        return;
     }
     if (Q_strncmp(url, CL_UPDATE_SITE, (int)sizeof(CL_UPDATE_SITE) - 1)) {
         return;
@@ -1447,6 +1537,9 @@ void CL_UpdateFrame(void) {
         Cvar_Set("cl_updateStatus", "latest");
         Com_Printf("ioquakelive is up to date (%s)\n", PRODUCT_VERSION);
         return;
+    }
+    if (Q_stricmp(Cvar_VariableString("cl_updateVersion"), version)) {
+        clUpdateNoticeServer = -1;
     }
     Q_strncpyz(clUpdateURL, url, sizeof(clUpdateURL));
     Cvar_Set("cl_updateVersion", version);

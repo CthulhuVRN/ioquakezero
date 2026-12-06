@@ -906,6 +906,22 @@ static void CG_Print_f(void) {
     CG_AddChat(text, 0, 0);
 }
 
+static void CG_UpdateNotice_f(void) {
+    char text[1024];
+    char arg[MAX_TOKEN_CHARS];
+    int i;
+
+    text[0] = '\0';
+    for (i = 1; i < trap_Argc(); i++) {
+        trap_Argv(i, arg, sizeof(arg));
+        if (strlen(text) + strlen(arg) + 2 < sizeof(text)) {
+            Q_strcat(text, sizeof(text), arg);
+            Q_strcat(text, sizeof(text), " ");
+        }
+    }
+    CG_AddChat(text, 0, 8000);
+}
+
 static void CG_Kill_f(void) {
     cg.killRequested = qtrue;
     trap_SendClientCommand("kill");
@@ -1035,6 +1051,7 @@ static consoleCommand_t commands[] = {
     {"setteamcolor", CG_SetTeamColor_f},
     {"setenemycolor", CG_SetEnemyColor_f},
     {"print", CG_Print_f},
+    {"updatenotice", CG_UpdateNotice_f},
     {"kill", CG_Kill_f},
     {"clientmute", CG_ClientMute_f},
     {"split", CG_Split_f},
