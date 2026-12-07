@@ -90,7 +90,6 @@ cvar_t* com_basegame;
 cvar_t* com_homepath;
 cvar_t* com_busyWait;
 cvar_t* com_workers;
-static void Com_JobTest_f(void);
 cvar_t* com_preciseFrameTiming;
 static int64_t com_frameTargetUs;
 static void Com_FrameTimes_f(void);
@@ -2080,7 +2079,6 @@ void Com_Init(char* commandLine) {
     }
     Cmd_AddCommand("quit", Com_Quit_f);
     Cmd_AddCommand("frametimes", Com_FrameTimes_f);
-    Cmd_AddCommand("jobtest", Com_JobTest_f);
     Cmd_AddCommand("changeVectors", MSG_ReportChangeVectors_f);
     Cmd_AddCommand("writeconfig", Com_WriteConfig_f);
     Cmd_SetCommandCompletionFunc("writeconfig", Cmd_CompleteCfgName);
@@ -2667,63 +2665,6 @@ void Com_JobsSubmit(void (*function)(void*), void* data) {
         return;
     }
     function(data);
-}
-
-typedef struct {
-    int from, to;
-    double total;
-    volatile int done;
-} comJobTest_t;
-
-static void Com_JobTestWork(void* data) {
-    comJobTest_t* test = (comJobTest_t*)data;
-    double total = 0;
-    int i;
-
-    for (i = test->from; i < test->to; i++) {
-        total += sqrt((double)i);
-    }
-    test->total = total;
-    test->done = 1;
-}
-
-static void Com_JobTest_f(void) {
-    static comJobTest_t tests[COM_MAX_WORKERS + 1];
-    const int slice = 2000000;
-    int parts = Com_JobWorkers() + 1;
-    double parallel = 0, single = 0;
-    int64_t startUs;
-    float parallelMs, singleMs;
-    int i;
-
-    for (i = 0; i < parts; i++) {
-        tests[i].from = i * slice;
-        tests[i].to = (i + 1) * slice;
-        tests[i].done = 0;
-    }
-    startUs = Sys_Microseconds();
-    for (i = 0; i < parts; i++) {
-        Com_JobsSubmit(Com_JobTestWork, &tests[i]);
-    }
-    for (i = 0; i < parts; i++) {
-        while (!tests[i].done) {
-            Sys_Sleep(0);
-        }
-        parallel += tests[i].total;
-    }
-    parallelMs = (Sys_Microseconds() - startUs) / 1000.0f;
-
-    startUs = Sys_Microseconds();
-    for (i = 0; i < parts; i++) {
-        Com_JobTestWork(&tests[i]);
-        single += tests[i].total;
-    }
-    singleMs = (Sys_Microseconds() - startUs) / 1000.0f;
-
-    Com_Printf("jobs: %i workers, %i parts\n", Com_JobWorkers(), parts);
-    Com_Printf("  spread out %.1f ms, single thread %.1f ms  (%.2fx)\n", parallelMs, singleMs,
-               singleMs / (parallelMs > 0 ? parallelMs : 1));
-    Com_Printf("  results %s\n", parallel == single ? "match" : "DO NOT MATCH");
 }
 
 static void Com_IdleExit(void) {

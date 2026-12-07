@@ -33,7 +33,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <windows.h>
 #endif
 
-static cvar_t* in_keyboardDebug = NULL;
 
 static SDL_Gamepad* gamepad = NULL;
 static SDL_Joystick* stick = NULL;
@@ -61,44 +60,6 @@ static int in_eventTime = 0;
 static SDL_Window* SDL_window = NULL;
 
 #define CTRL(a) ((a) - 'a' + 1)
-
-static void IN_PrintKey(const SDL_KeyboardEvent* keysym, keyNum_t key, qboolean down) {
-    if (down)
-        Com_Printf("+ ");
-    else
-        Com_Printf("  ");
-
-    Com_Printf("Scancode: 0x%02x(%s) Sym: 0x%02x(%s)",
-               keysym->scancode, SDL_GetScancodeName(keysym->scancode),
-               keysym->key, SDL_GetKeyName(keysym->key));
-
-    if (keysym->mod & SDL_KMOD_LSHIFT)
-        Com_Printf(" KMOD_LSHIFT");
-    if (keysym->mod & SDL_KMOD_RSHIFT)
-        Com_Printf(" KMOD_RSHIFT");
-    if (keysym->mod & SDL_KMOD_LCTRL)
-        Com_Printf(" KMOD_LCTRL");
-    if (keysym->mod & SDL_KMOD_RCTRL)
-        Com_Printf(" KMOD_RCTRL");
-    if (keysym->mod & SDL_KMOD_LALT)
-        Com_Printf(" KMOD_LALT");
-    if (keysym->mod & SDL_KMOD_RALT)
-        Com_Printf(" KMOD_RALT");
-    if (keysym->mod & SDL_KMOD_LGUI)
-        Com_Printf(" KMOD_LGUI");
-    if (keysym->mod & SDL_KMOD_RGUI)
-        Com_Printf(" KMOD_RGUI");
-    if (keysym->mod & SDL_KMOD_NUM)
-        Com_Printf(" KMOD_NUM");
-    if (keysym->mod & SDL_KMOD_CAPS)
-        Com_Printf(" KMOD_CAPS");
-    if (keysym->mod & SDL_KMOD_MODE)
-        Com_Printf(" KMOD_MODE");
-    if (keysym->mod & SDL_KMOD_SCROLL)
-        Com_Printf(" KMOD_SCROLL");
-
-    Com_Printf(" Q:0x%02x(%s)\n", key, Key_KeynumToString(key));
-}
 
 static keyNum_t IN_TranslateSDLToQ3Key(const SDL_KeyboardEvent* keysym, qboolean down) {
     keyNum_t key = 0;
@@ -339,9 +300,6 @@ static keyNum_t IN_TranslateSDLToQ3Key(const SDL_KeyboardEvent* keysym, qboolean
                 break;
         }
     }
-
-    if (in_keyboardDebug->integer)
-        IN_PrintKey(keysym, key, down);
 
     if (keysym->scancode == SDL_SCANCODE_GRAVE) {
         key = K_CONSOLE;
@@ -1383,7 +1341,6 @@ void IN_Init(void* windowData) {
 
     Key_ClearStates();
 
-    in_keyboardDebug = Cvar_Get("in_keyboardDebug", "0", CVAR_ARCHIVE);
 
     in_mouse = Cvar_Get("in_mouse", "2", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
     in_mouseMode = Cvar_Get("in_mouseMode", "undefined", CVAR_ROM | CVAR_TEMP | CVAR_USERSAVE);

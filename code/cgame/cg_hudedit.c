@@ -201,8 +201,7 @@ static int CG_HudEdit_ReadList(const char* listFile, char (*files)[MAX_QPATH]) {
     return n;
 }
 
-static qboolean CG_HudEdit_MapFile(const char* file, hdDoc_t* d, int docIndex, int* base, int* totalItems,
-                                   qboolean report) {
+static qboolean CG_HudEdit_MapFile(const char* file, hdDoc_t* d, int docIndex, int* base, int* totalItems) {
     static int order[HD_MAX_ITEMS];
     const char* used = file;
     int len, i, j, count;
@@ -213,8 +212,6 @@ static qboolean CG_HudEdit_MapFile(const char* file, hdDoc_t* d, int docIndex, i
         len = CG_HudEdit_ReadFile(used, heText, sizeof(heText) - 1);
     }
     if (len < 0) {
-        if (report)
-            Com_Printf("hudedit_check: %s: not found\n", file);
         return qtrue;
     }
     heText[len] = 0;
@@ -269,15 +266,8 @@ static qboolean CG_HudEdit_MapFile(const char* file, hdDoc_t* d, int docIndex, i
         for (j = 0; j < count; j++) {
             const hdItem_t* di = &d->items[order[j]];
             itemDef_t* gi = gm->items[j];
-            static const float zero[4] = {0, 0, 0, 0};
 
-            if (report && !CG_HudEdit_SameRect(di->hasRect ? di->rect : zero, &gi->window.rectClient)) {
-                Com_Printf(S_COLOR_RED "hudedit: %s: menu %s item %d rect %g %g %g %g, game %g %g %g %g\n", used,
-                           dm->name, j, di->rect[0], di->rect[1], di->rect[2], di->rect[3], gi->window.rectClient.x,
-                           gi->window.rectClient.y, gi->window.rectClient.w, gi->window.rectClient.h);
-                return qfalse;
-            }
-            if (!report && he.numItems < HE_MAX_ITEMS) {
+            if (he.numItems < HE_MAX_ITEMS) {
                 heItem_t* e = &he.items[he.numItems++];
                 e->doc = docIndex;
                 e->docItem = order[j];
@@ -291,33 +281,7 @@ static qboolean CG_HudEdit_MapFile(const char* file, hdDoc_t* d, int docIndex, i
         *totalItems += count;
     }
     *base += d->numMenus;
-    if (report)
-        Com_Printf("hudedit_check: %s: %d menus, %d items, %d unknown, %d unsupported\n", used, d->numMenus,
-                   d->numItems, d->unknownKeywords, d->unsupported);
     return qtrue;
-}
-
-static qboolean CG_HudEdit_Check(void) {
-    static char files[HE_MAX_FILES][MAX_QPATH];
-    int f, n, base = 0, items = 0;
-    qboolean ok = qtrue;
-
-    n = CG_HudEdit_ReadList(cg_hudListFile, files);
-    if (n < 0) {
-        Com_Printf("hudedit_check: %s: not found\n", cg_hudListFile);
-        return qfalse;
-    }
-    for (f = 0; f < n && ok; f++)
-        ok = CG_HudEdit_MapFile(files[f], &heDocs[HE_KEEP_DOCS], -1, &base, &items, qtrue);
-    if (ok && base != cg_hudMenuCount) {
-        Com_Printf(S_COLOR_RED "hudedit: %d menus, game %d\n", base, cg_hudMenuCount);
-        ok = qfalse;
-    }
-    if (ok)
-        Com_Printf("hudedit_check: OK %s: %d menus, %d items\n", cg_hudListFile, base, items);
-    else
-        Com_Printf(S_COLOR_RED "hudedit_check: FAILED %s\n", cg_hudListFile);
-    return ok;
 }
 
 static qboolean CG_HudEdit_Map(qboolean keepState) {
@@ -342,7 +306,7 @@ static qboolean CG_HudEdit_Map(qboolean keepState) {
     for (f = 0; f < he.numFiles && ok; f++) {
         int doc = he.numDocs < HE_KEEP_DOCS ? he.numDocs : -1;
 
-        ok = CG_HudEdit_MapFile(he.files[f], &heDocs[doc >= 0 ? doc : HE_KEEP_DOCS], doc, &base, &items, qfalse);
+        ok = CG_HudEdit_MapFile(he.files[f], &heDocs[doc >= 0 ? doc : HE_KEEP_DOCS], doc, &base, &items);
         if (ok && doc >= 0)
             he.docFile[he.numDocs++] = f;
     }
@@ -1186,6 +1150,3 @@ void CG_HudEdit_Undo_f(void) {
     CG_HudEdit_Undo();
 }
 
-void CG_HudEdit_Check_f(void) {
-    CG_HudEdit_Check();
-}

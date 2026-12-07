@@ -262,7 +262,6 @@ static const cmdHelp_t cmdHelp[] = {
                    "usage: frametimes [frames]\n"
                    "this is what says whether something made the game smoother; com_speeds\n"
                    "measures each frame's work instead, and in whole milliseconds"},
-    {"jobtest", "checks the worker threads: the same sum spread out and done in one go"},
     {"error", "raises an error on purpose, to test the handler\n"
               "usage: error <message>"},
     {"crash", "crashes on purpose, to test the handler"},
@@ -299,8 +298,6 @@ static const cmdHelp_t cmdHelp[] = {
     {"setviewpos", "puts you somewhere else, with cheats on\n"
                    "usage: setviewpos <x> <y> <z> <yaw>"},
     {"startOrbit", "swings the camera around you, with developer on"},
-    {"nextframe", "steps the test model on to its next frame"},
-    {"prevframe", "steps the test model back a frame"},
     {"levelshot", "takes the picture the menus show of the map, with cheats on"},
     {"loaddeferred", "loads the player models that were left for later"},
     {"loadhud", "reads the HUD in cg_hudFiles again"},
@@ -441,7 +438,6 @@ static const cmdHelp_t cmdHelp[] = {
     {"hudedit_set", "sets a property of an item of the HUD being edited\n"
                     "usage: hudedit_set <menu> <item> <property> <values>"},
     {"hudedit_undo", "undoes the last change in the HUD editor"},
-    {"hudedit_check", "checks that the HUD files the editor reads are the HUD the game loaded"},
 };
 
 const char* Cmd_BuiltInHelp(const char* cmd_name) {

@@ -895,7 +895,6 @@ static const cvarHelp_t cvarHelp[] = {
     {"in_joystickNo", "which joystick to use"},
     {"in_joystickUseAnalog", "reads analog sticks as analog axes"},
     {"joy_threshold", "dead zone of the joystick axes"},
-    {"in_keyboardDebug", "prints key events"},
 
     {"r_mode", "screen mode\n"
                HV("-2") "The desktop's resolution\n"
@@ -1589,7 +1588,6 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_trackPlayer", "follows a player with the camera, for testing (no effect in this build)"},
     {"cg_cameraSmartMode", "camera test mode (no effect in this build)"},
     {"cg_cameraThirdPersonSmartMode", "third person camera test mode (no effect in this build)"},
-    {"cg_announcerLastStanding", "the announcer tells the last player standing in the round modes (no effect in this build)"},
     {"cg_autoProjectileNudge", "sets the projectile nudge from your ping (no effect in this build)"},
     {"cg_projectileNudge", "milliseconds projectiles are drawn ahead to make up for your ping (no effect in this build)"},
     {"cg_forceDrawCrosshair", "keeps the crosshair drawn where it would be hidden (no effect in this build)"},

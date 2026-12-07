@@ -67,19 +67,6 @@ void CG_TestGun_f(void) {
     cg.testModelEntity.renderfx = RF_MINLIGHT | RF_DEPTHHACK | RF_FIRST_PERSON;
 }
 
-void CG_TestModelNextFrame_f(void) {
-    cg.testModelEntity.frame++;
-    CG_Printf("frame %i\n", cg.testModelEntity.frame);
-}
-
-void CG_TestModelPrevFrame_f(void) {
-    cg.testModelEntity.frame--;
-    if (cg.testModelEntity.frame < 0) {
-        cg.testModelEntity.frame = 0;
-    }
-    CG_Printf("frame %i\n", cg.testModelEntity.frame);
-}
-
 void CG_TestModelNextSkin_f(void) {
     cg.testModelEntity.skinNum++;
     CG_Printf("skin %i\n", cg.testModelEntity.skinNum);

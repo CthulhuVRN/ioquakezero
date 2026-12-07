@@ -1838,7 +1838,6 @@ extern vmCvar_t cg_zoomSensitivity;
 extern vmCvar_t cg_zoomToggle;
 
 extern vmCvar_t cg_allowTaunt;
-extern vmCvar_t cg_announcerLastStanding;
 extern vmCvar_t cg_damageReport;
 
 const char* CG_ConfigString(int index);
@@ -1871,7 +1870,6 @@ void CG_HudEdit_Move_f(void);
 void CG_HudEdit_Anchor_f(void);
 void CG_HudEdit_Set_f(void);
 void CG_HudEdit_Undo_f(void);
-void CG_HudEdit_Check_f(void);
 void CG_KeyEvent(int key, qboolean down);
 void CG_MouseEvent(int x, int y);
 void CG_EventHandling(int type);
@@ -1898,8 +1896,6 @@ qhandle_t   CG_CountryFlagShader(const char* country);
 
 void CG_TestModel_f(void);
 void CG_TestGun_f(void);
-void CG_TestModelNextFrame_f(void);
-void CG_TestModelPrevFrame_f(void);
 void CG_TestModelNextSkin_f(void);
 void CG_TestModelPrevSkin_f(void);
 void CG_ZoomDown_f(void);

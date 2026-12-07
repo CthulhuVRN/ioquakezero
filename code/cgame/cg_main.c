@@ -583,7 +583,6 @@ vmCvar_t g_training;
 vmCvar_t cg_loadout;
 vmCvar_t cg_spectating;
 
-vmCvar_t cg_announcerLastStanding;
 vmCvar_t cg_damageReport;
 
 typedef struct {
@@ -1017,7 +1016,6 @@ static cvarTable_t cvarTable[] = {
     {&cg_loadout, "cg_loadout", "0", CVAR_ROM},
     {&cg_spectating, "cg_spectating", "0", CVAR_ROM},
 
-    {&cg_announcerLastStanding, "cg_announcerLastStanding", "1", CVAR_ARCHIVE},
     {&cg_damageReport, "cg_damageReport", "1", CVAR_ARCHIVE},
 };
 
