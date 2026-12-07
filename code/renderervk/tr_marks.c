@@ -135,7 +135,7 @@ static void R_BoxSurfaces_r(mnode_t *node, vec3_t mins, vec3_t maxs, surfaceType
 		if (*listlength >= listsize) break;
 		surf = *mark;
 		if ( ( surf->shader->surfaceFlags & ( SURF_NOIMPACT | SURF_NOMARKS ) )
-			|| ( surf->shader->contentFlags & CONTENTS_FOG ) ) {
+			|| ( surf->shader->contentFlags & ( CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_WATER | CONTENTS_FOG ) ) ) {
 			surf->viewCount = tr.viewCount;
 		}
 		else if (*(surf->data) == SF_FACE) {
