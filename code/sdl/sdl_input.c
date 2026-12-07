@@ -58,6 +58,7 @@ static int vidRestartTime = 0;
 static int in_eventTime = 0;
 
 static SDL_Window* SDL_window = NULL;
+static cvar_t* winkey_disable;
 
 #define CTRL(a) ((a) - 'a' + 1)
 
@@ -1163,6 +1164,11 @@ void IN_Frame(void) {
     IN_JoyMove();
     IN_SyncFocus();
 
+    if (winkey_disable->modified) {
+        winkey_disable->modified = qfalse;
+        SDL_SetWindowKeyboardGrab(SDL_window, winkey_disable->integer != 0);
+    }
+
     loading = (clc.state != CA_DISCONNECTED && clc.state != CA_ACTIVE);
 
     cls.glconfig.isFullscreen = Cvar_VariableIntegerValue("r_fullscreen") != 0;
@@ -1352,6 +1358,8 @@ void IN_Init(void* windowData) {
     in_mouse = Cvar_Get("in_mouse", "2", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
     Cvar_Get("vid_xpos", "0", CVAR_ARCHIVE);
     Cvar_Get("vid_ypos", "0", CVAR_ARCHIVE);
+    winkey_disable = Cvar_Get("winkey_disable", "0", 0);
+    winkey_disable->modified = qtrue;
     in_mouseMode = Cvar_Get("in_mouseMode", "undefined", CVAR_ROM | CVAR_TEMP | CVAR_USERSAVE);
     in_nograb = Cvar_Get("in_nograb", "0", CVAR_TEMP);
     Cvar_Get("in_raw_useWindowHandle", "0", CVAR_ARCHIVE);

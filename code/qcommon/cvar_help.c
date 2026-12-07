@@ -233,6 +233,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_damagePlumStack", "add up the damage numbers of hits that land close together, so sustained fire shows one growing number; a shot that hit several players at once keeps separate numbers"},
     {"vid_xpos", "horizontal position of the window, saved when you move it; with " HC("vid_ypos") " at 0 too, the system places the window"},
     {"vid_ypos", "vertical position of the window, saved when you move it"},
+    {"winkey_disable", "the Windows key does nothing while the game window has focus; Alt+Tab still works"},
     {"cg_damageReport", "Clan Arena: at the end of each round, prints the damage you gave and took against each player, with the health and armor they had left"},
     {"g_caKeepStats", "Clan Arena: a player who switches teams during the match keeps their score and statistics"},
     {"cg_damagePlumStackTime", "how long " HC("cg_damagePlumStack") " keeps adding up damage, in milliseconds"},
