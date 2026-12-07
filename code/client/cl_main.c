@@ -3978,8 +3978,7 @@ void CL_Init(void) {
     Cvar_Get("teamtask", "0", CVAR_USERINFO);
     Cvar_Get("sex", "male", CVAR_USERINFO | CVAR_ARCHIVE);
     Cvar_SetDescription(Cvar_Get("country", "", CVAR_USERINFO | CVAR_ARCHIVE),
-                        "Your country, as its two-letter code in lower case (cl, ar, us...), for the flag\n"
-                        "next to your name on the scoreboards. Empty shows no flag.");
+                        "Your country, as its two-letter code in lower case (cl, ar, us...), for the flag next to your name on the scoreboards. Empty shows no flag.");
     Cvar_Get("cl_anonymous", "0", CVAR_USERINFO | CVAR_ARCHIVE);
 
     Cvar_Get("password", "", CVAR_USERINFO);

@@ -230,9 +230,9 @@ static const cvarHelp_t cvarHelp[] = {
                                 HV("1") "One colour that fades\n"
                                 HV("2") "By damage\n"
                                 HV("3") "By weapon"},
-    {"cg_damagePlumStack", "add up the damage numbers of hits that land close together, so sustained\n"
-                           "fire shows one growing number; a shot that hit several players at once keeps\n"
-                           "separate numbers"},
+    {"cg_damagePlumStack", "add up the damage numbers of hits that land close together, so sustained fire shows one growing number; a shot that hit several players at once keeps separate numbers"},
+    {"cg_damageReport", "Clan Arena: at the end of each round, prints the damage you gave and took against each player, with the health and armor they had left"},
+    {"g_caKeepStats", "Clan Arena: a player who switches teams during the match keeps their score and statistics"},
     {"cg_damagePlumStackTime", "how long " HC("cg_damagePlumStack") " keeps adding up damage, in milliseconds"},
     {"cg_levelTimerDirection", "the match clock\n"
                                HV("0") "Counts up\n"
