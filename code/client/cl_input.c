@@ -779,6 +779,7 @@ void CL_CreateNewCommands(void) {
     int cmdNum;
     int credit;
     int steps = 1;
+    int now;
     int i;
 
     if (clc.state < CA_PRIMED) {
@@ -801,6 +802,7 @@ void CL_CreateNewCommands(void) {
     old_com_frameTime = com_frameTime;
 
     cmd = CL_CreateCmd();
+    now = cmd.serverTime;
     credit = cl_cmdCredit + cls.realtime - cl_cmdRealtime;
     cl_cmdRealtime = cls.realtime;
     if (credit > CL_CMD_CREDIT_MAX || credit < -CL_CMD_CREDIT_MAX) {
@@ -845,6 +847,11 @@ void CL_CreateNewCommands(void) {
         cmdNum = cl.cmdNumber & CMD_MASK;
         cl.cmds[cmdNum] = cmd;
         cl.cmds[cmdNum].serverTime = cmd.serverTime - i * CL_CMD_MSEC;
+    }
+    if (now > cmd.serverTime) {
+        cl_pendingCmd = cmd;
+        cl_pendingCmd.serverTime = now;
+        cl_pendingValid = qtrue;
     }
 }
 

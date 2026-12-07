@@ -606,6 +606,7 @@ typedef struct {
     float stepChange;
     int stepTime;
     int pendingStepBase;
+    int pendingStepEnd;
 
     float duckChange;
     int duckTime;

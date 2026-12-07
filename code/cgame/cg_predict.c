@@ -650,7 +650,7 @@ void CG_PredictPlayerState(void) {
 
         moved = qtrue;
 
-        if (cg_pmove.stepTime == cg_pmove.cmd.serverTime && stepBase != cg.pendingStepBase) {
+        if (cg_pmove.stepTime == cg_pmove.cmd.serverTime && (stepBase < cg.pendingStepBase || stepBase >= cg.pendingStepEnd)) {
             CG_UpdateStepChange();
         }
 
@@ -687,9 +687,10 @@ void CG_PredictPlayerState(void) {
 
             moved = qtrue;
 
-            if (cg_pmove.stepTime == cg_pmove.cmd.serverTime && stepBase != cg.pendingStepBase) {
+            if (cg_pmove.stepTime == cg_pmove.cmd.serverTime && (stepBase < cg.pendingStepBase || stepBase >= cg.pendingStepEnd)) {
                 CG_UpdateStepChange();
                 cg.pendingStepBase = stepBase;
+                cg.pendingStepEnd = cg_pmove.cmd.serverTime;
             }
 
             CG_TouchTriggerPrediction();
