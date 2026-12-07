@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "client.h"
+#include "../qcommon/q_steam.h"
 
 qboolean scr_initialized;
 
@@ -267,6 +268,28 @@ void SCR_DrawDemoRecording(void) {
     }
 }
 
+static void SCR_DrawLicense(void) {
+    static const vec4_t strip = {0.72f, 0.09f, 0.09f, 0.94f};
+    static const char* text = "This Steam account doesn't own Quake Live. ioquakezero needs it in your Steam library.";
+    float h, size, extents[5], width;
+    int y;
+
+    if (Steam_License() != STEAM_LICENSE_NO || CL_IntroCoversUI()) {
+        return;
+    }
+    h = (float)cls.glconfig.vidHeight * 26.0f / 480.0f;
+    size = h * 0.5f;
+    y = cls.glconfig.vidHeight - (int)h;
+    re.SetColor(strip);
+    re.DrawStretchPic(0, (float)y, (float)cls.glconfig.vidWidth, h, 0, 0, 0, 0, cls.whiteShader);
+    re.TextBounds(text, 0, 0, size, -1, extents);
+    width = extents[2] - extents[0];
+    re.SetColor(colorWhite);
+    re.Font_DrawString((int)(((float)cls.glconfig.vidWidth - width) * 0.5f), (int)((float)y + h * 0.5f + size * 0.36f), text, 0,
+                       size, -1, NULL, 1);
+    re.SetColor(NULL);
+}
+
 static int current;
 static float values[1024];
 
@@ -387,6 +410,8 @@ void SCR_DrawScreenField(stereoFrame_t stereoFrame) {
     CL_DemoWindowDraw();
 
     CL_IntroDraw();
+
+    SCR_DrawLicense();
 
     if (!scr_noConsoleFrames) {
         Con_DrawConsole();

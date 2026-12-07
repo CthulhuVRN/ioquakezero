@@ -503,6 +503,7 @@ static struct {
     void* gameServerStats;
     void* gameServerUGC;
     void* userStats;
+    void* apps;
 
     steamCallback_t* callbacks[SD_MAX_CALLBACKS];
     int numCallbacks;
@@ -772,6 +773,7 @@ static steamBool_t QDECL SD_API_Init(void) {
     sd.networking = SD_Interface(16, sd.clientUser, sd.clientPipe, "SteamNetworking005");
     sd.ugc = SD_Interface(26, sd.clientUser, sd.clientPipe, "STEAMUGC_INTERFACE_VERSION007");
     sd.userStats = SD_Interface(13, sd.clientUser, sd.clientPipe, "STEAMUSERSTATS_INTERFACE_VERSION011");
+    sd.apps = SD_Interface(15, sd.clientUser, sd.clientPipe, "STEAMAPPS_INTERFACE_VERSION008");
     sd.utils = ((void* (*)(void*, int, const char*))SD_VT(sd.client, 9))(sd.client, sd.clientPipe, "SteamUtils007");
     return 1;
 }
@@ -786,6 +788,7 @@ static void QDECL SD_API_Shutdown(void) {
     sd.clientPipe = sd.clientUser = 0;
     sd.user = sd.friends = sd.lobbies = sd.matchmaking = sd.networking = sd.ugc = sd.utils = NULL;
     sd.userStats = NULL;
+    sd.apps = NULL;
     SD_ShutdownIfAllPipesClosed();
 }
 
@@ -1509,6 +1512,47 @@ qboolean Steam_GS_HandlePacket(netadr_t from, const void* data, int len) {
 #define STEAM_QUERY_REPLY_MSEC 250
 
 static qboolean steamPlaying;
+static int steamLicense, steamLicenseMiss, steamLicenseFirst, steamLicenseNext;
+
+#define STEAM_LICENSE_GAP 2500
+#define STEAM_LICENSE_SURE 5000
+#define STEAM_LICENSE_KEEP 30000
+
+static void Steam_CheckLicense(int now) {
+#ifdef STEAM_DIRECT
+    qboolean owned;
+
+    if (!st.clientUp || !sd.apps || (steamLicenseNext && now - steamLicenseNext < 0)) {
+        return;
+    }
+    owned = ((steamBool_t(*)(void*, unsigned int))SD_VT(sd.apps, 6))(sd.apps, (unsigned int)atoi(STEAM_APP_ID)) ||
+            ((steamBool_t(*)(void*))SD_VT(sd.apps, 0))(sd.apps);
+    if (owned) {
+        steamLicenseMiss = 0;
+        steamLicense = STEAM_LICENSE_YES;
+    } else {
+        if (!steamLicenseMiss++) {
+            steamLicenseFirst = now;
+        }
+        if (steamLicenseMiss >= 2 && now - steamLicenseFirst >= STEAM_LICENSE_SURE) {
+            if (steamLicense != STEAM_LICENSE_NO) {
+                Com_Printf("Steam: this account doesn't own Quake Live\n");
+            }
+            steamLicense = STEAM_LICENSE_NO;
+        }
+    }
+    steamLicenseNext = now + (owned ? STEAM_LICENSE_KEEP : STEAM_LICENSE_GAP);
+    if (!steamLicenseNext) {
+        steamLicenseNext = 1;
+    }
+#else
+    (void)now;
+#endif
+}
+
+int Steam_License(void) {
+    return steamLicense;
+}
 
 void Steam_SetPlaying(qboolean playing) {
     steamPlaying = playing;
@@ -1524,6 +1568,7 @@ void Steam_Frame(void) {
         lastCallbacks = now;
         st.API_RunCallbacks();
     }
+    Steam_CheckLicense(now);
     if (!st.serverUp) {
         return;
     }

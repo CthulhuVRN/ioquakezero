@@ -12,6 +12,10 @@ void Steam_GS_Init(void);
 void Steam_Frame(void);
 void Steam_SetPlaying(qboolean playing);
 
+typedef enum { STEAM_LICENSE_UNKNOWN, STEAM_LICENSE_YES, STEAM_LICENSE_NO } steamLicense_t;
+
+int Steam_License(void);
+
 void Steam_GS_SetMaxPlayers(int maxPlayers);
 
 void Steam_GS_SetPassword(qboolean needPassword);
