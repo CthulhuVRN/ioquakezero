@@ -511,6 +511,17 @@ static int GLimp_SetMode(int mode, int fullscreen, qboolean noborder, qboolean f
     if (r_centerWindow->integer && !fullscreen) {
         x = (desktopMode.w / 2) - (glConfig.vidWidth / 2);
         y = (desktopMode.h / 2) - (glConfig.vidHeight / 2);
+    } else if (!fullscreen) {
+        const cvar_t* xpos = ri.Cvar_Get("vid_xpos", "0", CVAR_ARCHIVE);
+        const cvar_t* ypos = ri.Cvar_Get("vid_ypos", "0", CVAR_ARCHIVE);
+        SDL_Point saved;
+
+        saved.x = xpos->integer;
+        saved.y = ypos->integer;
+        if ((saved.x || saved.y) && SDL_GetDisplayForPoint(&saved)) {
+            x = saved.x;
+            y = saved.y;
+        }
     }
 
     if (SDL_glContext != NULL) {

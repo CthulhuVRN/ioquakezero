@@ -1095,6 +1095,13 @@ static void IN_ProcessEvents(void) {
                     vidRestartTime = Sys_Milliseconds() + 1000;
                 } break;
 
+            case SDL_EVENT_WINDOW_MOVED:
+                if (!Cvar_VariableIntegerValue("r_fullscreen") &&
+                    !(SDL_GetWindowFlags(SDL_window) & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_MINIMIZED | SDL_WINDOW_FULLSCREEN))) {
+                    Cvar_SetValue("vid_xpos", e.window.data1);
+                    Cvar_SetValue("vid_ypos", e.window.data2);
+                }
+                break;
             case SDL_EVENT_WINDOW_MINIMIZED:
                 Cvar_SetValue("com_minimized", 1);
                 break;
@@ -1343,6 +1350,8 @@ void IN_Init(void* windowData) {
 
 
     in_mouse = Cvar_Get("in_mouse", "2", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
+    Cvar_Get("vid_xpos", "0", CVAR_ARCHIVE);
+    Cvar_Get("vid_ypos", "0", CVAR_ARCHIVE);
     in_mouseMode = Cvar_Get("in_mouseMode", "undefined", CVAR_ROM | CVAR_TEMP | CVAR_USERSAVE);
     in_nograb = Cvar_Get("in_nograb", "0", CVAR_TEMP);
     Cvar_Get("in_raw_useWindowHandle", "0", CVAR_ARCHIVE);
