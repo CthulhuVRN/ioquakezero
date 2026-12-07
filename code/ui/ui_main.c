@@ -103,8 +103,6 @@ static serverFilter_t serverFilters[] = {
     { "OSP",                   "osp" }
 };
 
-vmCvar_t ui_debug;
-vmCvar_t ui_initialized;
 
 void _UI_Init(qboolean);
 void _UI_Shutdown(void);
@@ -5541,19 +5539,9 @@ typedef struct {
     void (*update)(void);
 } cvarTable_t;
 
-vmCvar_t ui_ffa_fraglimit;
-vmCvar_t ui_ffa_timelimit;
 
-vmCvar_t ui_tourney_fraglimit;
-vmCvar_t ui_tourney_timelimit;
 
-vmCvar_t ui_team_fraglimit;
-vmCvar_t ui_team_timelimit;
-vmCvar_t ui_team_friendly;
 
-vmCvar_t ui_ctf_capturelimit;
-vmCvar_t ui_ctf_timelimit;
-vmCvar_t ui_ctf_friendly;
 
 vmCvar_t ui_arenasFile;
 vmCvar_t ui_botsFile;
@@ -5583,7 +5571,6 @@ vmCvar_t ui_menuFiles;
 vmCvar_t ui_currentMap;
 vmCvar_t ui_currentNetMap;
 vmCvar_t ui_mapIndex;
-vmCvar_t ui_currentOpponent;
 vmCvar_t ui_selectedPlayer;
 vmCvar_t ui_selectedPlayerName;
 vmCvar_t ui_scoreAccuracy;
@@ -5634,8 +5621,6 @@ vmCvar_t ui_forceEnemyModel;
 vmCvar_t ui_forceEnemySkin;
 vmCvar_t ui_forceTeamModelBright;
 vmCvar_t ui_forceEnemyModelBright;
-vmCvar_t ui_teamColor;
-vmCvar_t ui_enemyColor;
 vmCvar_t ui_teamHeadColor;
 vmCvar_t ui_teamUpperColor;
 vmCvar_t ui_teamLowerColor;
@@ -5665,10 +5650,8 @@ vmCvar_t ui_screenDamage_Team;
 vmCvar_t ui_bloomPreset;
 
 vmCvar_t ui_version;
-vmCvar_t ui_gibs;
 vmCvar_t ui_announcer;
 vmCvar_t ui_mainmenu;
-vmCvar_t ui_currentTier;
 vmCvar_t ui_opponentModel;
 vmCvar_t ui_mousePitch;
 vmCvar_t ui_background;
@@ -5676,22 +5659,11 @@ vmCvar_t ui_favoriteName;
 vmCvar_t ui_favoriteAddress;
 
 vmCvar_t ui_cg_announcer;
-vmCvar_t ui_cdkeychecked;
 vmCvar_t ui_singlePlayerActive;
 static cvarTable_t cvarTable[] = {
-    {&ui_ffa_fraglimit, "ui_ffa_fraglimit", "20", CVAR_ARCHIVE},
-    {&ui_ffa_timelimit, "ui_ffa_timelimit", "0", CVAR_ARCHIVE},
 
-    {&ui_tourney_fraglimit, "ui_tourney_fraglimit", "0", CVAR_ARCHIVE},
-    {&ui_tourney_timelimit, "ui_tourney_timelimit", "15", CVAR_ARCHIVE},
 
-    {&ui_team_fraglimit, "ui_team_fraglimit", "0", CVAR_ARCHIVE},
-    {&ui_team_timelimit, "ui_team_timelimit", "20", CVAR_ARCHIVE},
-    {&ui_team_friendly, "ui_team_friendly", "1", CVAR_ARCHIVE},
 
-    {&ui_ctf_capturelimit, "ui_ctf_capturelimit", "8", CVAR_ARCHIVE},
-    {&ui_ctf_timelimit, "ui_ctf_timelimit", "30", CVAR_ARCHIVE},
-    {&ui_ctf_friendly, "ui_ctf_friendly", "0", CVAR_ARCHIVE},
 
     {&ui_arenasFile, "g_arenasFile", "", CVAR_ROM | CVAR_INIT},
     {&ui_botsFile, "g_botsFile", "", CVAR_ROM | CVAR_INIT},
@@ -5701,8 +5673,6 @@ static cvarTable_t cvarTable[] = {
     {&ui_drawCrosshairNames, "cg_enemyCrosshairNames", "1", CVAR_ARCHIVE},
     {&ui_marks, "cg_marks", "1", CVAR_ARCHIVE},
 
-    {&ui_debug, "ui_debug", "0", CVAR_TEMP},
-    {&ui_initialized, "ui_initialized", "0", CVAR_TEMP},
     {&ui_dedicated, "ui_dedicated", "0", CVAR_ARCHIVE},
     {&ui_gameType, "ui_gametype", "3", CVAR_ARCHIVE},
     {&ui_joinGameType, "ui_joinGametype", "0", CVAR_ARCHIVE},
@@ -5715,7 +5685,6 @@ static cvarTable_t cvarTable[] = {
     {&ui_currentMap, "ui_currentMap", "0", CVAR_ARCHIVE},
     {&ui_currentNetMap, "ui_currentNetMap", "0", CVAR_ARCHIVE},
     {&ui_mapIndex, "ui_mapIndex", "0", CVAR_ARCHIVE},
-    {&ui_currentOpponent, "ui_currentOpponent", "0", CVAR_ARCHIVE},
     {&ui_selectedPlayer, "cg_selectedPlayer", "0", CVAR_ARCHIVE},
     {&ui_selectedPlayerName, "cg_selectedPlayerName", "", CVAR_ARCHIVE},
     {&ui_scoreAccuracy, "ui_scoreAccuracy", "0", CVAR_ARCHIVE},
@@ -5766,8 +5735,6 @@ static cvarTable_t cvarTable[] = {
     {&ui_forceEnemySkin, "ui_forceEnemySkin", "", CVAR_TEMP},
     {&ui_forceTeamModelBright, "ui_forceTeamModelBright", "0", CVAR_ROM},
     {&ui_forceEnemyModelBright, "ui_forceEnemyModelBright", "0", CVAR_ROM},
-    {&ui_teamColor, "ui_teamColor", "0", CVAR_ARCHIVE},
-    {&ui_enemyColor, "ui_enemyColor", "0", CVAR_ARCHIVE},
     {&ui_teamHeadColor, "ui_teamHeadColor", "96", CVAR_ARCHIVE},
     {&ui_teamUpperColor, "ui_teamUpperColor", "96", CVAR_ARCHIVE},
     {&ui_teamLowerColor, "ui_teamLowerColor", "96", CVAR_ARCHIVE},
@@ -5797,42 +5764,14 @@ static cvarTable_t cvarTable[] = {
     {&ui_bloomPreset, "ui_bloomPreset", "Default", CVAR_ARCHIVE},
 
     {&ui_version, "ui_version", "1069 win-x86 May 25 2016 15:18:22", CVAR_ROM},
-    {&ui_gibs, "ui_gibs", "1", CVAR_ROM},
     {&ui_announcer, "ui_announcer", "1", CVAR_ARCHIVE},
     {&ui_mainmenu, "ui_mainmenu", "1", CVAR_ROM},
-    {&ui_currentTier, "ui_currentTier", "0", CVAR_ARCHIVE},
     {&ui_opponentModel, "ui_opponentModel", "sarge", CVAR_ARCHIVE},
     {&ui_mousePitch, "ui_mousePitch", "0", CVAR_ARCHIVE},
     {&ui_favoriteName, "ui_favoriteName", "", CVAR_ARCHIVE},
     {&ui_favoriteAddress, "ui_favoriteAddress", "", CVAR_ARCHIVE},
 
-    {NULL, "server1", "", CVAR_ARCHIVE},
-    {NULL, "server2", "", CVAR_ARCHIVE},
-    {NULL, "server3", "", CVAR_ARCHIVE},
-    {NULL, "server4", "", CVAR_ARCHIVE},
-    {NULL, "server5", "", CVAR_ARCHIVE},
-    {NULL, "server6", "", CVAR_ARCHIVE},
-    {NULL, "server7", "", CVAR_ARCHIVE},
-    {NULL, "server8", "", CVAR_ARCHIVE},
-    {NULL, "server9", "", CVAR_ARCHIVE},
-    {NULL, "server10", "", CVAR_ARCHIVE},
-    {NULL, "server11", "", CVAR_ARCHIVE},
-    {NULL, "server12", "", CVAR_ARCHIVE},
-    {NULL, "server13", "", CVAR_ARCHIVE},
-    {NULL, "server14", "", CVAR_ARCHIVE},
-    {NULL, "server15", "", CVAR_ARCHIVE},
-    {NULL, "server16", "", CVAR_ARCHIVE},
 
-    {NULL, "ui_blueteam1", "0", CVAR_ARCHIVE},
-    {NULL, "ui_blueteam2", "0", CVAR_ARCHIVE},
-    {NULL, "ui_blueteam3", "0", CVAR_ARCHIVE},
-    {NULL, "ui_blueteam4", "0", CVAR_ARCHIVE},
-    {NULL, "ui_blueteam5", "0", CVAR_ARCHIVE},
-    {NULL, "ui_redteam1", "0", CVAR_ARCHIVE},
-    {NULL, "ui_redteam2", "0", CVAR_ARCHIVE},
-    {NULL, "ui_redteam3", "0", CVAR_ARCHIVE},
-    {NULL, "ui_redteam4", "0", CVAR_ARCHIVE},
-    {NULL, "ui_redteam5", "0", CVAR_ARCHIVE},
 
     {NULL, "ui_lastServerRefresh_0", "", CVAR_ARCHIVE},
     {NULL, "ui_lastServerRefresh_1", "", CVAR_ARCHIVE},
@@ -5855,7 +5794,6 @@ static cvarTable_t cvarTable[] = {
     {NULL, "ui_videomode", "", CVAR_ROM},
     {&ui_cg_announcer, "cg_announcer", "1", CVAR_TEMP, UI_OnAnnouncerChanged},
     {&ui_background, "ui_background", "", CVAR_ARCHIVE},
-    {&ui_cdkeychecked, "ui_cdkeychecked", "0", CVAR_ROM},
     {&ui_opponentName, "ui_opponentName", "Stroggs", CVAR_ARCHIVE},
     {&ui_singlePlayerActive, "ui_singlePlayerActive", "0", 0},
 };

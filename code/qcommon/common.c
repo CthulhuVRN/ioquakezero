@@ -2141,14 +2141,6 @@ void Com_Init(char* commandLine) {
 
     Cvar_Get("com_pid", va("%d", Sys_PID()), CVAR_ROM);
     Cvar_Get("sv_idleRestart", "1", 0);
-    Cvar_Get("fs_copyfiles", "0", CVAR_INIT);
-    Cvar_Get("fs_restrict", "", CVAR_INIT);
-    Cvar_Get("cl_platform", "1", CVAR_ROM);
-    Cvar_Get("in_joyBallScale", "1.0", CVAR_ARCHIVE);
-    Cvar_Get("in_mididevice", "0", CVAR_ARCHIVE);
-    Cvar_Get("in_midiport", "1", CVAR_ARCHIVE);
-    Cvar_Get("r_lastValidRenderer", "(uninitialized)", CVAR_ARCHIVE);
-    Cvar_Get("r_maskMinidriver", "0", CVAR_LATCH);
     com_workers = Cvar_Get("com_workers", "-1", CVAR_ARCHIVE | CVAR_LATCH);
     com_preciseFrameTiming = Cvar_Get("com_preciseFrameTiming", "1", CVAR_ARCHIVE);
 

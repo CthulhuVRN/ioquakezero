@@ -29,20 +29,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "../game/bg_public.h"
 #include "ui_shared.h"
 
-extern vmCvar_t ui_ffa_fraglimit;
-extern vmCvar_t ui_ffa_timelimit;
 extern vmCvar_t ui_background;
 
-extern vmCvar_t ui_tourney_fraglimit;
-extern vmCvar_t ui_tourney_timelimit;
 
-extern vmCvar_t ui_team_fraglimit;
-extern vmCvar_t ui_team_timelimit;
-extern vmCvar_t ui_team_friendly;
 
-extern vmCvar_t ui_ctf_capturelimit;
-extern vmCvar_t ui_ctf_timelimit;
-extern vmCvar_t ui_ctf_friendly;
 
 extern vmCvar_t ui_arenasFile;
 extern vmCvar_t ui_botsFile;
@@ -66,7 +56,6 @@ extern vmCvar_t ui_menuFiles;
 extern vmCvar_t ui_currentMap;
 extern vmCvar_t ui_currentNetMap;
 extern vmCvar_t ui_mapIndex;
-extern vmCvar_t ui_currentOpponent;
 extern vmCvar_t ui_selectedPlayer;
 extern vmCvar_t ui_selectedPlayerName;
 extern vmCvar_t ui_scoreAccuracy;
@@ -109,8 +98,6 @@ extern vmCvar_t ui_forceEnemyModel;
 extern vmCvar_t ui_forceEnemySkin;
 extern vmCvar_t ui_forceTeamModelBright;
 extern vmCvar_t ui_forceEnemyModelBright;
-extern vmCvar_t ui_teamColor;
-extern vmCvar_t ui_enemyColor;
 extern vmCvar_t ui_teamHeadColor;
 extern vmCvar_t ui_teamUpperColor;
 extern vmCvar_t ui_teamLowerColor;
@@ -140,17 +127,14 @@ extern vmCvar_t ui_screenDamage_Team;
 extern vmCvar_t ui_bloomPreset;
 
 extern vmCvar_t ui_version;
-extern vmCvar_t ui_gibs;
 extern vmCvar_t ui_announcer;
 extern vmCvar_t ui_mainmenu;
-extern vmCvar_t ui_currentTier;
 extern vmCvar_t ui_opponentModel;
 extern vmCvar_t ui_mousePitch;
 extern vmCvar_t ui_favoriteName;
 extern vmCvar_t ui_favoriteAddress;
 
 extern vmCvar_t ui_cg_announcer;
-extern vmCvar_t ui_cdkeychecked;
 extern vmCvar_t ui_singlePlayerActive;
 
 #define RCOLUMN_OFFSET (BIGCHAR_WIDTH)

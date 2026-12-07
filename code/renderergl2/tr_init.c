@@ -1099,7 +1099,6 @@ void R_Register(void) {
     r_allowExtensions = ri.Cvar_Get("r_allowExtensions", "1", CVAR_ARCHIVE | CVAR_LATCH);
     r_ext_compressed_textures = ri.Cvar_Get("r_ext_compressed_textures", "0", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
     r_prefetchTextures = ri.Cvar_Get("r_prefetchTextures", "1", CVAR_ARCHIVE);
-    ri.Cvar_Get("r_ext_gamma_control", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
     r_ext_multitexture = ri.Cvar_Get("r_ext_multitexture", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
     r_ext_compiled_vertex_array = ri.Cvar_Get("r_ext_compiled_vertex_array", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
     r_ext_texture_env_add = ri.Cvar_Get("r_ext_texture_env_add", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
@@ -1311,20 +1310,9 @@ void R_Register(void) {
     ri.Cvar_Get("r_gl_renderer", "None", CVAR_ROM | CVAR_REPLICATE);
     ri.Cvar_Get("r_gl_reserved", "0", CVAR_ROM | CVAR_REPLICATE);
 
-    ri.Cvar_Get("r_debugAds", "0", CVAR_TEMP);
-    ri.Cvar_Get("r_debugFontAtlas", "0", CVAR_TEMP);
-    ri.Cvar_Get("r_debugShaderIndex", "0", CVAR_CHEAT);
-    ri.Cvar_Get("r_debugSortExcept", "0", CVAR_CHEAT);
-    ri.Cvar_Get("r_forceMergeEntities", "0", CVAR_CHEAT);
-    ri.Cvar_Get("r_glDriver", "opengl32", CVAR_ARCHIVE | CVAR_LATCH);
-    ri.Cvar_Get("r_ignoreFastPath", "1", CVAR_ARCHIVE | CVAR_LATCH);
     ri.Cvar_Get("r_noFastRestart", "0", CVAR_ARCHIVE);
-    ri.Cvar_Get("r_primitives", "0", CVAR_ARCHIVE);
     ri.Cvar_Get("r_showSmp", "0", CVAR_CHEAT);
-    ri.Cvar_Get("r_skipLargeBatches", "0", CVAR_CHEAT);
-    ri.Cvar_Get("r_skipSmallBatches", "0", CVAR_CHEAT);
     ri.Cvar_Get("r_smp", "0", CVAR_ROM);
-    ri.Cvar_Get("r_stereo", "0", CVAR_ARCHIVE | CVAR_LATCH);
 
     ri.Cmd_AddCommand("imagelist", R_ImageList_f);
     ri.Cmd_AddCommand("fontlist", R_FontList_f);

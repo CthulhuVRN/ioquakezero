@@ -258,7 +258,6 @@ vmCvar_t cg_bigFont;
 vmCvar_t cg_trueLightning;
 
 vmCvar_t cg_currentSelectedPlayer;
-vmCvar_t cg_currentSelectedPlayerName;
 vmCvar_t cg_enableDust;
 vmCvar_t cg_recordSPDemo;
 vmCvar_t cg_recordSPDemoName;
@@ -555,12 +554,6 @@ vmCvar_t cg_disableLoadout_sg;
 vmCvar_t cg_disableLoadout_gh;
 vmCvar_t cg_disableLoadout_gt;
 
-vmCvar_t cg_gameInfo1;
-vmCvar_t cg_gameInfo2;
-vmCvar_t cg_gameInfo3;
-vmCvar_t cg_gameInfo4;
-vmCvar_t cg_gameInfo5;
-vmCvar_t cg_gameInfo6;
 
 vmCvar_t cg_blueTeamName;
 vmCvar_t cg_redTeamName;
@@ -569,7 +562,6 @@ vmCvar_t cg_playerTeam;
 vmCvar_t cg_playVoiceChats;
 vmCvar_t cg_showVoiceText;
 
-vmCvar_t cg_debugFlags;
 vmCvar_t cg_drawProfileImages;
 vmCvar_t cg_ignoreMouseInput;
 vmCvar_t cg_lastmsg;
@@ -684,7 +676,6 @@ static cvarTable_t cvarTable[] = {
     {&cg_blood, "com_blood", "1", CVAR_ARCHIVE},
 
     {&cg_currentSelectedPlayer, "cg_currentSelectedPlayer", "0", 0},
-    {&cg_currentSelectedPlayerName, "cg_currentSelectedPlayerName", "", 0},
     {&cg_enableDust, "g_enableDust", "0", CVAR_SERVERINFO},
     {&cg_recordSPDemo, "ui_recordSPDemo", "0", 0},
     {&cg_recordSPDemoName, "ui_recordSPDemoName", "", 0},
@@ -997,12 +988,6 @@ static cvarTable_t cvarTable[] = {
     {&cg_disableLoadout_rl, "cg_disableLoadout_rl", "0", CVAR_ROM},
     {&cg_disableLoadout_sg, "cg_disableLoadout_sg", "0", CVAR_ROM},
 
-    {&cg_gameInfo1, "cg_gameInfo1", "0", CVAR_ROM},
-    {&cg_gameInfo2, "cg_gameInfo2", "0", CVAR_ROM},
-    {&cg_gameInfo3, "cg_gameInfo3", "0", CVAR_ROM},
-    {&cg_gameInfo4, "cg_gameInfo4", "0", CVAR_ROM},
-    {&cg_gameInfo5, "cg_gameInfo5", "0", CVAR_ROM},
-    {&cg_gameInfo6, "cg_gameInfo6", "0", CVAR_ROM},
 
     {&cg_blueTeamName, "cg_blueTeamName", "", 0},
     {&cg_redTeamName, "cg_redTeamName", "", 0},
@@ -1011,7 +996,6 @@ static cvarTable_t cvarTable[] = {
     {&cg_playVoiceChats, "cg_playVoiceChats", "0", CVAR_CHEAT},
     {&cg_showVoiceText, "cg_showVoiceText", "0", CVAR_CHEAT},
 
-    {&cg_debugFlags, "cg_debugFlags", "0", CVAR_CHEAT},
     {&cg_drawProfileImages, "cg_drawProfileImages", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_ignoreMouseInput, "cg_ignoreMouseInput", "0", CVAR_ROM},
     {&cg_lastmsg, "cg_lastmsg", "", 0},

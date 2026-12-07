@@ -1673,7 +1673,6 @@ extern vmCvar_t cg_bubbleTrail;
 extern vmCvar_t cg_trueLightning;
 
 extern vmCvar_t cg_currentSelectedPlayer;
-extern vmCvar_t cg_currentSelectedPlayerName;
 extern vmCvar_t cg_enableDust;
 extern vmCvar_t cg_recordSPDemo;
 extern vmCvar_t cg_recordSPDemoName;

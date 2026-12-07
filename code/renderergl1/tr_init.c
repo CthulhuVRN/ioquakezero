@@ -1316,26 +1316,12 @@ static void R_Register( void )
 	ri.Cvar_Get( "r_gl_renderer", "None", CVAR_ROM | CVAR_REPLICATE );
 	ri.Cvar_Get( "r_gl_reserved", "0", CVAR_ROM | CVAR_REPLICATE );
 
-	ri.Cvar_Get( "r_debugAds", "0", CVAR_TEMP );
-	ri.Cvar_Get( "r_debugFontAtlas", "0", CVAR_TEMP );
-	ri.Cvar_Get( "r_debugShaderIndex", "0", CVAR_CHEAT );
-	ri.Cvar_Get( "r_debugSortExcept", "0", CVAR_CHEAT );
-	ri.Cvar_Get( "r_ext_gamma_control", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE );
-	ri.Cvar_Get( "r_forceMergeEntities", "0", CVAR_CHEAT );
-	ri.Cvar_Get( "r_glDriver", "opengl32", CVAR_ARCHIVE | CVAR_LATCH );
-	ri.Cvar_Get( "r_ignore", "1", CVAR_CHEAT );
-	ri.Cvar_Get( "r_ignoreFastPath", "1", CVAR_ARCHIVE | CVAR_LATCH );
 	ri.Cvar_Get( "r_inGameVideo", "1", CVAR_ARCHIVE );
-	ri.Cvar_Get( "r_logFile", "0", CVAR_CHEAT );
 	ri.Cvar_Get( "r_measureOverdraw", "0", CVAR_CHEAT );
 	ri.Cvar_Get( "r_noFastRestart", "0", CVAR_ARCHIVE );
-	ri.Cvar_Get( "r_primitives", "0", CVAR_ARCHIVE );
 	r_showSmp = ri.Cvar_Get( "r_showSmp", "0", CVAR_CHEAT );
-	ri.Cvar_Get( "r_skipLargeBatches", "0", CVAR_CHEAT );
-	ri.Cvar_Get( "r_skipSmallBatches", "0", CVAR_CHEAT );
 	r_smp = ri.Cvar_Get( "r_smp", "0", CVAR_ARCHIVE | CVAR_LATCH );
 	ri.Cvar_SetDescription( r_smp, "Multithreaded rendering: the previous frame is drawn on its own thread while the next one is prepared. Adds one frame of latency. Requires vid_restart." );
-	ri.Cvar_Get( "r_stereo", "0", CVAR_ARCHIVE | CVAR_LATCH );
 	ri.Cvar_Get( "r_verbose", "0", CVAR_CHEAT );
 
 	ri.Cmd_AddCommand( "imagelist", R_ImageList_f );
