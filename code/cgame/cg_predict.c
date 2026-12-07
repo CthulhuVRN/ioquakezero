@@ -380,13 +380,35 @@ static void CG_TouchTriggerPrediction(void) {
     }
 }
 
+static int cg_railShotTime;
+
+static void CG_CheckRailShot(int eventSequence) {
+    int i;
+
+    if (cg.predictedPlayerState.weapon != WP_RAILGUN) {
+        return;
+    }
+
+    for (i = eventSequence; i < cg.predictedPlayerState.eventSequence; i++) {
+        if (cg.predictedPlayerState.events[i & (MAX_PS_EVENTS - 1)] == EV_FIRE_WEAPON) {
+            cg_railShotTime = cg_pmove.cmd.serverTime;
+        }
+    }
+}
+
 static void CG_CheckAutoFire(void) {
-    usercmd_t cmd;
-    int cmdNum;
     vec3_t forward, right, up;
     vec3_t muzzle, end, start;
     trace_t trace;
     int clientNum;
+    int shot;
+
+    shot = cg_railShotTime;
+    cg_railShotTime = 0;
+
+    if (!shot || abs(shot - cg.lastAutoFireTime) < bg_weaponReloadTime[WP_RAILGUN] / 2) {
+        return;
+    }
 
     if (cg.predictedPlayerState.eFlags & EF_SPECTATOR) {
         return;
@@ -396,90 +418,59 @@ static void CG_CheckAutoFire(void) {
         return;
     }
 
-    if (cg.predictedPlayerState.pm_flags & PMF_FROZEN) {
-        if (!cg.nextSnap || (cg.nextSnap->ps.pm_flags & PMF_FROZEN)) {
-            return;
-        }
-        cg.predictedPlayerState.weaponTime = 0;
-    }
-
-    if (cg.predictedPlayerState.pm_flags & PMF_RESPAWNED) {
-        return;
-    }
-
-    if (!trap_GetPendingCmd(&cmd)) {
-        cmdNum = trap_GetCurrentCmdNumber();
-        trap_GetUserCmd(cmdNum, &cmd);
-    }
-
-    if (cmd.buttons & BUTTON_TALK) {
-        return;
-    }
-
     if (atoi(CG_ConfigString(CS_PAUSE_START_TIME)) != 0 ||
         atoi(CG_ConfigString(CS_PAUSE_END_TIME)) != 0) {
         return;
     }
 
-    cg.predictedPlayerState.weaponTime -= cmd.serverTime - cg.predictedPlayerState.commandTime;
+    clientNum = cg.predictedPlayerEntity.currentState.clientNum;
 
-    if ((cmd.buttons & BUTTON_ATTACK) &&
-        cg.predictedPlayerState.weapon == WP_RAILGUN &&
-        cg.predictedPlayerState.weaponTime < 1 &&
-        cmd.weapon == WP_RAILGUN &&
-        (cg.predictedPlayerState.ammo[WP_RAILGUN] > 0 ||
-         cg.predictedPlayerState.ammo[WP_RAILGUN] == -1) &&
-        cg.time - cg.lastAutoFireTime > 100) {
+    AngleVectors(cg.predictedPlayerState.viewangles, forward, right, up);
 
-        clientNum = cg.predictedPlayerEntity.currentState.clientNum;
+    muzzle[0] = cg.predictedPlayerState.origin[0] + forward[0] * 5.0f;
+    muzzle[1] = cg.predictedPlayerState.origin[1] + forward[1] * 5.0f;
+    muzzle[2] = cg.predictedPlayerState.origin[2] +
+                cg.predictedPlayerState.viewheight + forward[2] * 5.0f;
 
-        AngleVectors(cg.predictedPlayerState.viewangles, forward, right, up);
+    end[0] = muzzle[0] + forward[0] * 8192.0f;
+    end[1] = muzzle[1] + forward[1] * 8192.0f;
+    end[2] = muzzle[2] + forward[2] * 8192.0f;
 
-        muzzle[0] = cg.predictedPlayerState.origin[0] + forward[0] * 5.0f;
-        muzzle[1] = cg.predictedPlayerState.origin[1] + forward[1] * 5.0f;
-        muzzle[2] = cg.predictedPlayerState.origin[2] +
-                    cg.predictedPlayerState.viewheight + forward[2] * 5.0f;
-
-        end[0] = muzzle[0] + forward[0] * 8192.0f;
-        end[1] = muzzle[1] + forward[1] * 8192.0f;
-        end[2] = muzzle[2] + forward[2] * 8192.0f;
-
-        do {
-            if (cgs.playerCylinders) {
-                CG_CapsuleTrace(&trace, muzzle, NULL, NULL, end,
-                                cg.predictedPlayerEntity.currentState.number,
-                                CONTENTS_SOLID | CONTENTS_BODY | CONTENTS_CORPSE);
-            } else {
-                CG_Trace(&trace, muzzle, NULL, NULL, end,
-                         cg.predictedPlayerEntity.currentState.number,
-                         CONTENTS_SOLID | CONTENTS_BODY | CONTENTS_CORPSE);
-            }
-
-            if (trace.entityNum >= ENTITYNUM_MAX_NORMAL ||
-                (trace.contents & CONTENTS_SOLID)) {
-                break;
-            }
-
-            cg_skipEntities[cg_numSkipEntities] = trace.entityNum;
-            cg_numSkipEntities++;
-        } while (cg_numSkipEntities < 4);
-
-        cg_numSkipEntities = 0;
-
-        start[0] = muzzle[0] + right[0] * 4.0f - up[0];
-        start[1] = muzzle[1] + right[1] * 4.0f - up[1];
-        start[2] = muzzle[2] + right[2] * 4.0f - up[2];
-
-        CG_RailTrail(&cgs.clientinfo[clientNum], start, trace.endpos);
-
-        if (!(trace.surfaceFlags & SURF_NOIMPACT)) {
-            CG_MissileHitWall(cg.predictedPlayerState.weapon,
-                              cg.predictedPlayerEntity.currentState.clientNum,
-                              trace.endpos, trace.plane.normal, IMPACTSOUND_DEFAULT);
+    do {
+        if (cgs.playerCylinders) {
+            CG_CapsuleTrace(&trace, muzzle, NULL, NULL, end,
+                            cg.predictedPlayerEntity.currentState.number,
+                            CONTENTS_SOLID | CONTENTS_BODY | CONTENTS_CORPSE);
+        } else {
+            CG_Trace(&trace, muzzle, NULL, NULL, end,
+                     cg.predictedPlayerEntity.currentState.number,
+                     CONTENTS_SOLID | CONTENTS_BODY | CONTENTS_CORPSE);
         }
 
-        cg.lastAutoFireTime = cg.time;
+        if (trace.entityNum >= ENTITYNUM_MAX_NORMAL ||
+            (trace.contents & CONTENTS_SOLID)) {
+            break;
+        }
+
+        cg_skipEntities[cg_numSkipEntities] = trace.entityNum;
+        cg_numSkipEntities++;
+    } while (cg_numSkipEntities < 4);
+
+    cg_numSkipEntities = 0;
+
+    start[0] = muzzle[0] + right[0] * 4.0f - up[0];
+    start[1] = muzzle[1] + right[1] * 4.0f - up[1];
+    start[2] = muzzle[2] + right[2] * 4.0f - up[2];
+
+    CG_RailTrail(&cgs.clientinfo[clientNum], start, trace.endpos);
+
+    if (!(trace.surfaceFlags & SURF_NOIMPACT)) {
+        CG_MissileHitWall(cg.predictedPlayerState.weapon,
+                          cg.predictedPlayerEntity.currentState.clientNum,
+                          trace.endpos, trace.plane.normal, IMPACTSOUND_DEFAULT);
     }
+
+    cg.lastAutoFireTime = shot;
 }
 
 static void CG_CheckPredictionError(const playerState_t* base) {
@@ -539,6 +530,7 @@ void CG_PredictPlayerState(void) {
     usercmd_t latestCmd;
     int following;
     int stepBase;
+    int eventBase;
     const playerState_t* base;
 
     cg.hyperspace = qfalse;
@@ -610,9 +602,7 @@ void CG_PredictPlayerState(void) {
 
     trap_GetUserCmd(current, &latestCmd);
 
-    if (cg_predictLocalRailshots.integer) {
-        CG_CheckAutoFire();
-    }
+    cg_railShotTime = 0;
 
     if (cg.nextSnap && !cg.nextFrameTeleport && !cg.thisFrameTeleport) {
         cg.predictedPlayerState = cg.nextSnap->ps;
@@ -646,7 +636,9 @@ void CG_PredictPlayerState(void) {
         cg_pmove.gauntletHit = qfalse;
 
         stepBase = cg.predictedPlayerState.commandTime;
+        eventBase = cg.predictedPlayerState.eventSequence;
         Pmove(&cg_pmove);
+        CG_CheckRailShot(eventBase);
 
         moved = qtrue;
 
@@ -684,6 +676,7 @@ void CG_PredictPlayerState(void) {
 
             stepBase = cg.predictedPlayerState.commandTime;
             Pmove(&cg_pmove);
+            CG_CheckRailShot(eventSequence);
 
             moved = qtrue;
 
@@ -718,6 +711,10 @@ void CG_PredictPlayerState(void) {
     CG_AdjustPositionForMover(cg.predictedPlayerState.origin,
                               cg.predictedPlayerState.groundEntityNum,
                               cg.physicsTime, cg.time, cg.predictedPlayerState.origin, cg.predictedPlayerState.viewangles, cg.predictedPlayerState.viewangles);
+
+    if (cg_predictLocalRailshots.integer) {
+        CG_CheckAutoFire();
+    }
 
     if (cg_showmiss.integer) {
         if (cg.predictedPlayerState.eventSequence > oldPlayerState.eventSequence + MAX_PS_EVENTS) {

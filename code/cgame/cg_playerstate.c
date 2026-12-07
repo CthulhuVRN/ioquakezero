@@ -205,6 +205,7 @@ void CG_CheckPlayerstateEvents(playerState_t* ps, playerState_t* ops) {
     }
 
     cent = &cg.predictedPlayerEntity;
+    cent->currentState.weapon = ps->weapon;
     for (i = ps->eventSequence - MAX_PS_EVENTS; i < ps->eventSequence; i++) {
         if (i >= ops->eventSequence
             || (i > ops->eventSequence - MAX_PS_EVENTS && ps->events[i & (MAX_PS_EVENTS - 1)] != ops->events[i & (MAX_PS_EVENTS - 1)])) {
