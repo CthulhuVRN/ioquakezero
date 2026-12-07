@@ -3518,7 +3518,7 @@ printHelpResult_t Com_PrintHelp(const char* name, printf_t print, qboolean print
     Com_Memcpy(first, help, firstLen);
     first[firstLen] = '\0';
     first[0] = toupper((unsigned char)first[0]);
-    print(S_COLOR_HELP "%s%s\n", first, (firstLen > 0 && first[firstLen - 1] != '.') ? "." : "");
+    print(S_COLOR_HELP "%s%s\n", first, (firstLen > 0 && !strchr(".!?:,;)", first[firstLen - 1])) ? "." : "");
 
     if (newLine && newLine[1]) {
         print(S_COLOR_HELP "%s\n", newLine + 1);
