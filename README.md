@@ -25,9 +25,11 @@ ioquakezero es una implementación de código abierto de Quake Live, desarrollad
 
 El proyecto toma como punto de partida el trabajo de [Thomas Jones](https://github.com/tjone270/ioquakelive), cuya implementación sirvió de base e inspiración para continuar su desarrollo.
 
-## Cómo jugar
+## Requisitos
 
-Necesitas tener una copia legítima de [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) en Steam, ya que ioquakezero no incluye los archivos originales del juego, sino que utiliza los de tu propia instalación.
+**Necesitas tener [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) comprado en Steam.** ioquakezero no incluye ni distribuye ningún archivo de Quake Live: funciona únicamente con el archivo `pak00.pk3` de tu propia copia legítima del juego, y sin él no puede iniciarse. Quake Live y todos sus archivos son propiedad de id Software.
+
+## Cómo jugar
 
 1. Descarga el instalador correspondiente a tu sistema operativo. Todos los enlaces apuntan directamente a la última versión estable.
 
@@ -250,9 +252,11 @@ ioquakezero is an open-source implementation of Quake Live, developed by the [Qu
 
 The project builds on the work of [Thomas Jones](https://github.com/tjone270/ioquakelive), whose implementation served as the foundation and inspiration for its continued development.
 
-## How to play
+## Requirements
 
-You need a legitimate copy of [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) on Steam: ioquakezero does not include the original game files, it uses the ones from your own installation.
+**You need to own [Quake Live](https://store.steampowered.com/app/282440/Quake_Live/) on Steam.** ioquakezero does not include or distribute any Quake Live files: it only works with the `pak00.pk3` file from your own legitimate copy of the game, and it cannot start without it. Quake Live and all of its files are the property of id Software.
+
+## How to play
 
 1. Download the installer for your operating system. All links point directly to the latest stable version.
 
