@@ -8,9 +8,11 @@
 
 <p align="center">
   <a href="https://github.com/foressssst/ioquakezero/releases/latest"><img src="https://img.shields.io/github/v/release/foressssst/ioquakezero?label=versi%C3%B3n&color=4073FF" alt="Última versión"></a>
+  <a href="https://github.com/foressssst/ioquakezero/releases"><img src="https://img.shields.io/github/v/release/foressssst/ioquakezero?include_prereleases&label=preview&color=F5A623" alt="Última preview"></a>
   <a href="https://github.com/foressssst/ioquakezero/releases"><img src="https://img.shields.io/github/downloads/foressssst/ioquakezero/total?label=descargas&color=4073FF" alt="Descargas"></a>
   <a href="https://github.com/foressssst/ioquakezero/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/foressssst/ioquakezero/build.yml?branch=main&label=build" alt="Build"></a>
   <a href="COPYING.txt"><img src="https://img.shields.io/badge/licencia-GPL--2.0-4073FF" alt="Licencia GPL-2.0"></a>
+  <a href="https://discord.gg/JKDWykm2Jy"><img src="https://img.shields.io/badge/discord-Quake%20Club-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
 <p align="center">
@@ -226,11 +228,17 @@ Todos los aportes son bienvenidos.
 
 ## Colaboradores
 
-- [@scryd1ke](https://github.com/scryd1ke)
-- [@Splicho](https://github.com/Splicho)
-- [@mmranni](https://github.com/mmranni)
-- [@bvillarroelr](https://github.com/bvillarroelr)
-- [@pabtorreso](https://github.com/pabtorreso)
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/scryd1ke"><img src="https://github.com/scryd1ke.png?size=128" width="64" alt=""><br><sub><b>scryd1ke</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Splicho"><img src="https://github.com/Splicho.png?size=128" width="64" alt=""><br><sub><b>Splicho</b></sub></a></td>
+    <td align="center"><a href="https://github.com/mmranni"><img src="https://github.com/mmranni.png?size=128" width="64" alt=""><br><sub><b>mmranni</b></sub></a></td>
+    <td align="center"><a href="https://github.com/bvillarroelr"><img src="https://github.com/bvillarroelr.png?size=128" width="64" alt=""><br><sub><b>bvillarroelr</b></sub></a></td>
+    <td align="center"><a href="https://github.com/pabtorreso"><img src="https://github.com/pabtorreso.png?size=128" width="64" alt=""><br><sub><b>pabtorreso</b></sub></a></td>
+    <td align="center"><a href="https://github.com/firebotQL"><img src="https://github.com/firebotQL.png?size=128" width="64" alt=""><br><sub><b>firebotQL</b></sub></a></td>
+    <td align="center"><a href="https://github.com/d1zulya"><img src="https://github.com/d1zulya.png?size=128" width="64" alt=""><br><sub><b>d1zulya</b></sub></a></td>
+  </tr>
+</table>
 
 ## Créditos y licencia
 
@@ -453,11 +461,17 @@ All contributions are welcome.
 
 ## Contributors
 
-- [@scryd1ke](https://github.com/scryd1ke)
-- [@Splicho](https://github.com/Splicho)
-- [@mmranni](https://github.com/mmranni)
-- [@bvillarroelr](https://github.com/bvillarroelr)
-- [@pabtorreso](https://github.com/pabtorreso)
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/scryd1ke"><img src="https://github.com/scryd1ke.png?size=128" width="64" alt=""><br><sub><b>scryd1ke</b></sub></a></td>
+    <td align="center"><a href="https://github.com/Splicho"><img src="https://github.com/Splicho.png?size=128" width="64" alt=""><br><sub><b>Splicho</b></sub></a></td>
+    <td align="center"><a href="https://github.com/mmranni"><img src="https://github.com/mmranni.png?size=128" width="64" alt=""><br><sub><b>mmranni</b></sub></a></td>
+    <td align="center"><a href="https://github.com/bvillarroelr"><img src="https://github.com/bvillarroelr.png?size=128" width="64" alt=""><br><sub><b>bvillarroelr</b></sub></a></td>
+    <td align="center"><a href="https://github.com/pabtorreso"><img src="https://github.com/pabtorreso.png?size=128" width="64" alt=""><br><sub><b>pabtorreso</b></sub></a></td>
+    <td align="center"><a href="https://github.com/firebotQL"><img src="https://github.com/firebotQL.png?size=128" width="64" alt=""><br><sub><b>firebotQL</b></sub></a></td>
+    <td align="center"><a href="https://github.com/d1zulya"><img src="https://github.com/d1zulya.png?size=128" width="64" alt=""><br><sub><b>d1zulya</b></sub></a></td>
+  </tr>
+</table>
 
 ## Credits and license
 
