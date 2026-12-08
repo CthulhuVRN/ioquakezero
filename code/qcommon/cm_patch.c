@@ -178,6 +178,11 @@ static void CM_SubdivideGridColumns(cGrid_t* grid) {
             continue;
         }
 
+        if (grid->width + 2 > MAX_GRID_SIZE) {
+            i += 2;
+            continue;
+        }
+
         for (j = 0; j < grid->height; j++) {
             vec3_t prev, mid, next;
 

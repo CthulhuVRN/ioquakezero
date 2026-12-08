@@ -123,13 +123,19 @@ void CMod_LoadSubmodels(lump_t* l) {
         }
 
         out->leaf.numLeafBrushes = LittleLong(in->numBrushes);
+        out->leaf.numLeafSurfaces = LittleLong(in->numSurfaces);
+        if (out->leaf.numLeafBrushes < 0 || LittleLong(in->firstBrush) < 0 ||
+            LittleLong(in->firstBrush) > cm.numBrushes - out->leaf.numLeafBrushes ||
+            out->leaf.numLeafSurfaces < 0 || LittleLong(in->firstSurface) < 0 ||
+            out->leaf.numLeafSurfaces > MAX_MAP_DRAW_SURFS || LittleLong(in->firstSurface) > MAX_MAP_DRAW_SURFS) {
+            Com_Error(ERR_DROP, "CMod_LoadSubmodels: bad model %i", i);
+        }
         indexes = Hunk_Alloc(out->leaf.numLeafBrushes * 4, h_high);
         out->leaf.firstLeafBrush = indexes - cm.leafbrushes;
         for (j = 0; j < out->leaf.numLeafBrushes; j++) {
             indexes[j] = LittleLong(in->firstBrush) + j;
         }
 
-        out->leaf.numLeafSurfaces = LittleLong(in->numSurfaces);
         indexes = Hunk_Alloc(out->leaf.numLeafSurfaces * 4, h_high);
         out->leaf.firstLeafSurface = indexes - cm.leafsurfaces;
         for (j = 0; j < out->leaf.numLeafSurfaces; j++) {
@@ -141,6 +147,7 @@ void CMod_LoadSubmodels(lump_t* l) {
 void CMod_LoadNodes(lump_t* l) {
     dnode_t* in;
     int child;
+    int num;
     cNode_t* out;
     int i, j, count;
 
@@ -157,9 +164,16 @@ void CMod_LoadNodes(lump_t* l) {
     out = cm.nodes;
 
     for (i = 0; i < count; i++, out++, in++) {
-        out->plane = cm.planes + LittleLong(in->planeNum);
+        num = LittleLong(in->planeNum);
+        if (num < 0 || num >= cm.numPlanes) {
+            Com_Error(ERR_DROP, "CMod_LoadNodes: bad planeNum: %i", num);
+        }
+        out->plane = cm.planes + num;
         for (j = 0; j < 2; j++) {
             child = LittleLong(in->children[j]);
+            if (child >= count || (child < 0 && -1 - child >= cm.numLeafs)) {
+                Com_Error(ERR_DROP, "CMod_LoadNodes: bad child: %i", child);
+            }
             out->children[j] = child;
         }
     }
@@ -193,8 +207,14 @@ void CMod_LoadBrushes(lump_t* l) {
     out = cm.brushes;
 
     for (i = 0; i < count; i++, out++, in++) {
-        out->sides = cm.brushsides + LittleLong(in->firstSide);
+        int first = LittleLong(in->firstSide);
+
         out->numsides = LittleLong(in->numSides);
+        if (first < 0 || out->numsides < 0 || first > cm.numBrushSides - out->numsides ||
+            first > cm.numBrushSides - 6) {
+            Com_Error(ERR_DROP, "CMod_LoadBrushes: bad sides: %i %i", first, out->numsides);
+        }
+        out->sides = cm.brushsides + first;
 
         out->shaderNum = LittleLong(in->shaderNum);
         if (out->shaderNum < 0 || out->shaderNum >= cm.numShaders) {
@@ -232,6 +252,9 @@ void CMod_LoadLeafs(lump_t* l) {
         out->firstLeafSurface = LittleLong(in->firstLeafSurface);
         out->numLeafSurfaces = LittleLong(in->numLeafSurfaces);
 
+        if (out->cluster < -1 || out->cluster >= MAX_MAP_LEAFS || out->area < -1 || out->area >= MAX_MAP_AREAS) {
+            Com_Error(ERR_DROP, "CMod_LoadLeafs: bad cluster or area: %i %i", out->cluster, out->area);
+        }
         if (out->cluster >= cm.numClusters)
             cm.numClusters = out->cluster + 1;
         if (out->area >= cm.numAreas)
@@ -337,6 +360,9 @@ void CMod_LoadBrushSides(lump_t* l) {
 
     for (i = 0; i < count; i++, in++, out++) {
         num = LittleLong(in->planeNum);
+        if (num < 0 || num >= cm.numPlanes) {
+            Com_Error(ERR_DROP, "CMod_LoadBrushSides: bad planeNum: %i", num);
+        }
         out->plane = &cm.planes[num];
         out->shaderNum = LittleLong(in->shaderNum);
         if (out->shaderNum < 0 || out->shaderNum >= cm.numShaders) {
@@ -347,9 +373,10 @@ void CMod_LoadBrushSides(lump_t* l) {
 }
 
 void CMod_LoadEntityString(lump_t* l) {
-    cm.entityString = Hunk_Alloc(l->filelen, h_high);
+    cm.entityString = Hunk_Alloc(l->filelen + 1, h_high);
     cm.numEntityChars = l->filelen;
     Com_Memcpy(cm.entityString, cmod_base + l->fileofs, l->filelen);
+    cm.entityString[l->filelen] = '\0';
 }
 
 #define VIS_HEADER 8
@@ -365,11 +392,18 @@ void CMod_LoadVisibility(lump_t* l) {
         return;
     }
     buf = cmod_base + l->fileofs;
+    if (len < VIS_HEADER) {
+        Com_Error(ERR_DROP, "CMod_LoadVisibility: funny lump size");
+    }
 
     cm.vised = qtrue;
     cm.visibility = Hunk_Alloc(len, h_high);
     cm.numClusters = LittleLong(((int*)buf)[0]);
     cm.clusterBytes = LittleLong(((int*)buf)[1]);
+    if (cm.numClusters < 0 || cm.clusterBytes < 0 ||
+        (int64_t)cm.numClusters * cm.clusterBytes > len - VIS_HEADER) {
+        Com_Error(ERR_DROP, "CMod_LoadVisibility: bad size: %i %i", cm.numClusters, cm.clusterBytes);
+    }
     Com_Memcpy(cm.visibility, buf + VIS_HEADER, len - VIS_HEADER);
 }
 
@@ -384,6 +418,7 @@ void CMod_LoadPatches(lump_t* surfs, lump_t* verts) {
     vec3_t points[MAX_PATCH_VERTS];
     int width, height;
     int shaderNum;
+    int numVerts;
 
     in = (void*)(cmod_base + surfs->fileofs);
     if (surfs->filelen % sizeof(*in))
@@ -394,6 +429,7 @@ void CMod_LoadPatches(lump_t* surfs, lump_t* verts) {
     dv = (void*)(cmod_base + verts->fileofs);
     if (verts->filelen % sizeof(*dv))
         Com_Error(ERR_DROP, "MOD_LoadBmodel: funny lump size");
+    numVerts = verts->filelen / sizeof(*dv);
 
     for (i = 0; i < count; i++, in++) {
         if (LittleLong(in->surfaceType) != MST_PATCH) {
@@ -404,12 +440,19 @@ void CMod_LoadPatches(lump_t* surfs, lump_t* verts) {
 
         width = LittleLong(in->patchWidth);
         height = LittleLong(in->patchHeight);
+        if (width <= 0 || height <= 0 || width > MAX_PATCH_VERTS || height > MAX_PATCH_VERTS) {
+            Com_Error(ERR_DROP, "ParseMesh: bad size: %i %i", width, height);
+        }
         c = width * height;
         if (c > MAX_PATCH_VERTS) {
             Com_Error(ERR_DROP, "ParseMesh: MAX_PATCH_VERTS");
         }
+        j = LittleLong(in->firstVert);
+        if (j < 0 || j > numVerts - c) {
+            Com_Error(ERR_DROP, "ParseMesh: bad firstVert: %i", j);
+        }
 
-        dv_p = dv + LittleLong(in->firstVert);
+        dv_p = dv + j;
         for (j = 0; j < c; j++, dv_p++) {
             points[j][0] = LittleFloat(dv_p->xyz[0]);
             points[j][1] = LittleFloat(dv_p->xyz[1]);
@@ -417,10 +460,48 @@ void CMod_LoadPatches(lump_t* surfs, lump_t* verts) {
         }
 
         shaderNum = LittleLong(in->shaderNum);
+        if (shaderNum < 0 || shaderNum >= cm.numShaders) {
+            Com_Error(ERR_DROP, "ParseMesh: bad shaderNum: %i", shaderNum);
+        }
         patch->contents = cm.shaders[shaderNum].contentFlags;
         patch->surfaceFlags = cm.shaders[shaderNum].surfaceFlags;
 
         patch->pc = CM_GeneratePatchCollide(width, height, points);
+    }
+}
+
+static void CM_ValidateIndexes(void) {
+    int i, j;
+
+    for (i = 0; i < cm.numLeafs; i++) {
+        const cLeaf_t* leaf = &cm.leafs[i];
+
+        if (leaf->firstLeafBrush < 0 || leaf->numLeafBrushes < 0 ||
+            leaf->firstLeafBrush > cm.numLeafBrushes - leaf->numLeafBrushes || leaf->firstLeafSurface < 0 ||
+            leaf->numLeafSurfaces < 0 || leaf->firstLeafSurface > cm.numLeafSurfaces - leaf->numLeafSurfaces) {
+            Com_Error(ERR_DROP, "CM_LoadMap: bad leaf %i", i);
+        }
+    }
+    for (i = 0; i < cm.numLeafBrushes; i++) {
+        if (cm.leafbrushes[i] < 0 || cm.leafbrushes[i] >= cm.numBrushes) {
+            Com_Error(ERR_DROP, "CM_LoadMap: bad leaf brush %i", i);
+        }
+    }
+    for (i = 0; i < cm.numLeafSurfaces; i++) {
+        if (cm.leafsurfaces[i] < 0 || cm.leafsurfaces[i] >= cm.numSurfaces) {
+            Com_Error(ERR_DROP, "CM_LoadMap: bad leaf surface %i", i);
+        }
+    }
+    for (i = 1; i < cm.numSubModels; i++) {
+        const cLeaf_t* leaf = &cm.cmodels[i].leaf;
+
+        for (j = 0; j < leaf->numLeafSurfaces; j++) {
+            int s = cm.leafsurfaces[leaf->firstLeafSurface + j];
+
+            if (s < 0 || s >= cm.numSurfaces) {
+                Com_Error(ERR_DROP, "CM_LoadMap: bad model surface %i", i);
+            }
+        }
     }
 }
 
@@ -497,9 +578,19 @@ void CM_LoadMap(const char* name, qboolean clientload, int* checksum) {
     last_checksum = LittleLong(Com_BlockChecksum(buf.i, length));
     *checksum = last_checksum;
 
+    if (length < (int)sizeof(dheader_t)) {
+        Com_Error(ERR_DROP, "CM_LoadMap: %s is too short", name);
+    }
     header = *(dheader_t*)buf.i;
     for (i = 0; i < sizeof(dheader_t) / 4; i++) {
         ((int*)&header)[i] = LittleLong(((int*)&header)[i]);
+    }
+    for (i = 0; i < HEADER_LUMPS; i++) {
+        const lump_t* l = &header.lumps[i];
+
+        if (l->fileofs < 0 || l->filelen < 0 || l->fileofs > length || l->filelen > length - l->fileofs) {
+            Com_Error(ERR_DROP, "CM_LoadMap: %s has a bad lump %i", name, i);
+        }
     }
 
     if (header.version != BSP_VERSION) {
@@ -522,6 +613,8 @@ void CM_LoadMap(const char* name, qboolean clientload, int* checksum) {
     CMod_LoadPatches(&header.lumps[LUMP_SURFACES], &header.lumps[LUMP_DRAWVERTS]);
 
     FS_FreeFile(buf.v);
+
+    CM_ValidateIndexes();
 
     CM_InitBoxHull();
 
