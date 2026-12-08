@@ -49,8 +49,8 @@ static int S_ReadChunkInfo(fileHandle_t f, char* name) {
         return -1;
 
     len = FGetLittleLong(f);
-    if (len < 0) {
-        Com_Printf(S_COLOR_YELLOW "WARNING: Negative chunk length\n");
+    if (len < 0 || len > INT_MAX - 2) {
+        Com_Printf(S_COLOR_YELLOW "WARNING: Invalid chunk length\n");
         return -1;
     }
 
@@ -112,6 +112,11 @@ static qboolean S_ReadRIFFHeader(fileHandle_t file, snd_info_t* info) {
 
     if (bits < 8) {
         Com_Printf(S_COLOR_RED "ERROR: Less than 8 bit sound is not supported\n");
+        return qfalse;
+    }
+
+    if (info->channels < 1 || info->rate < 1) {
+        Com_Printf(S_COLOR_RED "ERROR: Invalid channel count or sample rate\n");
         return qfalse;
     }
 
