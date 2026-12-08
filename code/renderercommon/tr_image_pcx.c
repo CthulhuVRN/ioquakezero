@@ -77,13 +77,14 @@ void R_LoadPCX(const char* filename, byte** pic, int* width, int* height) {
 
     w = LittleShort(pcx->xmax) + 1;
     h = LittleShort(pcx->ymax) + 1;
-    size = w * h;
 
-    if (pcx->manufacturer != 0x0a || pcx->version != 5 || pcx->encoding != 1 || pcx->color_planes != 1 || pcx->bits_per_pixel != 8 || w >= 1024 || h >= 1024) {
+    if (pcx->manufacturer != 0x0a || pcx->version != 5 || pcx->encoding != 1 || pcx->color_planes != 1 || pcx->bits_per_pixel != 8 || w <= 0 || h <= 0 || w >= 1024 || h >= 1024) {
         ri.Printf(PRINT_ALL, "Bad or unsupported pcx file %s (%dx%d@%d)\n", filename, w, h, pcx->bits_per_pixel);
+        ri.FS_FreeFile(pcx);
         return;
     }
 
+    size = w * h;
     pix = pic8 = ri.Malloc(size);
 
     raw.b = pcx->data;
@@ -111,9 +112,10 @@ void R_LoadPCX(const char* filename, byte** pic, int* width, int* height) {
         ri.Printf(PRINT_ALL, "PCX file truncated: %s\n", filename);
         ri.FS_FreeFile(pcx);
         ri.Free(pic8);
+        return;
     }
 
-    if (raw.b - (byte*)pcx >= end - (byte*)769 || end[-769] != 0x0c) {
+    if (len < 769 || raw.b - (byte*)pcx > len - 769 || end[-769] != 0x0c) {
         ri.Printf(PRINT_ALL, "PCX missing palette: %s\n", filename);
         ri.FS_FreeFile(pcx);
         ri.Free(pic8);

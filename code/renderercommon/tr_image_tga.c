@@ -115,6 +115,20 @@ void R_DecodeTGA(byte* fileData, int fileLen, const char* name, byte** pic, int*
         TGA_FAIL("LoadTGA: %s has an invalid image size", name);
     }
 
+    {
+        size_t avail = (size_t)(end - buf_p);
+        size_t bytes = targa_header.pixel_size / 8;
+        size_t needed = (size_t)columns * rows;
+
+        if (targa_header.image_type == 10) {
+            needed = (needed + 127) / 128;
+            bytes += 1;
+        }
+        if (targa_header.id_length > avail || needed * bytes > avail - targa_header.id_length) {
+            TGA_FAIL("LoadTGA: file truncated (%s)", name);
+        }
+    }
+
     targa_rgba = (byte*)allocator(numPixels);
 
     if (targa_header.id_length != 0) {
