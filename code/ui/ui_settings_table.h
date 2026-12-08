@@ -48,6 +48,7 @@ static const stOption_t stOpts_r_overbrightbits[] = {{"Low", "1"}, {"Medium", "2
 static const stOption_t stOpts_r_texturemode[] = {{"Nearest", "GL_NEAREST_MIPMAP_NEAREST"}, {"Bilinear", "GL_LINEAR_MIPMAP_NEAREST"}, {"Trilinear", "GL_LINEAR_MIPMAP_LINEAR"}};
 static const stOption_t stOpts_r_picmip[] = {{"Low", "8"}, {"Medium", "2"}, {"High", "0"}};
 static const stOption_t stOpts_r_enablebloom[] = {{"Off", "0"}, {"On (One Pass)", "1"}, {"On (Two Passes)", "2"}};
+static const stOption_t stOpts_r_colorblind[] = {{"Off", "0"}, {"Protanopia", "1"}, {"Deuteranopia", "2"}, {"Tritanopia", "3"}};
 static const stOption_t stOpts_cg_announcer[] = {{"Default", "1"}, {"Vadrigar", "2"}, {"Daemia", "3"}, {"Classic", "4"}};
 static const stOption_t stOpts_cg_hitbeep[] = {{"None", "0"}, {"Single Pitch", "1"}, {"Ascending", "2"}, {"Descending", "3"},
                                                   {"OSP (Pitch Down)", "4"}, {"OSP (Pitch Up)", "5"}, {"QC (Pitch Down)", "6"}, {"QC (Pitch Up)", "7"},
@@ -385,6 +386,8 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_VIDEO, "Color Correction", "r_enablecolorcorrect", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Enable Color Correction post processing.", 1},
     {ST_TAB_VIDEO, "Bloom", "r_enablebloom", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_r_enablebloom, 3, "Enable Bloom post processing, including a second pass for additional bloom.", 1},
     {ST_TAB_VIDEO, "Screen Vignetting", "cg_vignette", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Enable Screen Vignette shadowing around the edge of the game screen.", 1},
+    {ST_TAB_VIDEO, "Color Blind Mode", "r_colorblind", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_r_colorblind, 4, "Recolor the screen to help with a color vision deficiency. Needs Post Processing and Color Correction.", 1},
+    {ST_TAB_VIDEO, "Color Blind Strength", "r_colorblindstrength", ST_RANGE, 0.0f, 100.0f, 5.0f, NULL, 0, "How strongly the Color Blind Mode is applied.", 1},
     {ST_TAB_VIDEO, "Bloom Threshold", "r_bloombrightthreshold", ST_RANGE, 0.0f, 1.0f, 0.05f, NULL, 0, "The lower the threshold, the more will be bloomed.", 1},
     {ST_TAB_VIDEO, "Bloom Saturation", "r_bloomsaturation", ST_RANGE, 0.0f, 10.0f, 0.1f, NULL, 0, "The higher the bloom saturation, the more colorful the bloom.", 1},
     {ST_TAB_VIDEO, "Bloom Intensity", "r_bloomintensity", ST_RANGE, 0.0f, 10.0f, 0.1f, NULL, 0, "The higher bloom intensity, the brighter the bloom.", 1},

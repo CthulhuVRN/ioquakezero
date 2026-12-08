@@ -946,6 +946,12 @@ static const cvarHelp_t cvarHelp[] = {
     {"r_colorCorrectActive", "whether the colour correction is running"},
     {"r_bloomActive", "whether the bloom is running"},
     {"r_floatingPointFBOs", "16 bits a channel for the post effects' frame buffers"},
+    {"r_colorBlind", "recolours the whole screen to help with a colour vision deficiency\n"
+                     HV("0") "Off\n"
+                     HV("1") "Protanopia (red)\n"
+                     HV("2") "Deuteranopia (green)\n"
+                     HV("3") "Tritanopia (blue)"},
+    {"r_colorBlindStrength", "how strongly " HC("r_colorBlind") " is applied, from 0 to 100"},
     {"r_contrast", "contrast: 0 is flat grey, 1 unchanged, more is stronger"},
     {"r_bloomBrightThreshold", "brightness a spot needs to bloom"},
     {"r_bloomIntensity", "strength of the bloom"},

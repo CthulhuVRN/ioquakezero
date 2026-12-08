@@ -22,6 +22,16 @@ layout(constant_id = 10) const int depth_b = 255;
 layout(constant_id = 11) const float contrast = 1.0;
 layout(constant_id = 12) const float saturation = 0.8;
 layout(constant_id = 15) const float roundBias = 0.5;
+layout(constant_id = 16) const int colorBlind = 0;
+layout(constant_id = 17) const float cb00 = 1.0;
+layout(constant_id = 18) const float cb01 = 0.0;
+layout(constant_id = 19) const float cb02 = 0.0;
+layout(constant_id = 20) const float cb10 = 0.0;
+layout(constant_id = 21) const float cb11 = 1.0;
+layout(constant_id = 22) const float cb12 = 0.0;
+layout(constant_id = 23) const float cb20 = 0.0;
+layout(constant_id = 24) const float cb21 = 0.0;
+layout(constant_id = 25) const float cb22 = 1.0;
 
 const vec3 sRGB = { 0.2126, 0.7152, 0.0722 };
 const vec3 GREYSCALE = vec3(0.3, 0.59, 0.11);
@@ -85,6 +95,10 @@ void main() {
 	if ( contrast != 1.0 )
 	{
 		out_color.rgb = mix( vec3( 0.5 ), out_color.rgb, contrast );
+	}
+	if ( colorBlind != 0 ) {
+		vec3 c = out_color.rgb;
+		out_color.rgb = vec3(dot(vec3(cb00, cb01, cb02), c), dot(vec3(cb10, cb11, cb12), c), dot(vec3(cb20, cb21, cb22), c));
 	}
 	if ( ditherMode == 1 ) {
 		out_color.rgb = dither(out_color.rgb);

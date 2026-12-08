@@ -32,6 +32,8 @@ cvar_t *r_bloomSaturation;
 cvar_t *r_bloomSceneIntensity;
 cvar_t *r_bloomSceneSaturation;
 cvar_t *r_bloomFusion;
+cvar_t *r_colorBlind;
+cvar_t *r_colorBlindStrength;
 cvar_t *r_colorCorrectActive;
 cvar_t *r_contrast;
 cvar_t *r_enableBloom;
@@ -79,6 +81,8 @@ void R_QLPostRegister( void ) {
 	r_bloomSceneIntensity = ri.Cvar_GetRange( "r_bloomSceneIntensity", "1.0", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE );
 	r_bloomSceneSaturation = ri.Cvar_GetRange( "r_bloomSceneSaturation", "1.0", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE );
 	r_bloomFusion = ri.Cvar_Get( "r_bloomFusion", "1", CVAR_ARCHIVE_ND );
+	r_colorBlind = ri.Cvar_GetRange( "r_colorBlind", "0", "0", "3", CVAR_ARCHIVE | CVAR_USERSAVE );
+	r_colorBlindStrength = ri.Cvar_GetRange( "r_colorBlindStrength", "100", "0", "100", CVAR_ARCHIVE | CVAR_USERSAVE );
 	r_colorCorrectActive = ri.Cvar_Get( "r_colorCorrectActive", "0", CVAR_ROM | CVAR_TEMP );
 	r_contrast = ri.Cvar_Get( "r_contrast", "1.0", CVAR_ARCHIVE | CVAR_USERSAVE );
 	r_enableBloom = ri.Cvar_Get( "r_enableBloom", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE );
@@ -89,6 +93,8 @@ void R_QLPostRegister( void ) {
 	web_browserActive = ri.Cvar_Get( "web_browserActive", "0", CVAR_ROM );
 
 	RI_Cvar_SetGroup( r_contrast, CVG_RENDERER );
+	RI_Cvar_SetGroup( r_colorBlind, CVG_RENDERER );
+	RI_Cvar_SetGroup( r_colorBlindStrength, CVG_RENDERER );
 	RI_Cvar_SetGroup( r_bloomBrightThreshold, CVG_RENDERER );
 	RI_Cvar_SetGroup( r_bloomIntensity, CVG_RENDERER );
 	RI_Cvar_SetGroup( r_bloomSaturation, CVG_RENDERER );

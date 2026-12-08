@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "tr_local.h"
+#include "../renderercommon/tr_colorblind.h"
 
 cvar_t* r_bloomActive;
 cvar_t* r_bloomBlurFalloff;
@@ -31,6 +32,8 @@ cvar_t* r_bloomPasses;
 cvar_t* r_bloomSaturation;
 cvar_t* r_bloomSceneIntensity;
 cvar_t* r_bloomSceneSaturation;
+cvar_t* r_colorBlind;
+cvar_t* r_colorBlindStrength;
 cvar_t* r_colorCorrectActive;
 cvar_t* r_contrast;
 cvar_t* r_enableBloom;
@@ -51,6 +54,8 @@ void R_QLPostRegister(void) {
     r_bloomSaturation = ri.Cvar_GetRange("r_bloomSaturation", "0.8", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     r_bloomSceneIntensity = ri.Cvar_GetRange("r_bloomSceneIntensity", "1.0", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     r_bloomSceneSaturation = ri.Cvar_GetRange("r_bloomSceneSaturation", "1.0", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
+    r_colorBlind = ri.Cvar_GetRange("r_colorBlind", "0", "0", "3", CVAR_ARCHIVE | CVAR_USERSAVE);
+    r_colorBlindStrength = ri.Cvar_GetRange("r_colorBlindStrength", "100", "0", "100", CVAR_ARCHIVE | CVAR_USERSAVE);
     r_colorCorrectActive = ri.Cvar_Get("r_colorCorrectActive", "0", CVAR_ROM | CVAR_TEMP);
     r_contrast = ri.Cvar_Get("r_contrast", "1.0", CVAR_ARCHIVE | CVAR_USERSAVE);
     r_enableBloom = ri.Cvar_Get("r_enableBloom", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE);
@@ -241,7 +246,9 @@ const void* RB_Bloom(const void* data) {
 
 qboolean RB_ColorCorrect(FBO_t* dst) {
     FBO_t* srcFbo;
+    shaderProgram_t* program;
     vec4_t color;
+    float rows[3][3];
 
     if (!r_colorCorrectActive->integer || !tr.renderFbo) {
         return qfalse;
@@ -258,7 +265,13 @@ qboolean RB_ColorCorrect(FBO_t* dst) {
     color[2] = web_browserActive->integer ? 1.0f : r_contrast->value;
     color[3] = 1.0f;
 
-    FBO_Blit(srcFbo, NULL, NULL, dst, NULL, &tr.qlColorCorrectShader[(color[0] != 1.0f) | ((color[2] != 1.0f) << 1)], color, 0);
+    program = &tr.qlColorCorrectShader[(color[0] != 1.0f) | ((color[2] != 1.0f) << 1)];
+    R_ColorBlindRows(r_colorBlind->integer, r_colorBlindStrength->value, rows);
+    GLSL_BindProgram(program);
+    GLSL_SetUniformVec3(program, UNIFORM_COLORBLIND0, rows[0]);
+    GLSL_SetUniformVec3(program, UNIFORM_COLORBLIND1, rows[1]);
+    GLSL_SetUniformVec3(program, UNIFORM_COLORBLIND2, rows[2]);
+    FBO_Blit(srcFbo, NULL, NULL, dst, NULL, program, color, 0);
 
     backEnd.projection2D = qfalse;
 

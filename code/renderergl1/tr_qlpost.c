@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "tr_local.h"
+#include "../renderercommon/tr_colorblind.h"
 
 cvar_t *r_bloomActive;
 cvar_t *r_bloomBlurFalloff;
@@ -31,6 +32,8 @@ cvar_t *r_bloomPasses;
 cvar_t *r_bloomSaturation;
 cvar_t *r_bloomSceneIntensity;
 cvar_t *r_bloomSceneSaturation;
+cvar_t *r_colorBlind;
+cvar_t *r_colorBlindStrength;
 cvar_t *r_colorCorrectActive;
 cvar_t *r_contrast;
 cvar_t *r_enableBloom;
@@ -55,6 +58,7 @@ typedef struct {
 	GLint levels;
 	GLint color;
 	GLint invTexRes;
+	GLint blind[3];
 } qlPostProgram_t;
 
 static qlPostProgram_t qlPrograms[QLP_COUNT];
@@ -79,6 +83,8 @@ void R_QLPostRegister( void ) {
 	r_bloomSaturation = ri.Cvar_GetRange( "r_bloomSaturation", "0.8", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE );
 	r_bloomSceneIntensity = ri.Cvar_GetRange( "r_bloomSceneIntensity", "1.0", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE );
 	r_bloomSceneSaturation = ri.Cvar_GetRange( "r_bloomSceneSaturation", "1.0", "0.0", "10.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE );
+	r_colorBlind = ri.Cvar_GetRange( "r_colorBlind", "0", "0", "3", CVAR_ARCHIVE | CVAR_USERSAVE );
+	r_colorBlindStrength = ri.Cvar_GetRange( "r_colorBlindStrength", "100", "0", "100", CVAR_ARCHIVE | CVAR_USERSAVE );
 	r_colorCorrectActive = ri.Cvar_Get( "r_colorCorrectActive", "0", CVAR_ROM | CVAR_TEMP );
 	r_contrast = ri.Cvar_Get( "r_contrast", "1.0", CVAR_ARCHIVE | CVAR_USERSAVE );
 	r_enableBloom = ri.Cvar_Get( "r_enableBloom", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE );
@@ -103,12 +109,16 @@ static const char *qlPostVertex =
 static const char *qlColorCorrectFragment =
 	"uniform sampler2D u_TextureMap;\n"
 	"uniform vec4 u_Color;\n"
+	"uniform vec4 u_ColorBlind0;\n"
+	"uniform vec4 u_ColorBlind1;\n"
+	"uniform vec4 u_ColorBlind2;\n"
 	"varying vec2 var_TexCoords;\n"
 	"void main() {\n"
 	"	vec3 color = texture2D(u_TextureMap, var_TexCoords).rgb;\n"
 	"	color = pow(color, vec3(u_Color.x));\n"
 	"	color *= u_Color.y;\n"
 	"	color = mix(vec3(0.5), color, u_Color.z);\n"
+	"	color = vec3(dot(u_ColorBlind0.xyz, color), dot(u_ColorBlind1.xyz, color), dot(u_ColorBlind2.xyz, color));\n"
 	"	gl_FragColor = vec4(color, 1.0);\n"
 	"}\n";
 
@@ -226,6 +236,9 @@ static qboolean R_QLPostLink( qlPostProgram_t *p, const char *fragment, const ch
 	p->levels = qglGetUniformLocation( p->program, "u_LevelsMap" );
 	p->color = qglGetUniformLocation( p->program, "u_Color" );
 	p->invTexRes = qglGetUniformLocation( p->program, "u_InvTexRes" );
+	p->blind[0] = qglGetUniformLocation( p->program, "u_ColorBlind0" );
+	p->blind[1] = qglGetUniformLocation( p->program, "u_ColorBlind1" );
+	p->blind[2] = qglGetUniformLocation( p->program, "u_ColorBlind2" );
 	return qtrue;
 }
 
@@ -416,6 +429,15 @@ static void R_QLPostPass( qlProgram_t which, GLuint srcTexture, GLuint dstFbo, i
 	}
 	if ( p->invTexRes >= 0 && invTexRes ) {
 		qglUniform2f( p->invTexRes, invTexRes[0], invTexRes[1] );
+	}
+	if ( p->blind[0] >= 0 && p->blind[1] >= 0 && p->blind[2] >= 0 ) {
+		float rows[3][3];
+		int i;
+
+		R_ColorBlindRows( r_colorBlind->integer, r_colorBlindStrength->value, rows );
+		for ( i = 0; i < 3; i++ ) {
+			qglUniform4f( p->blind[i], rows[i][0], rows[i][1], rows[i][2], 0.0f );
+		}
 	}
 
 	R_QLPostQuad( dstWidth, dstHeight );

@@ -1,5 +1,6 @@
 #include "tr_local.h"
 #include "vk.h"
+#include "../renderercommon/tr_colorblind.h"
 
 #if defined (_WIN32)
 #include <windows.h>
@@ -5527,7 +5528,7 @@ void vk_create_post_process_pipeline( int program_index, uint32_t width, uint32_
 	VkDynamicState dynamic_scissor = VK_DYNAMIC_STATE_SCISSOR;
 	VkViewport viewport;
 	VkRect2D scissor;
-	VkSpecializationMapEntry spec_entries[16];
+	VkSpecializationMapEntry spec_entries[26];
 	VkSpecializationInfo frag_spec_info;
 	VkPipeline *pipeline;
 	VkShaderModule fsmodule;
@@ -5554,7 +5555,10 @@ void vk_create_post_process_pipeline( int program_index, uint32_t width, uint32_
 		float bloom_scene_saturation;
 		float bloom_scene_intensity;
 		float bloom_round_bias;
+		int color_blind;
+		float color_blind_rows[3][3];
 	} frag_spec_data;
+	int i;
 
 	switch ( program_index ) {
 		case 1:
@@ -5705,6 +5709,7 @@ void vk_create_post_process_pipeline( int program_index, uint32_t width, uint32_
 		}
 	}
 	frag_spec_data.greyscale = r_greyscale->value;
+	frag_spec_data.color_blind = R_ColorBlindRows( r_colorBlind->integer, r_colorBlindStrength->value, frag_spec_data.color_blind_rows );
 	if ( program_index == 8 || program_index == 9 ) {
 		frag_spec_data.gamma = 1.0f;
 		frag_spec_data.overbright = 1.0f / tr.identityLight;
@@ -5796,7 +5801,17 @@ void vk_create_post_process_pipeline( int program_index, uint32_t width, uint32_
 	spec_entries[15].offset = offsetof(struct FragSpecData, bloom_round_bias);
 	spec_entries[15].size = sizeof(frag_spec_data.bloom_round_bias);
 
-	frag_spec_info.mapEntryCount = 16;
+	spec_entries[16].constantID = 16;
+	spec_entries[16].offset = offsetof( struct FragSpecData, color_blind );
+	spec_entries[16].size = sizeof( frag_spec_data.color_blind );
+
+	for ( i = 0; i < 9; i++ ) {
+		spec_entries[17 + i].constantID = 17 + i;
+		spec_entries[17 + i].offset = offsetof( struct FragSpecData, color_blind_rows ) + i * sizeof( float );
+		spec_entries[17 + i].size = sizeof( float );
+	}
+
+	frag_spec_info.mapEntryCount = 26;
 	frag_spec_info.pMapEntries = spec_entries;
 	frag_spec_info.dataSize = sizeof( frag_spec_data );
 	frag_spec_info.pData = &frag_spec_data;
