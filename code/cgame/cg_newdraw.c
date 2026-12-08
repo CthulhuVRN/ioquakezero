@@ -2478,7 +2478,7 @@ static void CG_DrawDuelPlayerWins(rectDef_t *rect, float scale, vec4_t color, in
     const char *s;
     if (!CG_DuelStatShown(ds)) return;
     if (ds->clientNum < 0 || ds->clientNum >= MAX_CLIENTS) return;
-    s = va("%i", cgs.clientinfo[ds->clientNum].wins);
+    s = va("%i/%i", cgs.clientinfo[ds->clientNum].wins, cgs.clientinfo[ds->clientNum].losses);
     CG_OwnerDrawText(CG_OwnerDrawAlignX(rect, s, scale, align), rect->y, scale, color, s, 0, 0, textStyle);
 }
 
