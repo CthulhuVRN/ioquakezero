@@ -1125,10 +1125,7 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
     cg.time = serverTime;
     cg.demoPlayback = demoPlayback;
 
-    {
-        int levelTimerMsec;
-        CG_GetLevelTimerMsec(&levelTimerMsec);
-    }
+    CG_GetLevelTimerMsec(&cg.levelTimerMsec);
 
     CG_UpdateCvars();
     CG_RunSaveNotices();

@@ -554,6 +554,7 @@ typedef struct teamStatsRow_s {
 
 typedef struct {
     int clientFrame;
+    int levelTimerMsec;
 
     int clientNum;
 
@@ -1884,7 +1885,6 @@ void CG_LastChatCommand(void);
 void CG_LastChatCommand2(void);
 void CG_SetKeyCatcher(void);
 void CG_ClearKeyCatcher(void);
-int  CG_GetActiveFrame(void);
 
 void        CG_RaceInit(int fullReset);
 int         CG_RaceCheckpointsLeft(void);

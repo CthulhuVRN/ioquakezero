@@ -1258,7 +1258,7 @@ void Con_Init(void) {
     Cvar_SetHelp("con_scale", "console text scale");
     Cvar_SetHelp("con_speed", "console opening/closing speed");
     Cvar_SetHelp("con_animate", "the text of con_style 1 fades in line by line and slides as it scrolls");
-    Cvar_SetHelp("con_timestamps", "prefixes new console lines with the time");
+    Cvar_SetHelp("con_timestamps", "prefixes new console lines with a time: 1 the match clock, as on the HUD timer, 2 the time since the game started");
 
     Field_Clear(&g_consoleField);
     g_consoleField.widthInChars = g_console_field_width;
@@ -1369,7 +1369,7 @@ void CL_ConsolePrint(char* txt) {
         int minutes, seconds, millis;
         char *p;
 
-        time_ms = cls.realtime;
+        time_ms = (cgvm && con_timestamps->integer == 1) ? (int)VM_Call(cgvm, CG_LEVEL_TIMER) : cls.realtime;
         time_sec = time_ms / 1000.0f;
         minutes = (int)time_sec / 60;
         seconds = (int)(time_sec - minutes * 60.0f);

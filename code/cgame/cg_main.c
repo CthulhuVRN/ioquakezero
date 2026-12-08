@@ -85,8 +85,8 @@ Q_EXPORT intptr_t vmMain(int command, intptr_t arg0, intptr_t arg1, intptr_t arg
         case CG_CLEAR_KEY_CATCHER:
             CG_ClearKeyCatcher();
             return 0;
-        case CG_GET_ACTIVE_FRAME:
-            return CG_GetActiveFrame();
+        case CG_LEVEL_TIMER:
+            return cg.levelTimerMsec;
         case CG_CHAT_BAR_Y:
             fi.f = CG_ChatBarY();
             return fi.i;
@@ -1124,10 +1124,6 @@ void CG_ClearKeyCatcher(void) {
     if (cg.keyCatcherActive != 0) {
         cg.keyCatcherActive = 0;
     }
-}
-
-int CG_GetActiveFrame(void) {
-    return cg.clientFrame;
 }
 
 const char* CG_FormatRaceTime(int msec) {
