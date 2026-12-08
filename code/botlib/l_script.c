@@ -315,7 +315,8 @@ int PS_ReadEscapeCharacter(script_t* script, char* ch) {
                     c = c - 'a' + 10;
                 else
                     break;
-                val = (val << 4) + c;
+                if (val <= 0xFF)
+                    val = (val << 4) + c;
             }
             script->script_p--;
             if (val > 0xFF) {
@@ -335,7 +336,8 @@ int PS_ReadEscapeCharacter(script_t* script, char* ch) {
                     c = c - '0';
                 else
                     break;
-                val = val * 10 + c;
+                if (val <= 0xFF)
+                    val = val * 10 + c;
             }
             script->script_p--;
             if (val > 0xFF) {
@@ -453,7 +455,7 @@ void NumberValue(char* string, int subtype, unsigned long int* intvalue, float* 
             }
             string++;
         }
-        *intvalue = (unsigned long)*floatvalue;
+        *intvalue = (*floatvalue >= 0.0f && *floatvalue < (float)ULONG_MAX) ? (unsigned long)*floatvalue : 0;
     }
     else if (subtype & TT_DECIMAL) {
         while (*string)
@@ -826,7 +828,7 @@ void StripDoubleQuotes(char* string) {
     if (*string == '\"') {
         memmove(string, string + 1, strlen(string));
     }
-    if (string[strlen(string) - 1] == '\"') {
+    if (*string && string[strlen(string) - 1] == '\"') {
         string[strlen(string) - 1] = '\0';
     }
 }
@@ -834,7 +836,7 @@ void StripSingleQuotes(char* string) {
     if (*string == '\'') {
         memmove(string, string + 1, strlen(string));
     }
-    if (string[strlen(string) - 1] == '\'') {
+    if (*string && string[strlen(string) - 1] == '\'') {
         string[strlen(string) - 1] = '\0';
     }
 }
