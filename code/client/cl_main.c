@@ -2855,13 +2855,16 @@ void CL_ConnectionlessPacket(netadr_t from, msg_t* msg) {
             Com_DPrintf("Unwanted challenge response received. Ignored.\n");
             return;
         }
+        if (!NET_CompareAdr(from, clc.serverAddress)) {
+            Com_DPrintf("challengeResponse from unexpected address %s. Ignored.\n", NET_AdrToStringwPort(from));
+            return;
+        }
 
         clc.challenge = atoi(Cmd_Argv(1));
         clc.state = CA_CHALLENGING;
         clc.connectPacketCount = 0;
         clc.connectTime = -99999;
 
-        clc.serverAddress = from;
         Com_DPrintf("challengeResponse: %d\n", clc.challenge);
         return;
     }
