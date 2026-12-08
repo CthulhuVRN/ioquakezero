@@ -88,6 +88,10 @@ void RE_RemapShader(const char *shaderName, const char *newShaderName, const cha
 	}
 }
 
+static byte R_ColorByte( float f ) {
+	return ( f > -2147483648.0f && f < 2147483648.0f ) ? (byte)(int)f : 0;
+}
+
 static qboolean ParseVector( const char **text, int count, float *v ) {
 	const char	*token;
 	int		i;
@@ -770,9 +774,9 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 				VectorClear( color );
 
 				ParseVector( text, 3, color );
-				stage->bundle[0].constantColor.rgba[0] = 255 * color[0];
-				stage->bundle[0].constantColor.rgba[1] = 255 * color[1];
-				stage->bundle[0].constantColor.rgba[2] = 255 * color[2];
+				stage->bundle[0].constantColor.rgba[0] = R_ColorByte(255 * color[0]);
+				stage->bundle[0].constantColor.rgba[1] = R_ColorByte(255 * color[1]);
+				stage->bundle[0].constantColor.rgba[2] = R_ColorByte(255 * color[2]);
 
 				stage->bundle[0].rgbGen = CGEN_CONST;
 			}
@@ -834,7 +838,7 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			else if ( !Q_stricmp( token, "const" ) )
 			{
 				token = COM_ParseExt( text, qfalse );
-				stage->bundle[0].constantColor.rgba[3] = 255 * Q_atof( token );
+				stage->bundle[0].constantColor.rgba[3] = R_ColorByte(255 * Q_atof( token ));
 				stage->bundle[0].alphaGen = AGEN_CONST;
 			}
 			else if ( !Q_stricmp( token, "identity" ) )

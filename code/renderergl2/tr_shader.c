@@ -39,6 +39,10 @@ static char** shaderTextHashTable[MAX_SHADERTEXT_HASH];
 #ifdef __GNUCC__
 #warning TODO : check if long is ok here
 #endif
+static byte R_ColorByte(float f) {
+    return (f > -2147483648.0f && f < 2147483648.0f) ? (byte)(int)f : 0;
+}
+
 static long generateHashValue(const char* fname, const int size) {
     int i;
     long hash;
@@ -838,9 +842,9 @@ static qboolean ParseStage(shaderStage_t* stage, char** text) {
                 VectorClear(color);
 
                 ParseVector(text, 3, color);
-                stage->constantColor[0] = 255 * color[0];
-                stage->constantColor[1] = 255 * color[1];
-                stage->constantColor[2] = 255 * color[2];
+                stage->constantColor[0] = R_ColorByte(255 * color[0]);
+                stage->constantColor[1] = R_ColorByte(255 * color[1]);
+                stage->constantColor[2] = R_ColorByte(255 * color[2]);
 
                 stage->rgbGen = CGEN_CONST;
             } else if (!Q_stricmp(token, "identity")) {
@@ -886,7 +890,7 @@ static qboolean ParseStage(shaderStage_t* stage, char** text) {
                 stage->alphaGen = AGEN_WAVEFORM;
             } else if (!Q_stricmp(token, "const")) {
                 token = COM_ParseExt(text, qfalse);
-                stage->constantColor[3] = 255 * atof(token);
+                stage->constantColor[3] = R_ColorByte(255 * atof(token));
                 stage->alphaGen = AGEN_CONST;
             } else if (!Q_stricmp(token, "identity")) {
                 stage->alphaGen = AGEN_IDENTITY;
