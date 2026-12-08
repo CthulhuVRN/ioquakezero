@@ -41,3 +41,8 @@ jobs:
           aws s3 cp "$f" "s3://ioquakelive/launcher/$f" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control "max-age=300" --only-show-errors
         done
         echo "estable: $(jq -r .tag_name release-latest.json), con previews: $(jq -r '.[0].tag_name' release-beta.json)"
+        if ! aws s3api head-object --bucket ioquakelive --key launcher/temporada.txt --endpoint-url "$R2_ENDPOINT" > /dev/null 2>&1; then
+          printf 'auto\n' > temporada.txt
+          aws s3 cp temporada.txt "s3://ioquakelive/launcher/temporada.txt" --endpoint-url "$R2_ENDPOINT" --content-type text/plain --cache-control "max-age=300" --only-show-errors
+          echo "temporada.txt creado en auto"
+        fi
