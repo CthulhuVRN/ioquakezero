@@ -2651,10 +2651,10 @@ void CG_Player(centity_t* cent) {
         powerup.origin[2] += -24 + (float)t * 80 / 500;
         if (t > 400) {
             c = (float)(t - 1000) * 0xff / 100;
-            powerup.shaderRGBA[0] = 0xff - c;
-            powerup.shaderRGBA[1] = 0xff - c;
-            powerup.shaderRGBA[2] = 0xff - c;
-            powerup.shaderRGBA[3] = 0xff - c;
+            powerup.shaderRGBA[0] = (byte)(int)(0xff - c);
+            powerup.shaderRGBA[1] = (byte)(int)(0xff - c);
+            powerup.shaderRGBA[2] = (byte)(int)(0xff - c);
+            powerup.shaderRGBA[3] = (byte)(int)(0xff - c);
         } else {
             powerup.shaderRGBA[0] = 0xff;
             powerup.shaderRGBA[1] = 0xff;
