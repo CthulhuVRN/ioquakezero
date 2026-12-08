@@ -415,8 +415,10 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_forceBlueTeamModel", "model the blue team is drawn with, for spectators"},
     {"cg_enemyHeadColor", "colour of the forced enemy model's head, as 0xRRGGBBAA"},
     {"cg_enemyUpperColor", "colour of the forced enemy model's torso, as 0xRRGGBBAA"},
-    {"cg_enemyOutline", "thin outline around enemy models, only where they can be seen: 0 off, 1 thin, 2 medium"},
+    {"cg_enemyOutline", "outline around enemy models, only where they can be seen: 0 off, 1 thin, 2 medium, 3 thick\n"
+                        "(about 1.4, 2.2 and 3.2 screen pixels at any distance)"},
     {"cg_enemyOutlineColor", "colour of the enemy outline, as 0xRRGGBBAA"},
+    {"cg_enemyOutlineEdge", "1 adds a dark rim one pixel outside the enemy outline"},
     {"cg_enemyLowerColor", "colour of the forced enemy model's legs, as 0xRRGGBBAA"},
     {"cg_teamHeadColor", "colour of the forced teammate model's head, as 0xRRGGBBAA"},
     {"cg_teamUpperColor", "colour of the forced teammate model's torso, as 0xRRGGBBAA"},

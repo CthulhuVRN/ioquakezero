@@ -2347,29 +2347,58 @@ void CG_Draw3DPlayerModel(int clientNum, int torsoAnim, float x, float y, float 
     trap_R_RenderScene(&refdef);
 }
 
-static void CG_AddEnemyOutline(const refEntity_t* part, const centity_t* cent, qboolean enemy) {
+static qhandle_t CG_EnemyOutlineShader(float want) {
     static const float widths[] = {0.4f, 0.6f, 0.9f, 1.3f, 1.8f, 2.5f, 3.5f, 5.0f};
-    refEntity_t outline;
-    float perUnit, want;
-    int packed, i;
+    int i;
 
-    if (!cg_enemyOutline.integer || !enemy || !part->hModel || cent->currentState.number == cg.snap->ps.clientNum ||
-        (cent->currentState.eFlags & EF_DEAD) || (cent->currentState.powerups & (1 << PW_INVIS))) {
-        return;
+    if (cgs.media.enemyOutlineSmooth[0]) {
+        float step = 0.25f;
+
+        i = 0;
+        while (i < (int)ARRAY_LEN(cgs.media.enemyOutlineSmooth) - 1 && want > step * 1.0724f) {
+            step *= 1.15f;
+            i++;
+        }
+        return cgs.media.enemyOutlineSmooth[i];
     }
-
-    perUnit = cg.refdef.height * 0.5f / tan(DEG2RAD(cg.refdef.fov_y * 0.5f));
-    want = (cg_enemyOutline.integer > 1 ? 2.2f : 1.4f) * Distance(cg.refdef.vieworg, part->origin) / perUnit;
     i = 0;
     while (i < (int)ARRAY_LEN(widths) - 1 && widths[i] < want) {
         i++;
     }
+    return cgs.media.enemyOutlineShader[i];
+}
+
+static void CG_AddEnemyOutline(const refEntity_t* part, const centity_t* cent, qboolean enemy) {
+    static const float pixels[] = {0.0f, 1.4f, 2.2f, 3.2f};
+    refEntity_t outline;
+    float perUnit, unitsPerPixel;
+    int packed, level;
+
+    level = cg_enemyOutline.integer;
+    if (level <= 0 || !enemy || !part->hModel || cent->currentState.number == cg.snap->ps.clientNum ||
+        (cent->currentState.eFlags & EF_DEAD) || (cent->currentState.powerups & (1 << PW_INVIS))) {
+        return;
+    }
+    if (level > 3) {
+        level = 3;
+    }
+
+    perUnit = cg.refdef.height * 0.5f / tan(DEG2RAD(cg.refdef.fov_y * 0.5f));
+    unitsPerPixel = Distance(cg.refdef.vieworg, part->origin) / perUnit;
 
     outline = *part;
-    outline.customShader = cgs.media.enemyOutlineShader[i];
     outline.customSkin = 0;
     outline.renderfx = (outline.renderfx & ~RF_SHADOW_PLANE) | RF_NOSHADOW;
     packed = cg_enemyOutlineColor.integer;
+
+    if (cg_enemyOutlineEdge.integer) {
+        outline.customShader = CG_EnemyOutlineShader((pixels[level] + 1.0f) * unitsPerPixel);
+        outline.shaderRGBA[0] = outline.shaderRGBA[1] = outline.shaderRGBA[2] = 0;
+        outline.shaderRGBA[3] = packed & 0xff;
+        trap_R_AddRefEntityToScene(&outline);
+    }
+
+    outline.customShader = CG_EnemyOutlineShader(pixels[level] * unitsPerPixel);
     outline.shaderRGBA[0] = (packed >> 24) & 0xff;
     outline.shaderRGBA[1] = (packed >> 16) & 0xff;
     outline.shaderRGBA[2] = (packed >> 8) & 0xff;

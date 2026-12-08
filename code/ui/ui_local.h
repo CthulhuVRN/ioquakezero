@@ -31,9 +31,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 extern vmCvar_t ui_background;
 
-
-
-
 extern vmCvar_t ui_arenasFile;
 extern vmCvar_t ui_botsFile;
 
@@ -478,6 +475,9 @@ typedef struct {
     int realWeapon;
 
     qboolean customColor;
+    int outlineLevel;
+    unsigned int outlineColor;
+    qboolean outlineEdge;
     int headColor;
     int torsoColor;
     int legsColor;

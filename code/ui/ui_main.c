@@ -5873,6 +5873,15 @@ static void UI_RegisterCrosshairCvars(void) {
         {"cg_crosshairVerticalLength", "6"},
         {"cg_crosshairOuterVertical", "0"},
         {"cg_crosshairOuterVerticalLength", "3"},
+        {"cg_enemyOutlineEdge", "0"},
+        {"cg_damagePlumScale", "1"},
+        {"cg_damagePlumOutline", "0"},
+        {"cg_damagePlumColor", "0xFFFFFFFF"},
+        {"cg_damagePlumOutlineColor", "0x000000FF"},
+        {"cg_damagePlumStackWeapons", "g mg sg gl rl lg rg pg bfg gh cg ng pl hmg"},
+        {"cg_damagePlumPosition", "0"},
+        {"cg_damagePlumMotion", "0"},
+        {"cg_damagePlumPop", "0"},
     };
     int i;
 

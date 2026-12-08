@@ -1328,6 +1328,35 @@ static void ST_DrawBind(int i, float y, const smRect_t* clip) {
     SM_Hit(x, y, w, h, ST_HIT_BIND, i, clip);
 }
 
+static unsigned int ST_ParseHexColor(const char* s, unsigned int fallback) {
+    unsigned int v = 0;
+    int n = 0;
+
+    if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
+        s += 2;
+    }
+    for (; *s && n < 8; s++, n++) {
+        int d;
+
+        if (*s >= '0' && *s <= '9') {
+            d = *s - '0';
+        } else if (*s >= 'a' && *s <= 'f') {
+            d = *s - 'a' + 10;
+        } else if (*s >= 'A' && *s <= 'F') {
+            d = *s - 'A' + 10;
+        } else {
+            return fallback;
+        }
+        v = (v << 4) | (unsigned int)d;
+    }
+    if (n == 6) {
+        v = (v << 8) | 0xFFu;
+    } else if (n != 8) {
+        return fallback;
+    }
+    return v;
+}
+
 static void ST_DrawTeamPreview(int slot, float x, float y, float w, float h) {
     static const char* const models[2] = {"cg_forceTeamModel", "cg_forceEnemyModel"};
     static const char* const skins[2] = {"cg_forceTeamSkin", "cg_forceEnemySkin"};
@@ -1374,6 +1403,15 @@ static void ST_DrawTeamPreview(int slot, float x, float y, float w, float h) {
     pi->headColor = ST_ModelTint(head[slot]);
     pi->torsoColor = ST_ModelTint(upper[slot]);
     pi->legsColor = ST_ModelTint(lower[slot]);
+    pi->outlineLevel = 0;
+    if (slot == 1) {
+        char col[32];
+
+        pi->outlineLevel = (int)trap_Cvar_VariableValue("cg_enemyOutline");
+        trap_Cvar_VariableStringBuffer("cg_enemyOutlineColor", col, sizeof(col));
+        pi->outlineColor = ST_ParseHexColor(col, 0xFF3030FFu);
+        pi->outlineEdge = trap_Cvar_VariableValue("cg_enemyOutlineEdge") != 0.0f;
+    }
 
     SM_DrawPlayerIn(pi, x, y + 14, w, h - 44);
 
