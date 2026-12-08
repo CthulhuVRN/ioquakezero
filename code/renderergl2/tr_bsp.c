@@ -1499,6 +1499,31 @@ void R_MovePatchSurfacesToHunk(void) {
     }
 }
 
+static void R_CheckSurfaceRanges(const dsurface_t* ds, unsigned totalVerts, unsigned totalIndexes) {
+    int type = LittleLong(ds->surfaceType);
+    unsigned firstVert = (unsigned)LittleLong(ds->firstVert);
+
+    if (type == MST_PATCH) {
+        int width = LittleLong(ds->patchWidth);
+        int height = LittleLong(ds->patchHeight);
+
+        if (width < 0 || height < 0 || (uint64_t)firstVert + (uint64_t)width * height > totalVerts) {
+            ri.Error(ERR_DROP, "R_LoadSurfaces: bad patch verts in %s", s_worldData.name);
+        }
+    } else if (type == MST_PLANAR || type == MST_TRIANGLE_SOUP) {
+        unsigned numVerts = (unsigned)LittleLong(ds->numVerts);
+        unsigned firstIndex = (unsigned)LittleLong(ds->firstIndex);
+        unsigned numIndexes = (unsigned)LittleLong(ds->numIndexes);
+
+        if ((uint64_t)firstVert + numVerts > totalVerts) {
+            ri.Error(ERR_DROP, "R_LoadSurfaces: bad verts in %s", s_worldData.name);
+        }
+        if ((uint64_t)firstIndex + numIndexes + (3 - numIndexes % 3) % 3 > totalIndexes) {
+            ri.Error(ERR_DROP, "R_LoadSurfaces: bad indexes in %s", s_worldData.name);
+        }
+    }
+}
+
 static void R_LoadSurfaces(lump_t* surfs, lump_t* verts, lump_t* indexLump) {
     dsurface_t* in;
     msurface_t* out;
@@ -1546,6 +1571,11 @@ static void R_LoadSurfaces(lump_t* surfs, lump_t* verts, lump_t* indexLump) {
             if (size != sizeof(float) * 3 * (verts->filelen / sizeof(*dv)))
                 ri.Error(ERR_DROP, "Bad size for %s (%i, expected %i)!", filename, size, (int)((sizeof(float)) * 3 * (verts->filelen / sizeof(*dv))));
         }
+    }
+
+    in = (void*)(fileBase + surfs->fileofs);
+    for (i = 0; i < count; i++, in++) {
+        R_CheckSurfaceRanges(in, verts->filelen / sizeof(*dv), indexLump->filelen / sizeof(*indexes));
     }
 
     in = (void*)(fileBase + surfs->fileofs);
