@@ -1046,6 +1046,7 @@ char* ClientConnect(int clientNum, qboolean firstTime, qboolean isBot) {
     }
 
     if (firstTime && !isBot && !trap_VerifySteamAuth(clientNum)) {
+        client->pers.connected = CON_DISCONNECTED;
         return "Failed to verify Steam auth token";
     }
 
