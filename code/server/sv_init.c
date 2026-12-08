@@ -265,7 +265,12 @@ void SV_ChangeMaxClients(void) {
 
     for (i = 0; i < count; i++) {
         if (oldClients[i].state >= CS_CONNECTED) {
+            netchan_buffer_t** end;
+
             svs.clients[i] = oldClients[i];
+            for (end = &svs.clients[i].netchan_start_queue; *end; end = &(*end)->next) {
+            }
+            svs.clients[i].netchan_end_queue = end;
         }
     }
 
