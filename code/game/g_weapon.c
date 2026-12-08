@@ -995,9 +995,9 @@ static void KamikazeShockWave(vec3_t origin, gentity_t* attacker, float damage, 
 
 static void KamikazeDamage(gentity_t* self) {
     int i;
-    float t;
+    float t, ratio;
     gentity_t* ent;
-    vec3_t newangles;
+    vec3_t newangles, dir;
 
     self->count += 100;
 
@@ -1016,9 +1016,7 @@ static void KamikazeDamage(gentity_t* self) {
     }
     self->nextthink = level.time + 100;
 
-    newangles[0] = crandom() * 2;
-    newangles[1] = crandom() * 2;
-    newangles[2] = 0;
+    VectorCopy(self->movedir, newangles);
     for (i = 0; i < MAX_CLIENTS; i++) {
         ent = &g_entities[i];
         if (!ent->inuse)
@@ -1026,10 +1024,22 @@ static void KamikazeDamage(gentity_t* self) {
         if (!ent->client)
             continue;
 
+        VectorSubtract(ent->client->ps.origin, self->s.pos.trBase, dir);
+        ratio = 1.0f - VectorLength(dir) / g_kamiAttenuate.value;
+        if (ratio < g_kamiMinRatio.value) {
+            ratio = g_kamiMinRatio.value;
+        }
+        if (ratio == 0.0f) {
+            continue;
+        }
+        newangles[0] = crandom() * 2 * ratio;
+        newangles[1] = crandom() * 2 * ratio;
+        newangles[2] = 0;
+
         if (ent->client->ps.groundEntityNum != ENTITYNUM_NONE) {
-            ent->client->ps.velocity[0] += crandom() * 120;
-            ent->client->ps.velocity[1] += crandom() * 120;
-            ent->client->ps.velocity[2] = 30 + random() * 25;
+            ent->client->ps.velocity[0] += crandom() * ratio * 120;
+            ent->client->ps.velocity[1] += crandom() * ratio * 120;
+            ent->client->ps.velocity[2] = 25 * ratio * random() + ratio * 30;
         }
 
         ent->client->ps.delta_angles[0] += ANGLE2SHORT(newangles[0] - self->movedir[0]);
