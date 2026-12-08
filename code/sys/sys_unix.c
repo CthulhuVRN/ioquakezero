@@ -1256,16 +1256,40 @@ qboolean Sys_LauncherHandoff(int argc, char** argv) {
     return Sys_StartLauncher(argc, argv, LAUNCHER_WAIT_MS);
 }
 
+static void Sys_HoldGameLock(const char* path) {
+    struct stat st;
+    int fd = open(path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    int tries;
+
+    if (fd < 0) {
+        return;
+    }
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != getuid()) {
+        close(fd);
+        return;
+    }
+    for (tries = 0; tries < 5; tries++) {
+        if (flock(fd, LOCK_EX | LOCK_NB) == 0) {
+            return;
+        }
+        usleep(20000);
+    }
+    close(fd);
+}
+
 void Sys_GameLock(void) {
     const char* dir = getenv("XDG_RUNTIME_DIR");
+    const char* tmp = getenv("TMPDIR");
     char path[MAX_OSPATH];
-    int fd;
 
-    Com_sprintf(path, sizeof(path), "%s/ioquakelive-game.lock", dir && dir[0] ? dir : "/tmp");
-    fd = open(path, O_RDWR | O_CREAT, 0600);
-    if (fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) != 0) {
-        close(fd);
+    if (dir && dir[0]) {
+        Com_sprintf(path, sizeof(path), "%s/ioquakelive-game.lock", dir);
+        Sys_HoldGameLock(path);
+        return;
     }
+    Com_sprintf(path, sizeof(path), "%s/ioquakelive-game-%u.lock", tmp && tmp[0] ? tmp : "/tmp", (unsigned)getuid());
+    Sys_HoldGameLock(path);
+    Sys_HoldGameLock("/tmp/ioquakelive-game.lock");
 }
 
 static qboolean sys_launcherOpened;
