@@ -277,6 +277,9 @@ typedef struct {
     int       doFade;
     int       pad_78;
     int       active;
+    float     holdMs;
+    int       stacks;
+    int       popTime;
 } floatingEffect_t;
 
 #define MAX_SPEC_ITEM_TIMERS 10
@@ -1968,6 +1971,9 @@ float CG_Text_Width_Font(const char* text, float scale, int limit, fontInfo_t* f
 float CG_Text_Height_Font(const char* text, float scale, int limit, fontInfo_t* font);
 void CG_DrawText_DC(float x, float y, float scale, vec4_t color, const char* text, float adjust, int limit, int style, int fontIndex);
 void CG_DrawText(float x, float y, int fontIndex, float scale, vec4_t color, const char *text, float adjust, int maxChars, int textStyle);
+void CG_DrawTextOutlined(float x, float y, int fontIndex, float scale, const vec4_t color, const char *text, int outlinePixels,
+                         const float *outlineRGB);
+void CG_ParseHexRGB(const char *text, float *rgb);
 int CG_DrawTextWidth(const char *text, float scale, int limit, int fontIndex);
 int CG_DrawTextHeight(const char *text, float scale, int limit, int fontIndex);
 int CG_DrawTextLineHeight(float scale, int fontIndex);
@@ -2135,6 +2141,7 @@ void CG_LightningBoltBeam(vec3_t start, vec3_t end);
 
 void CG_ScorePlum(int client, vec3_t org, int score);
 void CG_DamagePlum(int damage, int weapon, vec3_t org);
+void CG_DamagePlumKill(void);
 
 floatingEffect_t* CG_AllocFloatingEffect(void);
 qboolean CG_ProjectFloatingEffect(const vec3_t point, float* x, float* y);
@@ -2450,6 +2457,14 @@ extern vmCvar_t cg_crosshairOuterVerticalLength;
 extern vmCvar_t cg_gunSkin;
 extern vmCvar_t cg_damagePlumStack;
 extern vmCvar_t cg_damagePlumStackTime;
+extern vmCvar_t cg_damagePlumScale;
+extern vmCvar_t cg_damagePlumOutline;
+extern vmCvar_t cg_damagePlumColor;
+extern vmCvar_t cg_damagePlumOutlineColor;
+extern vmCvar_t cg_damagePlumStackWeapons;
+extern vmCvar_t cg_damagePlumPosition;
+extern vmCvar_t cg_damagePlumMotion;
+extern vmCvar_t cg_damagePlumPop;
 extern vmCvar_t cg_fullbright;
 extern vmCvar_t cg_damageSound;
 extern vmCvar_t cg_stackHitSounds;

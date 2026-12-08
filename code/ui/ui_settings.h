@@ -76,6 +76,9 @@ typedef struct {
 
 #define ST_ONLY_CLASSIC 1
 #define ST_ONLY_CUSTOM 2
+#define ST_ONLY_PLUMSTACK 3
+#define ST_ONLY_PLUMCUSTOM 4
+#define ST_ONLY_PLUMOUTLINE 5
 
 int UI_SettingsCount(void);
 const stCvar_t* UI_SettingsAt(int i);

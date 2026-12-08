@@ -229,14 +229,35 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_damagePlumColorStyle", "colour of the damage numbers\n"
                                 HV("1") "One colour that fades\n"
                                 HV("2") "By damage\n"
-                                HV("3") "By weapon"},
-    {"cg_damagePlumStack", "add up the damage numbers of hits that land close together, so sustained fire shows one growing number; a shot that hit several players at once keeps separate numbers"},
+                                HV("3") "By weapon\n"
+                                HV("4") "Custom, " HC("cg_damagePlumColor") ""},
+    {"cg_damagePlumStack", "how damage numbers of hits close together are shown\n"
+                           HV("0") "One number per hit\n"
+                           HV("1") "Combine: each hit replaces the recent numbers with one new number (OSP)\n"
+                           HV("2") "Grow in place: one number stays still and counts up, then floats away\n"
+                           HV("3") "Total only: nothing until the hits stop, then the total"},
     {"vid_xpos", "horizontal position of the window, saved when you move it; with " HC("vid_ypos") " at 0 too, the system places the window"},
     {"vid_ypos", "vertical position of the window, saved when you move it"},
     {"winkey_disable", "the Windows key does nothing while the game window has focus; Alt+Tab still works"},
     {"cg_damageReport", "Clan Arena: at the end of each round, prints the damage you gave and took against each player, with the health and armor they had left"},
     {"g_caKeepStats", "Clan Arena: a player who switches teams during the match keeps their score and statistics"},
-    {"cg_damagePlumStackTime", "how long " HC("cg_damagePlumStack") " keeps adding up damage, in milliseconds"},
+    {"cg_damagePlumStackTime", "how long " HC("cg_damagePlumStack") " waits for the next hit, in milliseconds;\n"
+                               "grow and total stacks also end when you stop firing that weapon or get a kill"},
+    {"cg_damagePlumStackWeapons", "weapons whose damage numbers stack, by short names (g mg sg gl rl lg rg pg bfg gh cg ng pl hmg);\n"
+                                  "other weapons show one number per hit"},
+    {"cg_damagePlumMotion", "how damage numbers move\n"
+                            HV("0") "Float up, slow down, sink back a little (stock)\n"
+                            HV("1") "Pop and fall: a small hop, then they fall and fan out\n"
+                            HV("2") "Rise straight up at an even speed\n"
+                            HV("3") "Still: stay put and only fade"},
+    {"cg_damagePlumPop", "damage numbers pop in: 1.6x size shrinking to normal in 150 ms"},
+    {"cg_damagePlumPosition", "where damage numbers appear\n"
+                              HV("0") "Scattered around the top of the player hit\n"
+                              HV("1") "One steady spot higher above the head"},
+    {"cg_damagePlumScale", "size of the damage numbers, 1 = normal, 0.5 to 4"},
+    {"cg_damagePlumOutline", "outline around the damage numbers, in screen pixels, 0 to 4; 0 = none"},
+    {"cg_damagePlumOutlineColor", "colour of the damage-number outline, 0xRRGGBBAA; default black"},
+    {"cg_damagePlumColor", "colour of the damage numbers when " HC("cg_damagePlumColorStyle") " is 4, 0xRRGGBBAA"},
     {"cg_levelTimerDirection", "the match clock\n"
                                HV("0") "Counts up\n"
                                HV("1") "Counts down when there is a time limit"},

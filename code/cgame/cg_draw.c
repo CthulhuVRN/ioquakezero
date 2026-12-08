@@ -315,6 +315,65 @@ void CG_DrawText(float x, float y, int fontIndex, float scale, vec4_t color,
 	CG_PaintText(x, y, fontIndex, scale, color, text, maxChars, textStyle);
 }
 
+void CG_ParseHexRGB(const char *text, float *rgb) {
+	CH_ParseRGB(text, rgb);
+}
+
+void CG_DrawTextOutlined(float x, float y, int fontIndex, float scale, const vec4_t color, const char *text,
+                         int outlinePixels, const float *outlineRGB) {
+	int efont = CG_EngineFont(fontIndex);
+	float size = CG_FontPixelSize(efont, scale);
+	float sx = x, sy = y;
+	vec4_t black;
+	int k, copies, n, h;
+	int ox[16], oy[16];
+
+	if (!text || !*text)
+		return;
+
+	CG_TextToScreen(&sx, &sy);
+	n = outlinePixels;
+	if (n > 4)
+		n = 4;
+	if (n > 0) {
+		if (outlineRGB) {
+			black[0] = outlineRGB[0];
+			black[1] = outlineRGB[1];
+			black[2] = outlineRGB[2];
+		} else {
+			black[0] = black[1] = black[2] = 0.0f;
+		}
+		black[3] = color ? color[3] : 1.0f;
+		h = (n + 1) / 2;
+		copies = 0;
+		ox[copies] = -n; oy[copies++] = -n;
+		ox[copies] = 0;  oy[copies++] = -n;
+		ox[copies] = n;  oy[copies++] = -n;
+		ox[copies] = -n; oy[copies++] = 0;
+		ox[copies] = n;  oy[copies++] = 0;
+		ox[copies] = -n; oy[copies++] = n;
+		ox[copies] = 0;  oy[copies++] = n;
+		ox[copies] = n;  oy[copies++] = n;
+		if (n >= 3) {
+			ox[copies] = -h; oy[copies++] = -n;
+			ox[copies] = h;  oy[copies++] = -n;
+			ox[copies] = -h; oy[copies++] = n;
+			ox[copies] = h;  oy[copies++] = n;
+			ox[copies] = -n; oy[copies++] = -h;
+			ox[copies] = -n; oy[copies++] = h;
+			ox[copies] = n;  oy[copies++] = -h;
+			ox[copies] = n;  oy[copies++] = h;
+		}
+		for (k = 0; k < copies; k++) {
+			trap_R_SetColor(black);
+			trap_R_Font_DrawString((int)sx + ox[k], (int)sy + oy[k], text, efont, size, -1, NULL, TEXT_NORECOLOR);
+		}
+	}
+	trap_R_SetColor(color);
+	trap_R_Font_DrawString((int)sx, (int)sy, text, efont, size, -1, NULL, 0);
+	trap_R_SetColor(NULL);
+}
+
 int CG_DrawTextWidth(const char *text, float scale, int limit, int fontIndex) {
 	int w = 0;
 	CG_MeasureText(text, scale, fontIndex, limit, &w, NULL);

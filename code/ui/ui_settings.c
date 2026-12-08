@@ -519,11 +519,26 @@ static struct {
     float x, y, w, h;
 } stModelBox[2];
 
+static int stTipRow = -1;
+static int stTipShownRow = -1;
+static int stTipSince;
+static float stTipX, stTipY, stTipW, stTipRowH;
+
 static qboolean ST_RowShown(int i) {
     qboolean custom;
 
     if (!stCvars[i].only) {
         return qtrue;
+    }
+    switch (stCvars[i].only) {
+        case ST_ONLY_PLUMSTACK:
+            return (int)trap_Cvar_VariableValue("cg_damagePlumStack") != 0;
+        case ST_ONLY_PLUMCUSTOM:
+            return (int)trap_Cvar_VariableValue("cg_damagePlumColorStyle") == 4;
+        case ST_ONLY_PLUMOUTLINE:
+            return trap_Cvar_VariableValue("cg_damagePlumOutline") > 0.0f;
+        default:
+            break;
     }
     custom = (int)trap_Cvar_VariableValue("cg_crosshairstyle") == CH_STYLE_CUSTOM;
     return stCvars[i].only == ST_ONLY_CUSTOM ? custom : !custom;
@@ -1935,6 +1950,13 @@ static void ST_DrawRow(int i, float y, const smRect_t* clip) {
 
     hovered = SM_In(&row, smMX, smMY) && SM_In(clip, smMX, smMY) && st.select < 0 && st.rgb < 0 &&
               st.model < 0 && st.drag < 0 && st.previewDrag < 0;
+    if (hovered && cv->tip && cv->tip[0]) {
+        stTipRow = i;
+        stTipX = x;
+        stTipY = y;
+        stTipW = w;
+        stTipRowH = h;
+    }
     SM_Fill(x, y, w, h, stLayout[i].odd ? strRowOdd : strRowEven, clip);
     if (SM_TextInside(base, 15, clip)) {
         float tw = cx - x - STR_ROW_PAD - 10;
@@ -2060,10 +2082,47 @@ static void ST_DrawAction(float y, float sectionTop, const smRect_t* clip) {
     SM_Hit(x, y, bw, SM_WEB_BUTTON_H, ST_HIT_ACTION, 0, clip);
 }
 
+static void ST_DrawTip(void) {
+    int starts[SM_MAX_LINES], lens[SM_MAX_LINES];
+    int lines, k;
+    float pad = SM_Len(10.0f), edge = SM_LenBorder(1.0f);
+    float x, y, w, h;
+    const char* tip;
+
+    if (stTipRow != stTipShownRow) {
+        stTipShownRow = stTipRow;
+        stTipSince = uiInfo.uiDC.realTime;
+    }
+    if (stTipRow < 0 || st.binding >= 0 || uiInfo.uiDC.realTime - stTipSince < 350) {
+        return;
+    }
+    tip = stCvars[stTipRow].tip;
+    w = stTipW;
+    lines = SM_Wrap(FONT_SANS, 15, tip, w - 2 * pad, starts, lens);
+    if (lines <= 0) {
+        return;
+    }
+    h = lines * STR_TEXT_LINE + 2 * pad;
+    x = stTipX;
+    y = stTipY + stTipRowH + edge;
+    if (y + h > smBottom - 10) {
+        y = stTipY - h - edge;
+    }
+    SM_Fill(x - edge, y - edge, w + 2 * edge, h + 2 * edge, strSelectHover, NULL);
+    SM_Fill(x, y, w, h, strDialog, NULL);
+    for (k = 0; k < lines; k++) {
+        float tb = SM_Baseline(FONT_SANS, 15, y + pad + k * STR_TEXT_LINE, STR_TEXT_LINE);
+
+        SM_TextRaw(x + pad, tb, FONT_SANS, 15, smText, tip + starts[k], lens[k], qfalse);
+    }
+}
+
 static void ST_DrawPage(void) {
     float frameTop, bottom, y, sectionTop, sectionH;
     smRect_t clip;
     int i;
+
+    stTipRow = -1;
 
     if (!st.fromIngame) {
         UI_Home_Backdrop();
@@ -2818,6 +2877,7 @@ void UI_Settings_Paint(void) {
     }
 
     ST_DrawPage();
+    ST_DrawTip();
     if (st.select >= 0) {
         ST_DrawDropdown();
     }

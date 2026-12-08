@@ -103,7 +103,6 @@ static serverFilter_t serverFilters[] = {
     { "OSP",                   "osp" }
 };
 
-
 void _UI_Init(qboolean);
 void _UI_Shutdown(void);
 void _UI_KeyEvent(int key, qboolean down);
@@ -5539,10 +5538,6 @@ typedef struct {
     void (*update)(void);
 } cvarTable_t;
 
-
-
-
-
 vmCvar_t ui_arenasFile;
 vmCvar_t ui_botsFile;
 vmCvar_t ui_spAwards;
@@ -5662,9 +5657,6 @@ vmCvar_t ui_cg_announcer;
 vmCvar_t ui_singlePlayerActive;
 static cvarTable_t cvarTable[] = {
 
-
-
-
     {&ui_arenasFile, "g_arenasFile", "", CVAR_ROM | CVAR_INIT},
     {&ui_botsFile, "g_botsFile", "", CVAR_ROM | CVAR_INIT},
 
@@ -5770,8 +5762,6 @@ static cvarTable_t cvarTable[] = {
     {&ui_mousePitch, "ui_mousePitch", "0", CVAR_ARCHIVE},
     {&ui_favoriteName, "ui_favoriteName", "", CVAR_ARCHIVE},
     {&ui_favoriteAddress, "ui_favoriteAddress", "", CVAR_ARCHIVE},
-
-
 
     {NULL, "ui_lastServerRefresh_0", "", CVAR_ARCHIVE},
     {NULL, "ui_lastServerRefresh_1", "", CVAR_ARCHIVE},

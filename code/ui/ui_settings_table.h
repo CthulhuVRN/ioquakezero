@@ -5,8 +5,12 @@ static const stOption_t stOpts_r_mode[] = {{"Desktop", "-2"}, {"Custom", "-1"}, 
 static const stOption_t stOpts_r_windowedmode[] = {{"Desktop", "-2"}, {"Custom", "-1"}, {"1024x768", "12"}, {"1152x864", "13"}, {"1280x720", "14"}, {"1280x768", "15"}, {"1280x800", "16"}, {"1280x1024", "17"}, {"1440x900", "18"}, {"1600x900", "19"}, {"1600x1000", "20"}, {"1680x1050", "21"}, {"1600x1200", "22"}, {"1920x1080", "23"}, {"1920x1200", "24"}, {"1920x1440", "25"}, {"2048x1536", "26"}, {"2560x1600", "27"}};
 static const stOption_t stOpts_r_fullscreen[] = {{"Windowed", "0"}, {"Fullscreen", "1"}, {"Borderless", "2"}};
 static const stOption_t stOpts_cg_flagstyle[] = {{"Cloth", "1"}, {"Hologram", "2"}};
-static const stOption_t stOpts_cg_damageplum[] = {{"Off", ""}, {"Variable Damage Weapons", "sg gl rl pg bfg"}, {"All Weapons", "g mg sg gl rl lg rg pg bfg gh cg ng pl hmg"}};
-static const stOption_t stOpts_cg_damageplumcolorstyle[] = {{"One Color Fade", "1"}, {"Damage Colors", "2"}, {"Weapon Colors", "3"}};
+static const stOption_t stOpts_cg_damageplum[] = {{"Off", ""}, {"Splash and Spread (SG GL RL PG BFG)", "sg gl rl pg bfg"}, {"All Weapons", "g mg sg gl rl lg rg pg bfg gh cg ng pl hmg"}};
+static const stOption_t stOpts_cg_damageplumcolorstyle[] = {{"One Color Fade", "1"}, {"Damage Colors", "2"}, {"Weapon Colors", "3"}, {"Custom Color", "4"}};
+static const stOption_t stOpts_cg_damageplumstack[] = {{"Every Hit", "0"}, {"Combine (OSP)", "1"}, {"Grow in Place", "2"}, {"Total Only", "3"}};
+static const stOption_t stOpts_cg_damageplumstackweapons[] = {{"All Weapons", "g mg sg gl rl lg rg pg bfg gh cg ng pl hmg"}, {"Rapid Fire (MG LG PG CG NG HMG)", "mg lg pg cg ng hmg"}, {"Lightning Gun Only", "lg"}, {"LG and Plasma", "lg pg"}};
+static const stOption_t stOpts_cg_damageplumposition[] = {{"Around the Hit", "0"}, {"Above Head", "1"}};
+static const stOption_t stOpts_cg_damageplummotion[] = {{"Float Up", "0"}, {"Pop and Fall", "1"}, {"Rise", "2"}, {"Still", "3"}};
 static const stOption_t stOpts_cg_autoaction[] = {{"None", "0"}, {"Demo", "1"}, {"Screenshot", "2"}, {"Demo & Screenshot", "3"}};
 static const stOption_t stOpts_cl_demorecordmessage[] = {{"Off", "0"}, {"Full", "1"}, {"Short", "2"}};
 static const stOption_t stOpts_cg_teammatenames[] = {{"None", "0"}, {"Targeted", "1"}, {"Always", "2"}};
@@ -168,10 +172,6 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_GAME, "Flag Style", "cg_flagstyle", ST_SELECT, 1.0f, 2.0f, 0.0f, stOpts_cg_flagstyle, 2, "Alter the visual style used for the team flags in CTF based gametypes.", 0},
     {ST_TAB_GAME, "Impact Sparks", "cg_impactsparks", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Customize whether hit players create sparks, and how long they last.", 0},
     {ST_TAB_GAME, "Sparks Velocity", "cg_impactsparksvelocity", ST_RANGE, -128.0f, 128.0f, 8.0f, NULL, 0, "The direction and speed in which impact spark embers float.", 0},
-    {ST_TAB_GAME, "Damage Numbers", "cg_damageplum", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_damageplum, 3, "Toggle whether you see damage numbers as damage is dealt.", 0},
-    {ST_TAB_GAME, "Damage Number Style", "cg_damageplumcolorstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_damageplumcolorstyle, 3, "Choose how to colorize the damage dealt numbers.", 0},
-    {ST_TAB_GAME, "Combine Damage Numbers", "cg_damageplumstack", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Add up the damage numbers of hits that land close together, like OSP.", 0},
-    {ST_TAB_GAME, "Damage Combine Window", "cg_damageplumstacktime", ST_RANGE, 0.0f, 2000.0f, 50.0f, NULL, 0, "Hits closer together than this many milliseconds are added up.", 0},
     {ST_TAB_GAME, "Player Taunts", "cg_allowtaunt", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Toggle whether you hear players' taunt gestures.", 0},
     {ST_TAB_GAME, "Darken Dead Bodies", "cg_deadbodydarken", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Desaturate and darken the corpse of a dead player using a brightskin.", 0},
     {ST_TAB_GAME, "Spectator Count", "ch_drawspectators", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show how many players are watching you, next to the FPS counter. The server has to send it.", 0},
@@ -190,6 +190,19 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_GAME, "Auto Stats", "ch_autostats", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Save the console with the final scores to a file under stats/ when a match ends.", 1},
     {ST_TAB_GAME, "Check for Updates", "cl_checkupdates", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Ask at startup whether a newer version is out and say so in the main menu.", 1},
     {ST_TAB_GAME, "Ask to Open Steam", "com_steamprompt", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "At startup, offer to open Steam when it is not running.", 1},
+    {ST_TAB_GAME, "Damage Numbers", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
+    {ST_TAB_GAME, "Show For", "cg_damageplum", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_damageplum, 3, "Which weapons show a number for the damage you deal. Splash and Spread is the classic choice: the weapons whose damage varies from hit to hit.", 0},
+    {ST_TAB_GAME, "Stacking", "cg_damageplumstack", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_cg_damageplumstack, 4, "How hits close together are shown. Every Hit: a number per hit. Combine: each hit replaces the recent numbers with a new running total. Grow in Place: one number counts up on the spot, then floats off. Total Only: one number with the total once the stack ends: you let go of fire, switch weapons or get the kill.", 0},
+    {ST_TAB_GAME, "Stack Weapons", "cg_damageplumstackweapons", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_damageplumstackweapons, 4, "Which weapons stack. The others always show a number per hit, so a rail hit stays apart from an LG stream. The console takes any list: cg_damagePlumStackWeapons \"lg pg\".", 0, ST_ONLY_PLUMSTACK},
+    {ST_TAB_GAME, "Wait for Next Hit (ms)", "cg_damageplumstacktime", ST_RANGE, 100.0f, 2000.0f, 50.0f, NULL, 0, "While you keep firing, how long a stack waits for the next hit before it ends anyway. Letting go of fire, switching weapons or a kill end it at once. Shorter: a total per burst. Longer: one total per fight.", 0, ST_ONLY_PLUMSTACK},
+    {ST_TAB_GAME, "Position", "cg_damageplumposition", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_damageplumposition, 2, "Around the Hit: the standard spot at the top of the player hit, scattered a little. Above Head: one steady spot a bit higher. Numbers stay where the hit landed and never follow a player.", 0},
+    {ST_TAB_GAME, "Animation", "cg_damageplummotion", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_cg_damageplummotion, 4, "How numbers move. Float Up: the standard rise, slow down and sink. Pop and Fall: a small hop, then they drop and fan out. Rise: straight up at an even speed. Still: stay put and fade.", 0},
+    {ST_TAB_GAME, "Pop In", "cg_damageplumpop", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "New numbers appear 1.6 times bigger and shrink to their size within 0.15 seconds, so each one catches the eye.", 0},
+    {ST_TAB_GAME, "Size", "cg_damageplumscale", ST_RANGE, 0.5f, 4.0f, 0.1f, NULL, 0, "1 is the standard size. Bigger numbers stay centred on the same spot.", 1},
+    {ST_TAB_GAME, "Color Style", "cg_damageplumcolorstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_damageplumcolorstyle, 4, "One Color Fade: white turning red as the damage grows. Damage Colors: blue, yellow, orange, red by damage. Weapon Colors: each weapon's own color. Custom Color: your own pick, set below.", 1},
+    {ST_TAB_GAME, "Number Color", "cg_damageplumcolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "The color of every damage number with Custom Color.", 1, ST_ONLY_PLUMCUSTOM},
+    {ST_TAB_GAME, "Outline", "cg_damageplumoutline", ST_RANGE, 0.0f, 4.0f, 1.0f, NULL, 0, "An edge around each number, in screen pixels, so numbers read on bright walls. 0 is none. Above 0, Outline Color appears below.", 1},
+    {ST_TAB_GAME, "Outline Color", "cg_damageplumoutlinecolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "The color of the outline. Black reads best on most maps.", 1, ST_ONLY_PLUMOUTLINE},
     {ST_TAB_HUD, "HUD", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
     {ST_TAB_HUD, "HUD Style", "cg_hudfiles", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_hudfiles, 3, "Choose between small, medium and large sized HUD icons.", 0},
     {ST_TAB_HUD, "Level Timer Direction", "cg_leveltimerdirection", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_leveltimerdirection, 2, "Direction in which the match timer counts.", 0},
