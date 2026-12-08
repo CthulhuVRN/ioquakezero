@@ -260,6 +260,11 @@ void SV_DirectConnect(netadr_t from) {
         }
         if (NET_CompareBaseAdr(from, cl->netchan.remoteAddress) && (cl->netchan.qport == qport || from.port == cl->netchan.remoteAddress.port)) {
             Com_Printf("%s:reconnect\n", NET_AdrToString(from));
+            if (cl->state >= CS_CONNECTED && cl->steam_id) {
+                Steam_GS_EndAuth(cl->steam_id);
+                SV_SteamStatsRemoveUser(cl->steam_id);
+            }
+            SV_FreeClient(cl);
             newcl = cl;
 
             goto gotnewcl;
