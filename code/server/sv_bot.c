@@ -51,6 +51,7 @@ int SV_BotAllocateClient(void) {
 
     cl->gentity = SV_GentityNum(i);
     cl->gentity->s.number = i;
+    cl->steam_id = 0;
     cl->state = CS_ACTIVE;
     cl->lastPacketTime = svs.time;
     cl->netchan.remoteAddress.type = NA_BOT;
