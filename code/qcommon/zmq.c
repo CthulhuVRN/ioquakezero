@@ -28,6 +28,10 @@ typedef int zsocket_t;
 #define ZMQ_MAX_CONNS 16
 #define ZMQ_IN_SIZE 65536
 #define ZMQ_OUT_SIZE (256 * 1024)
+#define ZMQ_HANDSHAKE_MSEC 5000
+#define ZMQ_PENDING_PER_IP 2
+#define ZMQ_FAIL_MSEC 1000
+#define ZMQ_FAILS 32
 
 typedef enum {
     ZS_GREETING,
@@ -42,6 +46,8 @@ typedef enum { ZT_PUB, ZT_ROUTER } ztype_t;
 typedef struct {
     zsocket_t s;
     zstate_t state;
+    unsigned int ip;
+    int acceptTime;
     char address[64];
     byte in[ZMQ_IN_SIZE];
     int inLen;
@@ -63,6 +69,11 @@ typedef struct {
 
 static zsock_t zStats;
 static zsock_t zRcon;
+static struct {
+    unsigned int ip;
+    int time;
+} zFails[ZMQ_FAILS];
+static int zNextFail;
 static qboolean zReady;
 static qboolean zNetUp;
 
@@ -373,6 +384,9 @@ static void ZMQ_Process(zsock_t* zs, zconn_t* c) {
                     Com_Memcpy(reason + 1, text, textLen);
                     ZMQ_SendCommand(c, "ERROR", reason, textLen + 1);
                     ZMQ_Flush(zs, c);
+                    zFails[zNextFail].ip = c->ip;
+                    zFails[zNextFail].time = Sys_Milliseconds();
+                    zNextFail = (zNextFail + 1) % ZMQ_FAILS;
                     ZMQ_Drop(zs, c);
                     return;
                 }
@@ -400,39 +414,83 @@ static void ZMQ_Process(zsock_t* zs, zconn_t* c) {
     }
 }
 
+static qboolean ZMQ_Refused(const zsock_t* zs, unsigned int ip, int now) {
+    int pending = 0;
+    int i;
+
+    for (i = 0; i < ZMQ_FAILS; i++) {
+        if (zFails[i].time && zFails[i].ip == ip && now - zFails[i].time < ZMQ_FAIL_MSEC) {
+            return qtrue;
+        }
+    }
+    for (i = 0; i < ZMQ_MAX_CONNS; i++) {
+        if (zs->conns[i].s != ZINVALID && zs->conns[i].state != ZS_OPEN && zs->conns[i].ip == ip) {
+            pending++;
+        }
+    }
+    return (qboolean)(pending >= ZMQ_PENDING_PER_IP);
+}
+
+static zconn_t* ZMQ_FreeSlot(zsock_t* zs) {
+    zconn_t* oldest = NULL;
+    int i;
+
+    for (i = 0; i < ZMQ_MAX_CONNS; i++) {
+        zconn_t* c = &zs->conns[i];
+
+        if (c->s == ZINVALID) {
+            return c;
+        }
+        if (c->state != ZS_OPEN && (!oldest || c->acceptTime - oldest->acceptTime < 0)) {
+            oldest = c;
+        }
+    }
+    if (oldest) {
+        ZMQ_Drop(zs, oldest);
+    }
+    return oldest;
+}
+
 static void ZMQ_Poll(zsock_t* zs) {
+    int now = Sys_Milliseconds();
     int i;
 
     if (zs->listen == ZINVALID) {
         return;
     }
 
+    for (i = 0; i < ZMQ_MAX_CONNS; i++) {
+        zconn_t* c = &zs->conns[i];
+
+        if (c->s != ZINVALID && c->state != ZS_OPEN && now - c->acceptTime > ZMQ_HANDSHAKE_MSEC) {
+            ZMQ_Drop(zs, c);
+        }
+    }
+
     for (;;) {
         struct sockaddr_in from;
         socklen_t fromLen = sizeof(from);
         zsocket_t s = accept(zs->listen, (struct sockaddr*)&from, &fromLen);
-        zconn_t* c = NULL;
+        unsigned int ip;
+        zconn_t* c;
 
         if (s == ZINVALID) {
             break;
         }
-        for (i = 0; i < ZMQ_MAX_CONNS; i++) {
-            if (zs->conns[i].s == ZINVALID) {
-                c = &zs->conns[i];
-                break;
-            }
-        }
-        if (!c) {
+        ip = ntohl(from.sin_addr.s_addr);
+        if (zs == &zRcon && !ZMQ_Plain(zs) && ip != INADDR_LOOPBACK) {
             zclose(s);
             continue;
         }
-        if (zs == &zRcon && !ZMQ_Plain(zs) && ntohl(from.sin_addr.s_addr) != INADDR_LOOPBACK) {
+        if (ZMQ_Refused(zs, ip, now) || (c = ZMQ_FreeSlot(zs)) == NULL) {
             zclose(s);
             continue;
         }
         Com_Memset(c, 0, sizeof(*c));
         c->s = s;
         c->state = ZS_GREETING;
+        c->ip = ip;
+        c->acceptTime = now;
         {
             char host[INET_ADDRSTRLEN];
 
