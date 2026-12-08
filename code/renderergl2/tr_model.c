@@ -61,6 +61,12 @@ qhandle_t R_RegisterMD3(const char* name, model_t* mod) {
         if (!buf.u)
             continue;
 
+        if (size < (int)sizeof(md3Header_t)) {
+            ri.Printf(PRINT_WARNING, "R_RegisterMD3: truncated header for %s\n", name);
+            ri.FS_FreeFile(buf.v);
+            break;
+        }
+
         ident = LittleLong(*(unsigned*)buf.u);
         if (ident == MD3_IDENT)
             loaded = R_LoadMD3(mod, lod, buf.u, size, name);
@@ -72,14 +78,25 @@ qhandle_t R_RegisterMD3(const char* name, model_t* mod) {
         if (loaded) {
             mod->numLods++;
             numLoaded++;
-        } else
+        } else {
+            mod->mdv[lod] = NULL;
             break;
+        }
     }
 
     if (numLoaded) {
         for (lod--; lod >= 0; lod--) {
             mod->numLods++;
-            mod->mdv[lod] = mod->mdv[lod + 1];
+        }
+        for (lod = MD3_MAX_LODS - 2; lod >= 0; lod--) {
+            if (!mod->mdv[lod]) {
+                mod->mdv[lod] = mod->mdv[lod + 1];
+            }
+        }
+        for (lod = 1; lod < MD3_MAX_LODS; lod++) {
+            if (!mod->mdv[lod]) {
+                mod->mdv[lod] = mod->mdv[lod - 1];
+            }
         }
 
         return mod->index;
@@ -104,6 +121,12 @@ qhandle_t R_RegisterMDR(const char* name, model_t* mod) {
 
     filesize = ri.FS_ReadFile(name, (void**)&buf.v);
     if (!buf.u) {
+        mod->type = MOD_BAD;
+        return 0;
+    }
+
+    if (filesize < (int)sizeof(ident)) {
+        ri.FS_FreeFile(buf.v);
         mod->type = MOD_BAD;
         return 0;
     }
@@ -301,6 +324,7 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, int bufferSize, c
 
     int version;
     int size;
+    uint32_t bytesToEnd;
 
     md3Model = (md3Header_t*)buffer;
 
@@ -310,8 +334,13 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, int bufferSize, c
         return qfalse;
     }
 
-    mod->type = MOD_MESH;
     size = LittleLong(md3Model->ofsEnd);
+    if (size < (int)sizeof(md3Header_t) || size > bufferSize) {
+        ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has corrupted header\n", modName);
+        return qfalse;
+    }
+
+    mod->type = MOD_MESH;
     mod->dataSize += size;
     mdvModel = mod->mdv[lod] = ri.Hunk_Alloc(sizeof(mdvModel_t), h_low);
 
@@ -327,6 +356,16 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, int bufferSize, c
 
     if (md3Model->numFrames < 1) {
         ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has no frames\n", modName);
+        return qfalse;
+    }
+
+    if ((uint32_t)md3Model->ofsFrames > (uint32_t)size || (uint32_t)md3Model->ofsTags > (uint32_t)size ||
+        (uint32_t)md3Model->ofsSurfaces > (uint32_t)size ||
+        (uint32_t)md3Model->numFrames > (size - (uint32_t)md3Model->ofsFrames) / sizeof(md3Frame_t) ||
+        (uint32_t)md3Model->numTags >
+            (size - (uint32_t)md3Model->ofsTags) / (sizeof(md3Tag_t) * md3Model->numFrames) ||
+        (uint32_t)md3Model->numSurfaces > (size - (uint32_t)md3Model->ofsSurfaces) / sizeof(md3Surface_t)) {
+        ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has corrupted header\n", modName);
         return qfalse;
     }
 
@@ -368,6 +407,12 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, int bufferSize, c
 
     md3Surf = (md3Surface_t*)((byte*)md3Model + md3Model->ofsSurfaces);
     for (i = 0; i < md3Model->numSurfaces; i++) {
+        bytesToEnd = (uint32_t)size - (uint32_t)((byte*)md3Surf - (byte*)md3Model);
+        if (bytesToEnd < sizeof(*md3Surf)) {
+            ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has corrupted surface header\n", modName);
+            return qfalse;
+        }
+
         LL(md3Surf->ident);
         LL(md3Surf->flags);
         LL(md3Surf->numFrames);
@@ -379,6 +424,20 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, int bufferSize, c
         LL(md3Surf->ofsSt);
         LL(md3Surf->ofsXyzNormals);
         LL(md3Surf->ofsEnd);
+
+        if ((uint32_t)md3Surf->ofsTriangles > bytesToEnd || (uint32_t)md3Surf->ofsShaders > bytesToEnd ||
+            (uint32_t)md3Surf->ofsSt > bytesToEnd || (uint32_t)md3Surf->ofsXyzNormals > bytesToEnd ||
+            (uint32_t)md3Surf->ofsEnd > bytesToEnd ||
+            (uint32_t)md3Surf->numTriangles >
+                (bytesToEnd - (uint32_t)md3Surf->ofsTriangles) / sizeof(md3Triangle_t) ||
+            (uint32_t)md3Surf->numShaders > (bytesToEnd - (uint32_t)md3Surf->ofsShaders) / sizeof(md3Shader_t) ||
+            (uint32_t)md3Surf->numVerts > (bytesToEnd - (uint32_t)md3Surf->ofsSt) / sizeof(md3St_t) ||
+            md3Surf->numFrames < md3Model->numFrames ||
+            (uint64_t)(uint32_t)md3Surf->numVerts * md3Surf->numFrames >
+                (bytesToEnd - (uint32_t)md3Surf->ofsXyzNormals) / sizeof(md3XyzNormal_t)) {
+            ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has corrupted surface header\n", modName);
+            return qfalse;
+        }
 
         if (md3Surf->numVerts >= SHADER_MAX_VERTEXES) {
             ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has more than %i verts on %s (%i).\n",
@@ -413,6 +472,7 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, int bufferSize, c
         for (j = 0; j < md3Surf->numShaders; j++, shaderIndex++, md3Shader++) {
             shader_t* sh;
 
+            md3Shader->name[sizeof(md3Shader->name) - 1] = '\0';
             sh = R_FindShader(md3Shader->name, LIGHTMAP_NONE, qtrue);
             if (sh->defaultShader) {
                 *shaderIndex = 0;
@@ -429,6 +489,12 @@ static qboolean R_LoadMD3(model_t* mod, int lod, void* buffer, int bufferSize, c
             tri[0] = LittleLong(md3Tri->indexes[0]);
             tri[1] = LittleLong(md3Tri->indexes[1]);
             tri[2] = LittleLong(md3Tri->indexes[2]);
+            if ((uint32_t)LittleLong(md3Tri->indexes[0]) >= (uint32_t)md3Surf->numVerts ||
+                (uint32_t)LittleLong(md3Tri->indexes[1]) >= (uint32_t)md3Surf->numVerts ||
+                (uint32_t)LittleLong(md3Tri->indexes[2]) >= (uint32_t)md3Surf->numVerts) {
+                ri.Printf(PRINT_WARNING, "R_LoadMD3: %s has corrupted indexes\n", modName);
+                return qfalse;
+            }
         }
 
         surf->numVerts = md3Surf->numVerts;
@@ -673,6 +739,11 @@ static qboolean R_LoadMDR(model_t* mod, void* buffer, int filesize, const char* 
     shader_t* sh;
 
     pinmodel = (mdrHeader_t*)buffer;
+
+    if (filesize < (int)sizeof(mdrHeader_t)) {
+        ri.Printf(PRINT_WARNING, "R_LoadMDR: %s has a truncated header\n", mod_name);
+        return qfalse;
+    }
 
     pinmodel->version = LittleLong(pinmodel->version);
     if (pinmodel->version != MDR_VERSION) {

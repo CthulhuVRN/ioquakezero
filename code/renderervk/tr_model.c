@@ -315,7 +315,7 @@ static qboolean R_LoadMD3( model_t *mod, int lod, void *buffer, int fileSize, co
 
 	size = LittleLong( pinmodel->ofsEnd );
 
-	if ( size > fileSize ) {
+	if ( size > fileSize || size < sizeof( md3Header_t ) ) {
 		ri.Printf( PRINT_WARNING, "%s: %s has corrupted header\n", __func__, mod_name );
 		return qfalse;
 	}
@@ -426,6 +426,11 @@ static qboolean R_LoadMD3( model_t *mod, int lod, void *buffer, int fileSize, co
 			ri.Printf( PRINT_WARNING, "%s: %s has corrupted surface header\n", __func__, mod_name );
 			return qfalse;
 		}
+		if ( surf->numFrames < hdr->numFrames ||
+			(uint64_t)surf->numVerts * surf->numFrames > (bytesToEnd - surf->ofsXyzNormals) / sizeof( md3XyzNormal_t ) ) {
+			ri.Printf( PRINT_WARNING, "%s: %s has corrupted surface header\n", __func__, mod_name );
+			return qfalse;
+		}
 
 		if ( surf->numVerts >= SHADER_MAX_VERTEXES ) {
 			ri.Printf(PRINT_WARNING, "%s: %s has more than %i verts on %s (%i).\n", __func__,
@@ -515,6 +520,12 @@ static qboolean R_LoadMDR( model_t *mod, void *buffer, int filesize, const char 
 	shader_t			*sh;
 
 	pinmodel = (mdrHeader_t *)buffer;
+
+	if ( filesize < sizeof( mdrHeader_t ) )
+	{
+		ri.Printf( PRINT_WARNING, "%s: %s has a truncated header\n", __func__, mod_name );
+		return qfalse;
+	}
 
 	pinmodel->version = LittleLong(pinmodel->version);
 	if ( pinmodel->version != MDR_VERSION ) 
