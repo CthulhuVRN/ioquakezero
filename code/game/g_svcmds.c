@@ -466,8 +466,12 @@ void G_SaveAccessList(void) {
 }
 
 void G_SetAccess(uint64_t steamId, int level, qboolean temporary) {
-    accessEntry_t* e = AccessList_Get(steamId);
+    accessEntry_t* e;
 
+    if (!steamId) {
+        return;
+    }
+    e = AccessList_Get(steamId);
     if (!e) {
         return;
     }
@@ -546,6 +550,9 @@ int G_GetAccess(int clientNum) {
     ip = Info_ValueForKey(userinfo, "ip");
     if (!strcmp(ip, "localhost")) {
         return 3;
+    }
+    if (!steamId) {
+        return 0;
     }
     for (i = 0; i < g_numAccessEntries; i++) {
         if (g_accessList[i].steamId == steamId) {
