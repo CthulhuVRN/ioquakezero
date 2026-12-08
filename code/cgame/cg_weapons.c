@@ -186,15 +186,14 @@ static void CG_NailgunEjectBrass(centity_t* cent) {
     smoke->leType = LE_SCALE_FADE;
 }
 
-static qboolean CG_WeaponColorForced(const clientInfo_t* ci, int* packedColor) {
-    int viewer, owner;
+static qboolean CG_WeaponColorForcedFor(int viewer, const clientInfo_t* ci, int* packedColor) {
+    int owner;
     qboolean teammate;
 
     if (cg_forceTeamWeaponColor.integer != 1 && cg_forceEnemyWeaponColor.integer != 1) {
         return qfalse;
     }
 
-    viewer = cg.predictedPlayerState.clientNum;
     owner = ci - cgs.clientinfo;
 
     teammate = CG_ShouldForceTeamSkin(cgs.clientinfo[viewer].team, ci->team);
@@ -217,6 +216,16 @@ static qboolean CG_WeaponColorForced(const clientInfo_t* ci, int* packedColor) {
         *packedColor = cg_enemyUpperColor.integer;
     }
     return qtrue;
+}
+
+static qboolean CG_WeaponColorForced(const clientInfo_t* ci, int* packedColor) {
+    if (CG_WeaponColorForcedFor(cg.predictedPlayerState.clientNum, ci, packedColor)) {
+        return qtrue;
+    }
+    if (ci->color1Index != 27 && ci->color2Index != 27) {
+        return qfalse;
+    }
+    return CG_WeaponColorForcedFor(cg.clientNum, ci, packedColor);
 }
 
 static qboolean CG_GetRailColorFloat(clientInfo_t* ci, float* coreColor, byte* ringColor) {
@@ -247,9 +256,9 @@ static qboolean CG_GetRailColorByte(clientInfo_t* ci, byte* rgb) {
     }
 
     if (rgb) {
-        rgb[0] = (int)(((color >> 24) & 0xff) * 0.75);
-        rgb[1] = (int)(((color >> 16) & 0xff) * 0.75);
-        rgb[2] = (int)(((color >> 8) & 0xff) * 0.75);
+        rgb[0] = (byte)lrint(((color >> 24) & 0xff) * 0.75);
+        rgb[1] = (byte)lrint(((color >> 16) & 0xff) * 0.75);
+        rgb[2] = (byte)lrint(((color >> 8) & 0xff) * 0.75);
     }
     return qtrue;
 }
@@ -1489,17 +1498,29 @@ void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent,
 
     if (weaponNum == WP_RAILGUN) {
         clientInfo_t* ci = &cgs.clientinfo[cent->currentState.clientNum];
+        vec3_t glow;
+        int forced;
+
+        VectorCopy(ci->color1, glow);
+        if (ci->color1Index == 27 && cent->currentState.clientNum != cg.clientNum &&
+            CG_WeaponColorForcedFor(cg.clientNum, ci, &forced)) {
+            glow[0] = ((forced >> 24) & 0xff) / 255.0f;
+            glow[1] = ((forced >> 16) & 0xff) / 255.0f;
+            glow[2] = ((forced >> 8) & 0xff) / 255.0f;
+        }
         if (!ps) {
             gun.shaderRGBA[0] = 0;
             gun.shaderRGBA[1] = 255;
             gun.shaderRGBA[2] = 0;
         } else if (ps->weaponstate == WEAPON_FIRING) {
             float fscale = (1.0f - (float)ps->weaponTime / (float)bg_weaponReloadTime[WP_RAILGUN]) * 255.0f;
-            gun.shaderRGBA[0] = (byte)(ci->color1[0] * fscale);
-            gun.shaderRGBA[1] = (byte)(ci->color1[1] * fscale);
-            gun.shaderRGBA[2] = (byte)(ci->color1[2] * fscale);
+            gun.shaderRGBA[0] = (byte)(glow[0] * fscale);
+            gun.shaderRGBA[1] = (byte)(glow[1] * fscale);
+            gun.shaderRGBA[2] = (byte)(glow[2] * fscale);
         } else {
-            Byte4Copy(ci->c1RGBA, gun.shaderRGBA);
+            gun.shaderRGBA[0] = (byte)(glow[0] * 255);
+            gun.shaderRGBA[1] = (byte)(glow[1] * 255);
+            gun.shaderRGBA[2] = (byte)(glow[2] * 255);
         }
         gun.shaderRGBA[3] = 255;
     }
