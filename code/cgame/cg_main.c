@@ -369,6 +369,9 @@ vmCvar_t ch_animateScroll;
 vmCvar_t cg_zoomAnimationTime;
 vmCvar_t cg_drawBrightWeapons;
 vmCvar_t cg_brightWeaponsBrightness;
+vmCvar_t cg_brightWeaponsOutline;
+vmCvar_t cg_brightWeaponsOutlineColor;
+vmCvar_t cg_brightWeaponsOutlineEdge;
 vmCvar_t ch_chatLines;
 vmCvar_t ch_drawLocalTime;
 vmCvar_t ch_drawSpectators;
@@ -811,6 +814,9 @@ static cvarTable_t cvarTable[] = {
     {&cg_zoomAnimationTime, "cg_zoomAnimationTime", "150", CVAR_ARCHIVE},
     {&cg_drawBrightWeapons, "cg_drawBrightWeapons", "0", CVAR_ARCHIVE},
     {&cg_brightWeaponsBrightness, "cg_brightWeaponsBrightness", "1.0", CVAR_ARCHIVE, "0.0", "1.0"},
+    {&cg_brightWeaponsOutline, "cg_brightWeaponsOutline", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "3"},
+    {&cg_brightWeaponsOutlineColor, "cg_brightWeaponsOutlineColor", "0xFFFFFFFF", CVAR_USERSAVE | CVAR_ARCHIVE},
+    {&cg_brightWeaponsOutlineEdge, "cg_brightWeaponsOutlineEdge", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
     {&ch_chatLines, "ch_chatLines", "3", CVAR_ARCHIVE},
     {&ch_drawLocalTime, "ch_drawLocalTime", "0", CVAR_ARCHIVE},
     {&ch_drawSpectators, "ch_drawSpectators", "1", CVAR_ARCHIVE | CVAR_USERINFO},

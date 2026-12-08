@@ -736,6 +736,7 @@ extern gitem_t bg_itemlist[];
 extern int bg_numItems;
 
 extern int bg_weaponReloadTime[WP_NUM_WEAPONS];
+extern const byte bg_brightWeaponColors[WP_NUM_WEAPONS][3];
 void BG_SetWeaponReload(int weapon, int reloadTime);
 
 void PM_SetAirAccel(float value);

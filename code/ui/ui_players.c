@@ -584,13 +584,14 @@ static void UI_IntToColor(byte* out, int color, int multiplier) {
     out[3] = (byte)(color & 0xff);
 }
 
-static void UI_AddPreviewOutline(const refEntity_t* part, const playerInfo_t* pi, const refdef_t* rd) {
+static void UI_AddOutline(const refEntity_t* part, int level, unsigned int color, qboolean edge, float maxUnits,
+                          const refdef_t* rd) {
     static const float pixels[] = {0.0f, 1.4f, 2.2f, 3.2f};
     static qhandle_t shaders[32];
     static qboolean registered;
     refEntity_t outline;
-    float perUnit, unitsPerPixel;
-    int level = pi->outlineLevel, pass;
+    float perUnit, unitsPerPixel, fit = 1.0f;
+    int pass;
 
     if (level <= 0 || !part->hModel) {
         return;
@@ -612,13 +613,20 @@ static void UI_AddPreviewOutline(const refEntity_t* part, const playerInfo_t* pi
 
     perUnit = rd->height * 0.5f / tan(DEG2RAD(rd->fov_y * 0.5f));
     unitsPerPixel = VectorLength(part->origin) / perUnit;
+    if (maxUnits > 0.0f) {
+        float widest = (pixels[level] + (edge ? 1.0f : 0.0f)) * unitsPerPixel;
 
-    for (pass = pi->outlineEdge ? 0 : 1; pass < 2; pass++) {
-        float want = (pixels[level] + (pass == 0 ? 1.0f : 0.0f)) * unitsPerPixel;
+        if (widest > maxUnits) {
+            fit = maxUnits / widest;
+        }
+    }
+
+    for (pass = edge ? 0 : 1; pass < 2; pass++) {
+        float want = (pixels[level] + (pass == 0 ? 1.0f : 0.0f)) * unitsPerPixel * fit;
         float step = 0.25f;
         int i = 0;
 
-        while (i < (int)ARRAY_LEN(shaders) - 1 && want > step * 1.0724f) {
+        while (i < (int)ARRAY_LEN(shaders) - 1 && want > step * (maxUnits > 0.0f ? 1.15f : 1.0724f)) {
             step *= 1.15f;
             i++;
         }
@@ -629,12 +637,41 @@ static void UI_AddPreviewOutline(const refEntity_t* part, const playerInfo_t* pi
         if (pass == 0) {
             outline.shaderRGBA[0] = outline.shaderRGBA[1] = outline.shaderRGBA[2] = 0;
         } else {
-            outline.shaderRGBA[0] = (pi->outlineColor >> 24) & 0xff;
-            outline.shaderRGBA[1] = (pi->outlineColor >> 16) & 0xff;
-            outline.shaderRGBA[2] = (pi->outlineColor >> 8) & 0xff;
+            outline.shaderRGBA[0] = (color >> 24) & 0xff;
+            outline.shaderRGBA[1] = (color >> 16) & 0xff;
+            outline.shaderRGBA[2] = (color >> 8) & 0xff;
         }
-        outline.shaderRGBA[3] = pi->outlineColor & 0xff;
+        outline.shaderRGBA[3] = color & 0xff;
         trap_R_AddRefEntityToScene(&outline);
+    }
+}
+
+static void UI_AddPreviewOutline(const refEntity_t* part, const playerInfo_t* pi, const refdef_t* rd) {
+    UI_AddOutline(part, pi->outlineLevel, pi->outlineColor, pi->outlineEdge, 0.0f, rd);
+}
+
+static void UI_AddPreviewWeapon(refEntity_t* part, const playerInfo_t* pi, const refdef_t* rd) {
+    static qhandle_t brightShader;
+    int i;
+
+    if (pi->weaponBright && part->hModel && pi->realWeapon > WP_NONE && pi->realWeapon < WP_NUM_WEAPONS) {
+        if (!brightShader) {
+            brightShader = trap_R_RegisterShaderNoMip("ioqlBrightWeapon");
+        }
+        if (brightShader) {
+            float level = trap_Cvar_VariableValue("cg_brightWeaponsBrightness");
+
+            level = level < 0.0f ? 0.0f : (level > 1.0f ? 1.0f : level);
+            part->customShader = brightShader;
+            for (i = 0; i < 3; i++) {
+                part->shaderRGBA[i] = (byte)(bg_brightWeaponColors[pi->realWeapon][i] * level + 0.5f);
+            }
+            part->shaderRGBA[3] = 255;
+        }
+    }
+    trap_R_AddRefEntityToScene(part);
+    if (pi->weaponBright) {
+        UI_AddOutline(part, pi->weaponOutlineLevel, pi->weaponOutlineColor, pi->weaponOutlineEdge, 2.0f, rd);
     }
 }
 
@@ -783,7 +820,7 @@ void UI_DrawPlayer(float x, float y, float w, float h, playerInfo_t* pi, int tim
         VectorCopy(origin, gun.lightingOrigin);
         UI_PositionEntityOnTag(&gun, &torso, pi->torsoModel, "tag_weapon");
         gun.renderfx = renderfx;
-        trap_R_AddRefEntityToScene(&gun);
+        UI_AddPreviewWeapon(&gun, pi, &refdef);
     }
 
     if (pi->realWeapon == WP_MACHINEGUN || pi->realWeapon == WP_GAUNTLET || pi->realWeapon == WP_BFG) {
@@ -801,7 +838,7 @@ void UI_DrawPlayer(float x, float y, float w, float h, playerInfo_t* pi, int tim
 
         UI_PositionRotatedEntityOnTag(&barrel, &gun, pi->weaponModel, "tag_barrel");
 
-        trap_R_AddRefEntityToScene(&barrel);
+        UI_AddPreviewWeapon(&barrel, pi, &refdef);
     }
 
     if (dp_realtime <= pi->muzzleFlashTime) {

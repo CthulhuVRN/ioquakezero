@@ -478,6 +478,10 @@ typedef struct {
     int outlineLevel;
     unsigned int outlineColor;
     qboolean outlineEdge;
+    qboolean weaponBright;
+    int weaponOutlineLevel;
+    unsigned int weaponOutlineColor;
+    qboolean weaponOutlineEdge;
     int headColor;
     int torsoColor;
     int legsColor;

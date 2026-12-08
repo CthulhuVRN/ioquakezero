@@ -635,6 +635,7 @@ static void CG_Item(centity_t* cent) {
     float frac;
     float scale;
     weaponInfo_t* wi;
+    qboolean brightOnMap;
 
     es = &cent->currentState;
     if (es->modelindex >= bg_numItems) {
@@ -778,11 +779,12 @@ static void CG_Item(centity_t* cent) {
         ent.nonNormalizedAxes = qtrue;
     }
 
-    if (item->giType == IT_WEAPON) {
-        CG_BrightWeapon(&ent, item->giTag, -1, BRIGHTWEAPON_ON_MAP);
-    }
+    brightOnMap = item->giType == IT_WEAPON && CG_BrightWeapon(&ent, item->giTag, -1, BRIGHTWEAPON_ON_MAP);
 
     trap_R_AddRefEntityToScene(&ent);
+    if (brightOnMap) {
+        CG_BrightWeaponOutline(&ent);
+    }
 
     if (item->giType == IT_WEAPON && wi && wi->barrelModel) {
         refEntity_t barrel;
@@ -807,6 +809,9 @@ static void CG_Item(centity_t* cent) {
 
         CG_BrightWeapon(&barrel, item->giTag, -1, BRIGHTWEAPON_ON_MAP);
         trap_R_AddRefEntityToScene(&barrel);
+        if (brightOnMap) {
+            CG_BrightWeaponOutline(&barrel);
+        }
     }
 
     if (!cg_simpleItems.integer) {

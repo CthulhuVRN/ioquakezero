@@ -72,6 +72,24 @@ int bg_weaponReloadTime[WP_NUM_WEAPONS] = {
     75,
 };
 
+const byte bg_brightWeaponColors[WP_NUM_WEAPONS][3] = {
+    { 255, 255, 255 },
+    { 0, 215, 255 },
+    { 255, 255, 0 },
+    { 255, 125, 0 },
+    { 1, 143, 17 },
+    { 255, 0, 0 },
+    { 255, 255, 176 },
+    { 2, 232, 1 },
+    { 196, 0, 255 },
+    { 0, 90, 255 },
+    { 81, 170, 220 },
+    { 3, 252, 178 },
+    { 255, 0, 124 },
+    { 182, 182, 182 },
+    { 206, 165, 0 },
+};
+
 void BG_SetWeaponReload(int weapon, int reloadTime) {
     if (weapon >= 0 && weapon < WP_NUM_WEAPONS) {
         bg_weaponReloadTime[weapon] = reloadTime;

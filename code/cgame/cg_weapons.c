@@ -1323,32 +1323,14 @@ static void CG_AddWeaponWithPowerups(refEntity_t* gun, int powerups, qboolean ow
     }
 }
 
-static const byte cg_brightWeaponColors[WP_NUM_WEAPONS][3] = {
-    { 255, 255, 255 },
-    { 0, 215, 255 },
-    { 255, 255, 0 },
-    { 255, 125, 0 },
-    { 1, 143, 17 },
-    { 255, 0, 0 },
-    { 255, 255, 176 },
-    { 2, 232, 1 },
-    { 196, 0, 255 },
-    { 0, 90, 255 },
-    { 81, 170, 220 },
-    { 3, 252, 178 },
-    { 255, 0, 124 },
-    { 182, 182, 182 },
-    { 206, 165, 0 },
-};
-
-void CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t kind) {
+qboolean CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t kind) {
     int bit, viewerTeam, ownerTeam, i;
     qboolean ownSkin;
     float level;
 
     ownSkin = (kind == BRIGHTWEAPON_OWN_VIEW && cg_gunSkin.integer == 1);
     if ((!cg_drawBrightWeapons.integer && !ownSkin) || weaponNum <= WP_NONE || weaponNum >= WP_NUM_WEAPONS) {
-        return;
+        return qfalse;
     }
 
     if (ownSkin) {
@@ -1369,15 +1351,84 @@ void CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t 
         }
     }
     if (!ownSkin && !(cg_drawBrightWeapons.integer & bit)) {
-        return;
+        return qfalse;
     }
 
     level = Com_Clamp(0.0f, 1.0f, cg_brightWeaponsBrightness.value);
     ent->customShader = cgs.media.brightWeaponShader;
     for (i = 0; i < 3; i++) {
-        ent->shaderRGBA[i] = (byte)(cg_brightWeaponColors[weaponNum][i] * level + 0.5f);
+        ent->shaderRGBA[i] = (byte)(bg_brightWeaponColors[weaponNum][i] * level + 0.5f);
     }
     ent->shaderRGBA[3] = 255;
+    return qtrue;
+}
+
+#define BRIGHT_OUTLINE_MAX_UNITS 2.0f
+
+static qhandle_t CG_OutlineShaderAtMost(float want) {
+    static const float widths[] = {0.4f, 0.6f, 0.9f, 1.3f, 1.8f, 2.5f, 3.5f, 5.0f};
+    int i;
+
+    if (cgs.media.enemyOutlineSmooth[0]) {
+        float step = 0.25f;
+
+        i = 0;
+        while (i < (int)ARRAY_LEN(cgs.media.enemyOutlineSmooth) - 1 && want > step * 1.15f) {
+            step *= 1.15f;
+            i++;
+        }
+        return cgs.media.enemyOutlineSmooth[i];
+    }
+    i = 0;
+    while (i < (int)ARRAY_LEN(widths) - 1 && widths[i + 1] <= want) {
+        i++;
+    }
+    return cgs.media.enemyOutlineShader[i];
+}
+
+void CG_BrightWeaponOutline(const refEntity_t* ent) {
+    static const float pixels[] = {0.0f, 1.4f, 2.2f, 3.2f};
+    refEntity_t outline;
+    float perUnit, unitsPerPixel, scale, widest, fit;
+    int level, packed;
+    qboolean edge;
+
+    level = cg_brightWeaponsOutline.integer;
+    if (level <= 0 || !ent->hModel) {
+        return;
+    }
+    if (level > 3) {
+        level = 3;
+    }
+    edge = cg_brightWeaponsOutlineEdge.integer != 0;
+
+    perUnit = cg.refdef.height * 0.5f / tan(DEG2RAD(cg.refdef.fov_y * 0.5f));
+    unitsPerPixel = Distance(cg.refdef.vieworg, ent->origin) / perUnit;
+    scale = ent->nonNormalizedAxes ? VectorLength(ent->axis[0]) : 1.0f;
+    if (scale < 0.01f) {
+        return;
+    }
+    widest = (pixels[level] + (edge ? 1.0f : 0.0f)) * unitsPerPixel;
+    fit = widest > BRIGHT_OUTLINE_MAX_UNITS ? BRIGHT_OUTLINE_MAX_UNITS / widest : 1.0f;
+
+    outline = *ent;
+    outline.customSkin = 0;
+    outline.renderfx = (outline.renderfx & ~RF_SHADOW_PLANE) | RF_NOSHADOW;
+    packed = cg_brightWeaponsOutlineColor.integer;
+
+    if (edge) {
+        outline.customShader = CG_OutlineShaderAtMost((pixels[level] + 1.0f) * unitsPerPixel * fit / scale);
+        outline.shaderRGBA[0] = outline.shaderRGBA[1] = outline.shaderRGBA[2] = 0;
+        outline.shaderRGBA[3] = packed & 0xff;
+        trap_R_AddRefEntityToScene(&outline);
+    }
+
+    outline.customShader = CG_OutlineShaderAtMost(pixels[level] * unitsPerPixel * fit / scale);
+    outline.shaderRGBA[0] = (packed >> 24) & 0xff;
+    outline.shaderRGBA[1] = (packed >> 16) & 0xff;
+    outline.shaderRGBA[2] = (packed >> 8) & 0xff;
+    outline.shaderRGBA[3] = packed & 0xff;
+    trap_R_AddRefEntityToScene(&outline);
 }
 
 void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent, int team) {
@@ -1390,6 +1441,7 @@ void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent,
     centity_t* nonPredictedCent;
     orientation_t lerped;
     qboolean own = (cent->currentState.clientNum == cg.snap->ps.clientNum);
+    qboolean outlined;
 
     weaponNum = cent->currentState.weapon;
 
@@ -1468,8 +1520,12 @@ void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent,
     MatrixMultiply(lerped.axis, ((refEntity_t*)parent)->axis, gun.axis);
     gun.backlerp = parent->backlerp;
 
-    CG_BrightWeapon(&gun, weaponNum, cent->currentState.clientNum, ps ? BRIGHTWEAPON_OWN_VIEW : BRIGHTWEAPON_CARRIED);
+    outlined = CG_BrightWeapon(&gun, weaponNum, cent->currentState.clientNum, ps ? BRIGHTWEAPON_OWN_VIEW : BRIGHTWEAPON_CARRIED) &&
+               !ps && !own && !(cent->currentState.powerups & (1 << PW_INVIS)) && !(cent->currentState.eFlags & EF_DEAD);
     CG_AddWeaponWithPowerups(&gun, cent->currentState.powerups, own);
+    if (outlined) {
+        CG_BrightWeaponOutline(&gun);
+    }
 
     if (weapon->barrelModel) {
         memset(&barrel, 0, sizeof(barrel));
@@ -1487,6 +1543,9 @@ void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent,
 
         CG_BrightWeapon(&barrel, weaponNum, cent->currentState.clientNum, ps ? BRIGHTWEAPON_OWN_VIEW : BRIGHTWEAPON_CARRIED);
         CG_AddWeaponWithPowerups(&barrel, cent->currentState.powerups, own);
+        if (outlined) {
+            CG_BrightWeaponOutline(&barrel);
+        }
     }
 
     if (weapon->ammoModel && !cent->pe.lightningFiring && weaponNum == WP_GRAPPLING_HOOK) {

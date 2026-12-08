@@ -64,7 +64,9 @@ static const stOption_t stOpts_cg_specfov[] = {{"Off", "0"}, {"On", "1"}, {"Zoom
 static const stOption_t stOpts_r_lowlatency[] = {{"Off", "0"}, {"On", "1"}, {"On + Boost", "2"}};
 static const stOption_t stOpts_r_ext_multisample[] = {{"Off", "0"}, {"2x", "2"}, {"4x", "4"}, {"8x", "8"}};
 static const stOption_t stOpts_r_ext_max_anisotropy[] = {{"2x", "2"}, {"4x", "4"}, {"8x", "8"}, {"16x", "16"}};
-static const stOption_t stOpts_cg_drawbrightweapons[] = {{"Off", "0"}, {"Yours", "1"}, {"Enemies", "4"}, {"Yours and Enemies", "5"}, {"Everyone", "7"}};
+static const stOption_t stOpts_cg_drawbrightweapons[] = {{"Off", "0"}, {"Yours", "1"}, {"Enemies", "4"}, {"Yours and Enemies", "5"}, {"Everyone", "7"},
+                                                           {"On the Map", "8"}, {"Enemies and Map", "12"}, {"Yours, Enemies and Map", "13"}, {"Everyone and Map", "15"}};
+static const stOption_t stOpts_cg_brightweaponsoutline[] = {{"Off", "0"}, {"Thin", "1"}, {"Medium", "2"}, {"Thick", "3"}};
 static const stOption_t stOpts_ch_animaterewardicons[] = {{"Still", "0"}, {"Once", "1"}, {"Loop", "2"}};
 static const stOption_t stOpts_ch_drawlocaltime[] = {{"Off", "0"}, {"24 Hours", "1"}, {"12 Hours", "2"}};
 static const stOption_t stOpts_r_maxqueuedframes[] = {{"Driver", "0"}, {"1 Frame", "1"}, {"2 Frames", "2"}};
@@ -313,6 +315,9 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_TEAM, "Enemy Outline", "cg_enemyoutline", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_cg_enemyoutline, 4, "A line around enemies, only where you can see them, never through walls. Thin, Medium and Thick are about 1.4, 2.2 and 3.2 screen pixels at any distance. The enemy model shown here wears it. Bind a key to switch it: bind o \"toggle cg_enemyOutline 0 2\".", 1},
     {ST_TAB_TEAM, "Enemy Outline Color", "cg_enemyoutlinecolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "The color of the enemy outline.", 1},
     {ST_TAB_TEAM, "Enemy Outline Edge", "cg_enemyoutlineedge", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Adds a dark rim 1 pixel outside the outline, so it stays visible on bright walls and sky.", 1},
+    {ST_TAB_TEAM, "Bright Weapon Outline", "cg_brightweaponsoutline", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_cg_brightweaponsoutline, 4, "A line around the weapons that Bright Weapons (Video tab) colours: other players' and the ones on the map, never your own. Only where you can see the weapon, never through walls, and never more than 2 units past it, so far away it gets thinner. The enemy model shown here holds one.", 1},
+    {ST_TAB_TEAM, "Bright Weapon Outline Color", "cg_brightweaponsoutlinecolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "The color of the bright weapon outline.", 1},
+    {ST_TAB_TEAM, "Bright Weapon Outline Edge", "cg_brightweaponsoutlineedge", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Adds a dark rim 1 pixel outside the weapon outline, so it stays visible on bright walls and sky.", 1},
     {ST_TAB_TEAM, "Force Enemy Weapon Color", "cg_forceenemyweaponcolor", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Force enemies' grenades and rails to use 'Enemy Upper' color.", 1},
     {ST_TAB_TEAM, "Enemy Damage Indicator", "cg_screendamage", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "Choose the color in which enemy hits are indicated on your screen.", 1},
     {ST_TAB_TEAM, "Enemy Damage Indicator Alpha", "cg_screendamagealpha", ST_RANGE, 0.0f, 255.0f, 5.0f, NULL, 0, NULL, 1},
@@ -396,7 +401,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_VIDEO, "Anisotropic Filtering", "r_ext_max_anisotropy", ST_SELECT, 2.0f, 16.0f, 0.0f, stOpts_r_ext_max_anisotropy, 4, NULL, 1},
     {ST_TAB_VIDEO, "Background FPS", "com_maxfpsunfocused", ST_RANGE, 0.0f, 250.0f, 5.0f, NULL, 0, NULL, 1},
     {ST_TAB_VIDEO, "Minimized FPS", "com_maxfpsminimized", ST_RANGE, 0.0f, 60.0f, 5.0f, NULL, 0, NULL, 1},
-    {ST_TAB_VIDEO, "Bright Weapons", "cg_drawbrightweapons", ST_SELECT, 0.0f, 7.0f, 0.0f, stOpts_cg_drawbrightweapons, 5, NULL, 1},
+    {ST_TAB_VIDEO, "Bright Weapons", "cg_drawbrightweapons", ST_SELECT, 0.0f, 31.0f, 0.0f, stOpts_cg_drawbrightweapons, 9, "Draw weapons as flat, bright shapes that are easy to spot. Choose whose weapons; \"Map\" means the ones lying on the map. The outline for them is on the Team tab.", 1},
     {ST_TAB_SOUND, "Sound", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
     {ST_TAB_SOUND, "Master Volume", "s_volume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the master game volume.", 0},
     {ST_TAB_SOUND, "Music Volume", "s_musicvolume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the in-game music volume.", 0},

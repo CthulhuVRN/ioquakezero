@@ -1404,6 +1404,7 @@ static void ST_DrawTeamPreview(int slot, float x, float y, float w, float h) {
     pi->torsoColor = ST_ModelTint(upper[slot]);
     pi->legsColor = ST_ModelTint(lower[slot]);
     pi->outlineLevel = 0;
+    pi->weaponBright = qfalse;
     if (slot == 1) {
         char col[32];
 
@@ -1411,6 +1412,11 @@ static void ST_DrawTeamPreview(int slot, float x, float y, float w, float h) {
         trap_Cvar_VariableStringBuffer("cg_enemyOutlineColor", col, sizeof(col));
         pi->outlineColor = ST_ParseHexColor(col, 0xFF3030FFu);
         pi->outlineEdge = trap_Cvar_VariableValue("cg_enemyOutlineEdge") != 0.0f;
+        pi->weaponBright = ((int)trap_Cvar_VariableValue("cg_drawBrightWeapons") & (4 | 8)) != 0;
+        pi->weaponOutlineLevel = (int)trap_Cvar_VariableValue("cg_brightWeaponsOutline");
+        trap_Cvar_VariableStringBuffer("cg_brightWeaponsOutlineColor", col, sizeof(col));
+        pi->weaponOutlineColor = ST_ParseHexColor(col, 0xFFFFFFFFu);
+        pi->weaponOutlineEdge = trap_Cvar_VariableValue("cg_brightWeaponsOutlineEdge") != 0.0f;
     }
 
     SM_DrawPlayerIn(pi, x, y + 14, w, h - 44);

@@ -1805,6 +1805,9 @@ extern vmCvar_t ch_animateScroll;
 extern vmCvar_t cg_zoomAnimationTime;
 extern vmCvar_t cg_drawBrightWeapons;
 extern vmCvar_t cg_brightWeaponsBrightness;
+extern vmCvar_t cg_brightWeaponsOutline;
+extern vmCvar_t cg_brightWeaponsOutlineColor;
+extern vmCvar_t cg_brightWeaponsOutlineEdge;
 extern vmCvar_t ch_chatLines;
 extern vmCvar_t ch_drawLocalTime;
 extern vmCvar_t ch_drawSpectators;
@@ -2078,7 +2081,8 @@ void CG_Bullet(vec3_t origin, int sourceEntityNum, vec3_t normal, qboolean flesh
 
 void CG_RailTrail(clientInfo_t* ci, vec3_t start, vec3_t end);
 typedef enum { BRIGHTWEAPON_ON_MAP, BRIGHTWEAPON_OWN_VIEW, BRIGHTWEAPON_CARRIED } brightWeapon_t;
-void CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t kind);
+qboolean CG_BrightWeapon(refEntity_t* ent, int weaponNum, int owner, brightWeapon_t kind);
+void CG_BrightWeaponOutline(const refEntity_t* ent);
 void CG_GrappleTrail(centity_t* owner, const centity_t* hook, const vec3_t start);
 void CG_MissileHitWall_DmgThrough(vec3_t origin, vec3_t dir, int weapon);
 void CG_ShotgunKillEffect(centity_t* cent);

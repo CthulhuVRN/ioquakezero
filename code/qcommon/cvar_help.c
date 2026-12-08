@@ -1553,6 +1553,11 @@ static const cvarHelp_t cvarHelp[] = {
                              HV("8") "The ones lying on the map\n"
                              HV("16") "Everyone's while you spectate with the free camera"},
     {"cg_brightWeaponsBrightness", "brightness of the weapons drawn by " HC("cg_drawBrightWeapons") ", from 0.0 to 1.0"},
+    {"cg_brightWeaponsOutline", "outline around other players' and the map's weapons drawn by " HC("cg_drawBrightWeapons") ":\n"
+                                "0 off, 1 thin, 2 medium, 3 thick (about 1.4, 2.2 and 3.2 screen pixels up close);\n"
+                                "never through walls, and never more than 2 units past the weapon, so it thins out far away"},
+    {"cg_brightWeaponsOutlineColor", "colour of " HC("cg_brightWeaponsOutline") ", as 0xRRGGBBAA"},
+    {"cg_brightWeaponsOutlineEdge", "1 adds a dark rim one pixel outside " HC("cg_brightWeaponsOutline")},
     {"cg_gunSkin", "0 draws your held weapon normally; 1 draws it with the fullbright weapon skin"},
     {"cg_filter_angles", "smooths the view by averaging its angles over this many frames, up to 31; 0 for none"},
     {"cg_lightningImpactCap", "closer than this distance the lightning gun's impact gets smaller; 0 keeps it whole"},
