@@ -1,0 +1,19 @@
+name: Proponer una mejora / Feature request
+description: Una opción o una mejora nueva, siempre apagada por defecto para no cambiar el juego original. / A new option or improvement, always off by default so the original game stays the same.
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Qué te gustaría / What you'd like
+    validations:
+      required: true
+  - type: textarea
+    id: para-que
+    attributes:
+      label: Para qué sirve / What it's for
+  - type: textarea
+    id: referencias
+    attributes:
+      label: Referencias / References
+      description: Otro cliente, un mod, un video o una captura. / Another client, a mod, a video or a screenshot.

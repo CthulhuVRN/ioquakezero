@@ -1,0 +1,66 @@
+name: Reportar un error / Bug report
+description: Algo falla, se cierra o no funciona como debería. / Something breaks, crashes or doesn't work as it should.
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportarlo. Mientras más detalle, más rápido lo arreglamos.
+        Thanks for reporting it. The more detail, the faster we can fix it.
+  - type: input
+    id: version
+    attributes:
+      label: Versión / Version
+      description: Aparece abajo en el menú principal, o escribe `version` en la consola. / Shown at the bottom of the main menu, or type `version` in the console.
+      placeholder: 3.1.5-preview-8
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema / System
+      options:
+        - Windows x64
+        - Windows ARM64
+        - Linux x86_64
+        - Linux ARM64
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+    validations:
+      required: true
+  - type: dropdown
+    id: renderer
+    attributes:
+      label: Renderer
+      options:
+        - OpenGL 1
+        - OpenGL 2
+        - Vulkan
+        - No sé / Not sure
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó / What happened
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Cómo reproducirlo / How to reproduce
+      placeholder: |
+        1. Mapa, modo y servidor / Map, mode and server
+        2. ...
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas, o cómo es en Quake Live / What you expected, or how it is in Quake Live
+  - type: textarea
+    id: registro
+    attributes:
+      label: Registro / Log
+      description: Escribe `/logfile 2` en la consola, repite el error y pega el final de `baseq3/qconsole.log` (en la carpeta del juego). / Type `/logfile 2` in the console, repeat the bug and paste the end of `baseq3/qconsole.log` (in the game folder).
+      render: shell
+  - type: textarea
+    id: capturas
+    attributes:
+      label: Capturas o video / Screenshots or video
