@@ -42,6 +42,14 @@ static unsigned int fons__hashint(unsigned int a) {
 static int fons__mini(int a, int b) { return a < b ? a : b; }
 static int fons__maxi(int a, int b) { return a > b ? a : b; }
 
+static short fons__toShort(float v) {
+    if (v <= -32768.0f)
+        return -32768;
+    if (v >= 32767.0f)
+        return 32767;
+    return (short)v;
+}
+
 typedef struct FONSglyph {
     unsigned int codepoint;
     int index;
@@ -584,7 +592,7 @@ int fonsAddFont(FONScontext *stash, const char *name, unsigned char *data, int d
 
     stash->nscratch = 0;
     font->font.userdata = stash;
-    if (!R_LoadFontTables(&font->font, data, 0)) {
+    if (!R_LoadFontTables(&font->font, data, dataSize, 0)) {
         fons__freeFont(font);
         stash->nfonts--;
         return FONS_INVALID;
@@ -763,7 +771,7 @@ static FONSglyph *fons__getGlyph(FONScontext *stash, FONSfont *font, unsigned in
     glyph->y0 = (short)gy;
     glyph->x1 = (short)(glyph->x0 + gw);
     glyph->y1 = (short)(glyph->y0 + gh);
-    glyph->xadv = (short)(scale * advance * 10.0f);
+    glyph->xadv = fons__toShort(scale * advance * 10.0f);
     glyph->xoff = (short)(x0 - pad);
     glyph->yoff = (short)(y0 - pad);
 

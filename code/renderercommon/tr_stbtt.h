@@ -29,6 +29,7 @@ C89.  No GL, no engine dependencies beyond the common headers.
 typedef struct {
     void *userdata;
     unsigned char *data;
+    int size;
     int fontstart;
 
     int numGlyphs;
@@ -43,7 +44,7 @@ typedef struct {
     unsigned char type, padding;
 } stbtt_vertex;
 
-int R_LoadFontTables(stbtt_fontinfo *info, const unsigned char *data, int offset);
+int R_LoadFontTables(stbtt_fontinfo *info, const unsigned char *data, int size, int offset);
 
 int R_GetFontGlyphIndex(const stbtt_fontinfo *info, int unicode_codepoint);
 
