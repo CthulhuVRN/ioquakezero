@@ -832,6 +832,10 @@ static void G_SayTo(gentity_t* ent, gentity_t* other, int mode, int color, const
     if ((g_gametype.integer == GT_DUEL) && other->client->sess.sessionTeam == TEAM_FREE && ent->client->sess.sessionTeam != TEAM_FREE) {
         return;
     }
+    if (!g_teamSpecSayEnable.integer && g_gametype.integer >= GT_TEAM && (mode == SAY_TEAM || mode == SAY_TELL) &&
+        ent->client->ps.pm_type == PM_SPECTATOR && other->client->ps.pm_type != PM_SPECTATOR) {
+        return;
+    }
 
     trap_SendServerCommand(other - g_entities, va("%s \"%02d %s%c%c%s\"",
                                                   mode == SAY_TEAM ? "tchat" : "chat",
