@@ -441,6 +441,7 @@ static const cvarHelp_t cvarHelp[] = {
                      HV("1") "Beam\n"
                      HV("2") "Spiral"},
     {"cg_railTrailTime", "milliseconds rail trails last"},
+    {"cg_railImpactScale", "size of the ripple and mark where a rail hits a wall, 0 to 2; 1 = normal, 0 = hidden (the sound stays)"},
     {"cg_rocketStyle", "rocket trail\n"
                        HV("1") "No plume\n"
                        HV("2") "Fire plume"},

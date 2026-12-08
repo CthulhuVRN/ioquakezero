@@ -5882,6 +5882,7 @@ static void UI_RegisterCrosshairCvars(void) {
         {"cg_damagePlumPosition", "0"},
         {"cg_damagePlumMotion", "0"},
         {"cg_damagePlumPop", "0"},
+        {"cg_railImpactScale", "1"},
     };
     int i;
 

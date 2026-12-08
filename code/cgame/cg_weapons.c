@@ -2249,6 +2249,10 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
         trap_S_StartSound(origin, ENTITYNUM_WORLD, CHAN_AUTO, sfx);
     }
 
+    if (weapon == WP_RAILGUN && cg_railImpactScale.value <= 0.0f) {
+        return;
+    }
+
     if (mod) {
         le = CG_MakeExplosion(origin, dir,
                               mod, shader,
@@ -2261,6 +2265,12 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
             le->refEntity.shaderRGBA[1] = le->color[1] * 0xff;
             le->refEntity.shaderRGBA[2] = le->color[2] * 0xff;
             le->refEntity.shaderRGBA[3] = 0xff;
+            if (cg_railImpactScale.value != 1.0f) {
+                VectorScale(le->refEntity.axis[0], cg_railImpactScale.value, le->refEntity.axis[0]);
+                VectorScale(le->refEntity.axis[1], cg_railImpactScale.value, le->refEntity.axis[1]);
+                VectorScale(le->refEntity.axis[2], cg_railImpactScale.value, le->refEntity.axis[2]);
+                le->refEntity.nonNormalizedAxes = qtrue;
+            }
         }
     }
 
@@ -2269,6 +2279,7 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
         vec3_t teamColor;
         float* color;
 
+        radius *= cg_railImpactScale.value;
         if (CG_GetRailColorFloat(&cgs.clientinfo[clientNum], teamColor, NULL)) {
             color = teamColor;
         } else {
