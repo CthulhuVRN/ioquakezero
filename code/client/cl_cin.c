@@ -60,7 +60,7 @@ static unsigned short* vq8 = vq8Base;
 
 typedef struct {
     byte linbufBase[DEFAULT_CIN_WIDTH * DEFAULT_CIN_HEIGHT * 4 * 2];
-    byte file[65536];
+    byte file[65536 + 8];
     short sqrTable[256];
 
     int mcomp[256];
@@ -433,6 +433,13 @@ static void blit2_32(byte* src, byte* dst, int spl) {
     memcpy(dst + spl, src + 8, 8);
 }
 
+static qboolean CIN_BloqueDentro(const byte* src, int lado) {
+    const byte* fin = cin.linbuf + 2 * cinTable[currentHandle].screenDelta;
+    long spl = cinTable[currentHandle].samplesPerLine;
+
+    return (qboolean)(src >= cin.linbuf && src < fin && (fin - src) >= (lado - 1) * spl + lado * 4);
+}
+
 static void blitVQQuad32fs(byte** status, unsigned char* data) {
     unsigned short newd, celdata, code;
     unsigned int index, i;
@@ -492,7 +499,9 @@ static void blitVQQuad32fs(byte** status, unsigned char* data) {
                             data++;
                             break;
                         case 0x4000:
-                            move4_32(status[index] + cin.mcomp[(*data)], status[index], spl);
+                            if (CIN_BloqueDentro(status[index] + cin.mcomp[(*data)], 4)) {
+                                move4_32(status[index] + cin.mcomp[(*data)], status[index], spl);
+                            }
                             data++;
                             break;
                     }
@@ -500,7 +509,9 @@ static void blitVQQuad32fs(byte** status, unsigned char* data) {
                 }
                 break;
             case 0x4000:
-                move8_32(status[index] + cin.mcomp[(*data)], status[index], spl);
+                if (CIN_BloqueDentro(status[index] + cin.mcomp[(*data)], 8)) {
+                    move8_32(status[index] + cin.mcomp[(*data)], status[index], spl);
+                }
                 data++;
                 index += 5;
                 break;
@@ -1032,13 +1043,21 @@ static void RoQReset(void) {
 
 static void RoQInterrupt(void) {
     byte* framedata;
+    byte* fin;
     short sbuf[32768];
     int ssize;
+    int leidos;
 
     if (currentHandle < 0)
         return;
 
-    FS_Read(cin.file, cinTable[currentHandle].RoQFrameSize + 8, cinTable[currentHandle].iFile);
+    if (cinTable[currentHandle].RoQFrameSize > 65536) {
+        cinTable[currentHandle].status = FMV_EOF;
+        return;
+    }
+
+    leidos = FS_Read(cin.file, cinTable[currentHandle].RoQFrameSize + 8, cinTable[currentHandle].iFile);
+    fin = cin.file + (leidos > 0 ? leidos : 0);
     if (cinTable[currentHandle].RoQPlayed >= cinTable[currentHandle].ROQSize) {
         if (cinTable[currentHandle].holdAtEnd == qfalse) {
             if (cinTable[currentHandle].looping) {
@@ -1131,6 +1150,10 @@ redump:
     }
 
     framedata += cinTable[currentHandle].RoQFrameSize;
+    if (framedata + 8 > fin) {
+        cinTable[currentHandle].status = FMV_EOF;
+        return;
+    }
     cinTable[currentHandle].roq_id = framedata[0] + framedata[1] * 256;
     cinTable[currentHandle].RoQFrameSize = framedata[2] + framedata[3] * 256 + framedata[4] * 65536;
     cinTable[currentHandle].roq_flags = framedata[6] + framedata[7] * 256;
@@ -1148,6 +1171,10 @@ redump:
     if (cinTable[currentHandle].inMemory && (cinTable[currentHandle].status != FMV_EOF)) {
         cinTable[currentHandle].inMemory--;
         framedata += 8;
+        if (framedata + cinTable[currentHandle].RoQFrameSize > fin) {
+            cinTable[currentHandle].status = FMV_EOF;
+            return;
+        }
         goto redump;
     }
     cinTable[currentHandle].RoQPlayed += cinTable[currentHandle].RoQFrameSize + 8;
