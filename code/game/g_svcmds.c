@@ -516,7 +516,7 @@ void G_InitAccessList(void) {
     while (line) {
         if (*line != '#') {
             char* cr;
-            uint64_t steamId;
+            unsigned long long steamId;
             char word[64];
 
             cr = strchr(line, '\r');

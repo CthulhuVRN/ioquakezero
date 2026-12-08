@@ -25,7 +25,7 @@ void G_WriteClientSessionData(gclient_t* client) {
     const char* s;
     const char* var;
 
-    s = va("%i %ld %i %i %i %i %i %i %i %i %i %i %i",
+    s = va("%i %i %i %i %i %i %i %i %i %i %i %i %i",
            client->sess.sessionTeam,
            client->sess.spectatorTime,
            client->sess.spectatorState,
@@ -55,7 +55,7 @@ void G_ReadSessionData(gclient_t* client) {
     var = va("session%i", (int)(client - level.clients));
     trap_Cvar_VariableStringBuffer(var, s, sizeof(s));
 
-    sscanf(s, "%i %ld %i %i %i %i %i %i %i %i %i %i %i",
+    sscanf(s, "%i %i %i %i %i %i %i %i %i %i %i %i %i",
            &sessionTeam,
            &client->sess.spectatorTime,
            &spectatorState,

@@ -2562,7 +2562,9 @@ void FS_AddGameDirectory(const char* path, const char* dir) {
 	} else {
 		pakdirs = Sys_ListFiles(curpath, "/", NULL, &numdirs, qfalse);
 
-		qsort(pakdirs, numdirs, sizeof(char*), paksort);
+		if (pakdirs) {
+			qsort(pakdirs, numdirs, sizeof(char*), paksort);
+		}
 	}
 
 	pakfilesi = 0;

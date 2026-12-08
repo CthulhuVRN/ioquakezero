@@ -1032,7 +1032,7 @@ char* ClientConnect(int clientNum, qboolean firstTime, qboolean isBot) {
             client->expandedStats.lastThinkTime = level.time;
             client->expandedStats.teamJoinTime = level.time - level.startTime;
             r = rand();
-            client->expandedStats.statId = level.time + r + 636 + (int)(intptr_t)client;
+            client->expandedStats.statId = (unsigned int)level.time + (unsigned int)r + 636u + (unsigned int)(uintptr_t)client;
         }
     }
     G_ReadSessionData(client);
@@ -1843,7 +1843,7 @@ void STAT_InitClient(gentity_t* ent) {
     client->expandedStats.lastThinkTime = level.time;
     client->expandedStats.teamJoinTime = level.time - level.startTime;
     r = rand();
-    client->expandedStats.statId = level.time + r + 636 + (int)(intptr_t)client;
+    client->expandedStats.statId = (unsigned int)level.time + (unsigned int)r + 636u + (unsigned int)(uintptr_t)client;
 }
 void STAT_PublishClientDisconnect(gclient_t* client, int reason) {
     STAT_PlayerStats(client, qfalse, (qboolean)(reason != 0));

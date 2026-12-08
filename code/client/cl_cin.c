@@ -92,10 +92,10 @@ typedef struct {
     unsigned int roq_id;
     long screenDelta;
 
-    void (*VQ0)(byte* status, void* qdata);
-    void (*VQ1)(byte* status, void* qdata);
-    void (*VQNormal)(byte* status, void* qdata);
-    void (*VQBuffer)(byte* status, void* qdata);
+    void (*VQ0)(byte** status, unsigned char* qdata);
+    void (*VQ1)(byte** status, unsigned char* qdata);
+    void (*VQNormal)(byte** status, unsigned char* qdata);
+    void (*VQBuffer)(byte** status, unsigned char* qdata);
 
     long samplesPerPixel;
     byte* gray;
@@ -1012,8 +1012,8 @@ static void initRoQ(void) {
     if (currentHandle < 0)
         return;
 
-    cinTable[currentHandle].VQNormal = (void (*)(byte*, void*))blitVQQuad32fs;
-    cinTable[currentHandle].VQBuffer = (void (*)(byte*, void*))blitVQQuad32fs;
+    cinTable[currentHandle].VQNormal = blitVQQuad32fs;
+    cinTable[currentHandle].VQBuffer = blitVQQuad32fs;
     cinTable[currentHandle].samplesPerPixel = 4;
     ROQ_GenYUVTables();
     RllSetupTable();
@@ -1059,12 +1059,12 @@ redump:
             if ((cinTable[currentHandle].numQuads & 1)) {
                 cinTable[currentHandle].normalBuffer0 = cinTable[currentHandle].t[1];
                 RoQPrepMcomp(cinTable[currentHandle].roqF0, cinTable[currentHandle].roqF1);
-                cinTable[currentHandle].VQ1((byte*)cin.qStatus[1], framedata);
+                cinTable[currentHandle].VQ1(cin.qStatus[1], framedata);
                 cinTable[currentHandle].buf = cin.linbuf + cinTable[currentHandle].screenDelta;
             } else {
                 cinTable[currentHandle].normalBuffer0 = cinTable[currentHandle].t[0];
                 RoQPrepMcomp(cinTable[currentHandle].roqF0, cinTable[currentHandle].roqF1);
-                cinTable[currentHandle].VQ0((byte*)cin.qStatus[0], framedata);
+                cinTable[currentHandle].VQ0(cin.qStatus[0], framedata);
                 cinTable[currentHandle].buf = cin.linbuf;
             }
             if (cinTable[currentHandle].numQuads == 0) {
