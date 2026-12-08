@@ -4032,6 +4032,12 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 	}
 
 	if (cg_draw2D.integer == 0) {
+		if (cg_forceDrawCrosshair.integer) {
+			CG_DrawCrosshair();
+			CG_SetWidescreen(WIDESCREEN_CENTER);
+			CG_DrawCrosshairNames();
+			CG_SetWidescreen(WIDESCREEN_STRETCH);
+		}
 		return;
 	}
 

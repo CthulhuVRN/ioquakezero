@@ -1521,6 +1521,7 @@ extern vmCvar_t cg_announcerRewardsVO;
 extern vmCvar_t cg_announcerLeadsVO;
 extern vmCvar_t cg_announcerTiesVO;
 extern vmCvar_t cg_announcerLastStandingVO;
+extern vmCvar_t cg_forceDrawCrosshair;
 extern vmCvar_t cg_buzzerSound;
 extern vmCvar_t cg_flagStyle;
 extern vmCvar_t cg_drawTeamOverlay;
