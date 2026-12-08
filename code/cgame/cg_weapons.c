@@ -1113,11 +1113,11 @@ static void CG_CalculateWeaponPosition(vec3_t origin, vec3_t angles) {
     }
 }
 
-#define LIGHTNING_OPACITY_MIN 0.3f
+#define LIGHTNING_OPACITY_MIN_ENEMY 0.1f
 
 static float CG_LightningOpacity(int clientNum) {
     int viewer = cg.predictedPlayerState.clientNum;
-    float opacity;
+    float opacity, least = 0.0f;
 
     if (clientNum < 0 || clientNum >= MAX_CLIENTS) {
         return 1.0f;
@@ -1127,11 +1127,12 @@ static float CG_LightningOpacity(int clientNum) {
     } else if (cgs.gametype < GT_TEAM || cgs.clientinfo[clientNum].team != cgs.clientinfo[viewer].team ||
                cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_SPECTATOR) {
         opacity = cg_enemyLightningOpacity.value;
+        least = LIGHTNING_OPACITY_MIN_ENEMY;
     } else {
         return 1.0f;
     }
-    if (opacity < LIGHTNING_OPACITY_MIN) {
-        return LIGHTNING_OPACITY_MIN;
+    if (opacity < least) {
+        return least;
     }
     return opacity > 1.0f ? 1.0f : opacity;
 }
