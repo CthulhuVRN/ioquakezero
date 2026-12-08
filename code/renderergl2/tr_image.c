@@ -2811,7 +2811,10 @@ static char* CommaParse(char** data_p) {
     if (c == '\"') {
         data++;
         while (1) {
-            c = *data++;
+            c = *data;
+            if (c) {
+                data++;
+            }
             if (c == '\"' || !c) {
                 com_token[len] = 0;
                 *data_p = (char*)data;

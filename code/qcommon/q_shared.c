@@ -374,7 +374,10 @@ char* COM_ParseExt(char** data_p, qboolean allowLineBreaks) {
     if (c == '\"') {
         data++;
         while (1) {
-            c = *data++;
+            c = *data;
+            if (c) {
+                data++;
+            }
             if (c == '\"' || !c) {
                 com_token[len] = 0;
                 *data_p = (char*)data;
@@ -440,7 +443,8 @@ void SkipRestOfLine(char** data) {
     if (!*p)
         return;
 
-    while ((c = *p++) != 0) {
+    while ((c = *p) != 0) {
+        p++;
         if (c == '\n') {
             com_lines++;
             break;
