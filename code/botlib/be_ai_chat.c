@@ -349,6 +349,8 @@ char* StringContainsWord(char* str1, char* str2, int casesensitive) {
             if (!*str1)
                 break;
             str1++;
+            if (!*str1)
+                break;
         }
         for (j = 0; str2[j]; j++) {
             if (casesensitive) {
@@ -1685,7 +1687,7 @@ int BotExpandChatMessage(char* outmessage, char* message, unsigned long mcontext
                     }
                     if (*msgptr)
                         msgptr++;
-                    if (num > MAX_MATCHVARIABLES) {
+                    if (num < 0 || num >= MAX_MATCHVARIABLES) {
                         botimport.Print(PRT_ERROR, "BotConstructChat: message %s variable %d out of range\n", message, num);
                         return qfalse;
                     }
