@@ -436,6 +436,7 @@ typedef struct {
     char forcedHeadModel[MAX_QPATH];
     char forcedHeadSkin[MAX_QPATH];
     qboolean deferred;
+    qboolean modelForced;
 
     qboolean newAnims;
     qboolean fixedlegs;

@@ -738,6 +738,7 @@ static void CG_ResolveModelForClient(clientInfo_t* ci, int clientNum) {
         }
         CG_ResolveHeadSkinName(ci, modelForced, skinForced);
     }
+    ci->modelForced = modelForced || skinForced;
 }
 
 void CG_UpdateAllModelScales(void) {
@@ -926,7 +927,7 @@ void CG_NewClientInfo(int clientNum) {
     if (!CG_ScanForExistingClientInfo(&newInfo)) {
         lowMemory = trap_MemoryRemaining() < 4000000;
 
-        if (lowMemory || (cg_deferPlayers.integer && !cg.loading)) {
+        if (lowMemory || (cg_deferPlayers.integer && !cg.loading && !newInfo.modelForced)) {
             CG_SetDeferredClientInfo(clientNum, &newInfo);
             if (lowMemory) {
                 CG_Printf("Memory is low.  Using deferred model.\n");
