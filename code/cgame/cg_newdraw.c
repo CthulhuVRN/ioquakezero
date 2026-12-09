@@ -2526,21 +2526,32 @@ static void CG_DrawDuelHealthArmorBar(rectDef_t *rect, int ownerDraw) {
     static vec4_t armorCyan    = {0.0f, 1.0f, 1.0f, 1.0f};
     qboolean second;
     centity_t* cent;
-    int cl, health, armor, maxHealth, damageTime;
+    int cl, entNum, health, armor, maxHealth, damageTime;
     qboolean local, recentHit;
     double handicapFrac;
     float scale, hf, df, af, barW, trailW, armorW, width;
     vec4_t gradient;
     float* healthColor;
+    const char* s;
 
     second = (ownerDraw >= 193 && ownerDraw <= 282);
-    cent = &cg_entities[second ? cgs.clientNum2ndPlayer : cgs.clientNum1stPlayer];
-    cl = cent->currentState.clientNum;
-    local = (cl == cg.snap->ps.clientNum);
-
-    if (!cg_specDuelHealthArmor.integer || !(cent->currentState.eType & 0xb)) {
+    if (!cg.snap || !cg_specDuelHealthArmor.integer) {
         return;
     }
+
+    entNum = second ? cgs.clientNum2ndPlayer : cgs.clientNum1stPlayer;
+    if (entNum < 0 || entNum >= MAX_GENTITIES) {
+        return;
+    }
+
+    cent = &cg_entities[entNum];
+    cl = cent->currentState.clientNum;
+
+    if (!(cent->currentState.eType & 0xb) || cl < 0 || cl >= MAX_CLIENTS) {
+        return;
+    }
+
+    local = (cl == cg.snap->ps.clientNum);
 
     if (local) {
         health = cg.snap->ps.stats[STAT_HEALTH];
@@ -2603,6 +2614,12 @@ static void CG_DrawDuelHealthArmorBar(rectDef_t *rect, int ownerDraw) {
         }
         armorW = (float)(af * handicapFrac) * width;
         CG_FillRect(rect->x + (second ? 0.0f : width - armorW), rect->y + 10, armorW, 2, armorCyan);
+    }
+
+    if (cg_specDuelHealthArmor.integer == 2) {
+        s = va("%d / %d", health, armor);
+        CG_OwnerDrawText(rect->x + width * 0.5f - CG_OwnerDrawTextWidth(s, 0.2f, 0) * 0.5f, rect->y + 9, 0.2f, colorWhite, s, 0, 0,
+                         ITEM_TEXTSTYLE_SHADOWED);
     }
 
     trap_R_SetColor(NULL);
