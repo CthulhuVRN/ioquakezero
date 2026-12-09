@@ -178,9 +178,9 @@ static void CG_General(centity_t* cent) {
                 ent.origin[2] += sin((double)(float)(cg.time & 0x3ff) * 6.2831854820251465 * 0.0009765625) * 6.0 + 4.0;
             }
             if (cg_itemFx.integer & 2) {
-                AxisCopy(cg.autoAxisFast, ent.axis);
-            } else {
                 AxisCopy(cg.autoAxis, ent.axis);
+            } else {
+                AxisClear(ent.axis);
             }
 
             if (!(s1->generic1 & 1)) {
@@ -236,9 +236,9 @@ static void CG_General(centity_t* cent) {
             ent.origin[2] += sin((double)(float)(cg.time & 0x3ff) * 6.2831854820251465 * 0.0009765625) * 6.0 + 4.0;
         }
         if (cg_itemFx.integer & 2) {
-            AxisCopy(cg.autoAxisFast, ent.axis);
-        } else {
             AxisCopy(cg.autoAxis, ent.axis);
+        } else {
+            AxisClear(ent.axis);
         }
 
         if (team == TEAM_RED) {
@@ -633,7 +633,6 @@ static void CG_Item(centity_t* cent) {
     gitem_t* item;
     int msec;
     float frac;
-    float scale;
     weaponInfo_t* wi;
     qboolean brightOnMap;
 
@@ -708,12 +707,16 @@ static void CG_Item(centity_t* cent) {
         return;
     }
 
-    scale = 0.005 + cent->currentState.number * 0.00001;
-    cent->lerpOrigin[2] += 4 + cos((cg.time + 1000) * scale) * 4;
+    if (cg_itemFx.integer & 1) {
+        cent->lerpOrigin[2] += sin((double)(float)(cg.time & 0x3ff) * 6.2831854820251465 * 0.0009765625) * 6.0 + 4.0;
+    }
 
     memset(&ent, 0, sizeof(ent));
 
-    if (item->giType == IT_HEALTH) {
+    if (!(cg_itemFx.integer & 2)) {
+        VectorClear(cent->lerpAngles);
+        AxisClear(ent.axis);
+    } else if (item->giType == IT_HEALTH) {
         VectorCopy(cg.autoAnglesFast, cent->lerpAngles);
         AxisCopy(cg.autoAxisFast, ent.axis);
     } else {
@@ -753,7 +756,7 @@ static void CG_Item(centity_t* cent) {
     ent.nonNormalizedAxes = qfalse;
 
     msec = cg.time - cent->miscTime;
-    if (msec >= 0 && msec < ITEM_SCALEUP_TIME) {
+    if ((cg_itemFx.integer & 4) && msec >= 0 && msec < ITEM_SCALEUP_TIME) {
         frac = (float)msec / ITEM_SCALEUP_TIME;
         VectorScale(ent.axis[0], frac, ent.axis[0]);
         VectorScale(ent.axis[1], frac, ent.axis[1]);
@@ -825,7 +828,11 @@ static void CG_Item(centity_t* cent) {
                     ent.origin[2] += 12;
                     spinAngles[1] = (cg.time & 1023) * 360 / -1024.0f;
                 }
-                AnglesToAxis(spinAngles, ent.axis);
+                if (cg_itemFx.integer & 2) {
+                    AnglesToAxis(spinAngles, ent.axis);
+                } else {
+                    AxisClear(ent.axis);
+                }
 
                 if (frac != 1.0) {
                     VectorScale(ent.axis[0], frac, ent.axis[0]);
