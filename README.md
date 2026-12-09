@@ -233,6 +233,9 @@ En lo posible, indica qué versión de ioquakezero estás utilizando, tu sistema
     <td align="center"><a href="https://github.com/pabtorreso"><img src="https://github.com/pabtorreso.png?size=128" width="64" alt=""><br><sub><b>pabtorreso</b></sub></a></td>
     <td align="center"><a href="https://github.com/firebotQL"><img src="https://github.com/firebotQL.png?size=128" width="64" alt=""><br><sub><b>firebotQL</b></sub></a></td>
     <td align="center"><a href="https://github.com/d1zulya"><img src="https://github.com/d1zulya.png?size=128" width="64" alt=""><br><sub><b>d1zulya</b></sub></a></td>
+    <td align="center"><a href="https://github.com/mstshambler"><img src="https://github.com/mstshambler.png?size=128" width="64" alt=""><br><sub><b>mstshambler</b></sub></a></td>
+    <td align="center"><a href="https://github.com/maddvillain03"><img src="https://github.com/maddvillain03.png?size=128" width="64" alt=""><br><sub><b>maddvillain03</b></sub></a></td>
+    <td align="center"><a href="https://github.com/sesencheg"><img src="https://github.com/sesencheg.png?size=128" width="64" alt=""><br><sub><b>sesencheg</b></sub></a></td>
   </tr>
 </table>
 
@@ -462,6 +465,9 @@ Want to contribute to the project? Check out our [contributing guidelines](.gith
     <td align="center"><a href="https://github.com/pabtorreso"><img src="https://github.com/pabtorreso.png?size=128" width="64" alt=""><br><sub><b>pabtorreso</b></sub></a></td>
     <td align="center"><a href="https://github.com/firebotQL"><img src="https://github.com/firebotQL.png?size=128" width="64" alt=""><br><sub><b>firebotQL</b></sub></a></td>
     <td align="center"><a href="https://github.com/d1zulya"><img src="https://github.com/d1zulya.png?size=128" width="64" alt=""><br><sub><b>d1zulya</b></sub></a></td>
+    <td align="center"><a href="https://github.com/mstshambler"><img src="https://github.com/mstshambler.png?size=128" width="64" alt=""><br><sub><b>mstshambler</b></sub></a></td>
+    <td align="center"><a href="https://github.com/maddvillain03"><img src="https://github.com/maddvillain03.png?size=128" width="64" alt=""><br><sub><b>maddvillain03</b></sub></a></td>
+    <td align="center"><a href="https://github.com/sesencheg"><img src="https://github.com/sesencheg.png?size=128" width="64" alt=""><br><sub><b>sesencheg</b></sub></a></td>
   </tr>
 </table>
 
