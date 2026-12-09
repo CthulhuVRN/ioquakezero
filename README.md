@@ -220,11 +220,7 @@ Si encuentras algún error, puedes reportarlo desde la sección de [Issues](http
 
 En lo posible, indica qué versión de ioquakezero estás utilizando, tu sistema operativo, el renderer y los pasos para reproducir el error.
 
-## Colaborar
-
-ioquakezero es un proyecto abierto a toda la comunidad de Quake Live. Si quieres contribuir al desarrollo, proponer mejoras o reportar errores, puedes hacerlo mediante un [pull request](https://github.com/foressssst/ioquakezero/pulls), un [issue](https://github.com/foressssst/ioquakezero/issues) o a través del [Discord de Quake Club](https://discord.gg/JKDWykm2Jy).
-
-Todos los aportes son bienvenidos.
+¿Quieres contribuir al proyecto? Consulta nuestra [guía para colaborar](.github/CONTRIBUTING.md).
 
 ## Colaboradores
 
@@ -453,11 +449,7 @@ If you find a bug, you can report it in the [Issues](https://github.com/foressss
 
 If possible, include the ioquakezero version you're using, your operating system, the renderer and the steps to reproduce the bug.
 
-## Contributing
-
-ioquakezero is open to the entire Quake Live community. If you'd like to contribute to development, suggest improvements or report bugs, you can submit a [pull request](https://github.com/foressssst/ioquakezero/pulls), open an [issue](https://github.com/foressssst/ioquakezero/issues) or reach out to us on the [Quake Club Discord](https://discord.gg/JKDWykm2Jy).
-
-All contributions are welcome.
+Want to contribute to the project? Check out our [contributing guidelines](.github/CONTRIBUTING.md).
 
 ## Contributors
 
