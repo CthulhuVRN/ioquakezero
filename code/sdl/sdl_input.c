@@ -1366,12 +1366,15 @@ void IN_Init(void* windowData) {
 
     if (in_mouse->integer == 0) {
         Com_Printf("Mouse control not active.\n");
-    } else if (in_mouse->integer == 2) {
+    } else if (in_mouse->integer == -1) {
+        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
+        Cvar_Set("in_mouseMode", "win32");
+    } else {
         SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "0");
         Cvar_Set("in_mouseMode", "win32(Raw)");
-    } else {
-        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, in_mouse->integer == -1 ? "1" : "0");
-        Cvar_Set("in_mouseMode", "win32");
+        if (in_mouse->integer == 1) {
+            Com_Printf("in_mouse 1: raw input, the same as in_mouse 2. This client has no DirectInput.\n");
+        }
     }
 
     in_joystick = Cvar_Get("in_joystick", "0", CVAR_ARCHIVE | CVAR_LATCH);
@@ -1403,8 +1406,8 @@ void IN_Init(void* windowData) {
 }
 
 void IN_ListInputDevices(void) {
-    if (in_mouse->integer != 2) {
-        Com_Printf("ListInputDevices is only supported for Raw Input (in_mouse 2).\n");
+    if (in_mouse->integer == 0) {
+        Com_Printf("Mouse control not active.\n");
         return;
     }
 

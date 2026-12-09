@@ -25,6 +25,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define HV(value) S_COLOR_VAL "    " value " " S_COLOR_HELP "= "
 #define HC(name) S_COLOR_CVAR name S_COLOR_HELP
 
+#ifdef _WIN32
+#define H_POINTER_OWNER "Windows"
+#else
+#define H_POINTER_OWNER "system's"
+#endif
+
 typedef struct {
     const char* name;
     const char* help;
@@ -848,11 +854,11 @@ static const cvarHelp_t cvarHelp[] = {
     {"m_cpi", "counts per inch of the mouse; with it the speed is in cm/s and " HC("m_yaw")
               " and " HC("m_pitch") " are degrees per cm"},
     {"in_mouse", "how the mouse is read\n"
-                 HV("2") "Raw input\n"
-                 HV("1") "The system's mouse\n"
-                 HV("-1") "The cursor, warped to the centre\n"
+                 HV("2") "Raw input (default)\n"
+                 HV("1") "Raw input, the same as 2. Not DirectInput: this client has no DirectInput\n"
+                 HV("-1") "Raw input with the " H_POINTER_OWNER " pointer speed and acceleration applied\n"
                  HV("0") "No mouse"},
-    {"in_mouseMode", "how the mouse ended up being read"},
+    {"in_mouseMode", "how the mouse is actually being read (set by the game)"},
     {"cl_freelook", "the mouse also looks up and down"},
     {"cl_run", "runs by default; +speed walks"},
     {"cl_webImages", "1 shows in the console, under the message, the pictures and GIFs linked from Imgur, Giphy, Tenor and Discord, and the chat says the player sent an image. 0 leaves the link as text and fetches nothing"},
