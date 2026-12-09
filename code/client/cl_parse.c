@@ -545,13 +545,32 @@ static void CL_PeekServerId(const char* s) {
     cl.serverId = atoi(p);
 }
 
+static char* CL_ReadCommandString(msg_t* msg, int* key) {
+    static char string[MAX_STRING_CHARS];
+    int l, c, hash;
+
+    l = 0;
+    hash = 0;
+    while ((c = MSG_ReadByte(msg)) != -1 && c != 0 && l < (int)sizeof(string) - 1) {
+        if (l < 32) {
+            hash += (signed char)c * (119 + l);
+        }
+        string[l++] = c == '%' ? '.' : c;
+    }
+    string[l] = '\0';
+
+    *key = hash ^ (hash >> 10) ^ (hash >> 20);
+    return string;
+}
+
 void CL_ParseCommandString(msg_t* msg) {
     char* s;
     int seq;
     int index;
+    int key;
 
     seq = MSG_ReadLong(msg);
-    s = MSG_ReadString(msg);
+    s = CL_ReadCommandString(msg, &key);
 
     if (clc.serverCommandSequence >= seq) {
         return;
@@ -559,6 +578,7 @@ void CL_ParseCommandString(msg_t* msg) {
     clc.serverCommandSequence = seq;
 
     index = seq & (MAX_RELIABLE_COMMANDS - 1);
+    clc.serverCommandKeys[index] = key;
     Q_strncpyz(clc.serverCommands[index], s, sizeof(clc.serverCommands[index]));
     CL_PeekServerId(clc.serverCommands[index]);
     CL_CgamePrefetchCommand(clc.serverCommands[index]);

@@ -150,6 +150,7 @@ typedef struct {
     int serverCommandSequence;
     int lastExecutedServerCommand;
     char serverCommands[MAX_RELIABLE_COMMANDS][MAX_STRING_CHARS];
+    int serverCommandKeys[MAX_RELIABLE_COMMANDS];
 
     fileHandle_t download;
     char downloadTempName[MAX_OSPATH];
