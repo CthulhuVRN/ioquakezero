@@ -5065,6 +5065,18 @@ void vk_queue_wait_idle( void )
 	VK_CHECK( qvkQueueWaitIdle( vk.queue ) );
 }
 
+static void vk_discard_frame( void )
+{
+	if ( vk.frame_count == 0 || vk.cmd == NULL ) {
+		return;
+	}
+
+	VK_CHECK( qvkResetCommandBuffer( vk.cmd->command_buffer, 0 ) );
+	vk_video_finish( qfalse );
+	vk.cmd->last_pipeline = VK_NULL_HANDLE;
+	vk.frame_count = 0;
+}
+
 void vk_release_resources( void ) {
 	int i, j;
 
@@ -5073,6 +5085,7 @@ void vk_release_resources( void ) {
 	}
 
 	vk_wait_idle();
+	vk_discard_frame();
 
 	for (i = 0; i < vk_world.num_image_chunks; i++)
 		qvkFreeMemory(vk.device, vk_world.image_chunks[i].memory, NULL);
@@ -7832,6 +7845,7 @@ void vk_begin_frame( void )
 
 	if ( !RI_CL_IsMinimized() && !vk.swapchainPending && !vk.cmd->swapchain_image_acquired ) {
 		qboolean retry = qfalse;
+		int timeouts = 0;
 _retry:
 		res = qvkAcquireNextImageKHR( vk.device, vk.swapchain, 1 * 1000000000ULL, vk.cmd->image_acquired, VK_NULL_HANDLE, &vk.cmd->swapchain_image_index );
 		if ( res < 0 ) {
@@ -7843,6 +7857,14 @@ _retry:
 				}
 			} else {
 				ri.Error( ERR_FATAL, "vkAcquireNextImageKHR returned %s", vk_result_string( res ) );
+			}
+		} else if ( res == VK_TIMEOUT || res == VK_NOT_READY ) {
+			if ( !vk.fboActive ) {
+				if ( res == VK_TIMEOUT && ++timeouts < 10 ) {
+					ri.Printf( PRINT_WARNING, "vkAcquireNextImageKHR returned %s, retrying\n", vk_result_string( res ) );
+					goto _retry;
+				}
+				ri.Error( ERR_FATAL, "vkAcquireNextImageKHR returned %s with r_fbo 0", vk_result_string( res ) );
 			}
 		} else {
 			vk.cmd->swapchain_image_acquired = qtrue;
@@ -7856,7 +7878,7 @@ _retry:
 
 	VK_CHECK( qvkBeginCommandBuffer( vk.cmd->command_buffer, &begin_info ) );
 
-	if ( vk.swapchain_images_inited[ vk.cmd->swapchain_image_index ] == qfalse ) {
+	if ( vk.cmd->swapchain_image_acquired && vk.swapchain_images_inited[ vk.cmd->swapchain_image_index ] == qfalse ) {
 		vk.swapchain_images_inited[ vk.cmd->swapchain_image_index ] = qtrue;
 		record_image_layout_transition( vk.cmd->command_buffer, vk.swapchain_images[ vk.cmd->swapchain_image_index ],
 			VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, vk.initSwapchainLayout,
