@@ -449,6 +449,9 @@ void CL_MouseEvent(int dx, int dy, int time) {
         VM_Call(uivm, UI_MOUSE_EVENT, dx, dy);
     } else if (Key_GetCatcher() & KEYCATCH_CGAME) {
     } else if (!(Key_GetCatcher() & ~0x10)) {
+        if (clc.state != CA_ACTIVE) {
+            return;
+        }
         cl.mouseDx[0] += dx;
         cl.mouseDy[0] += dy;
     }
