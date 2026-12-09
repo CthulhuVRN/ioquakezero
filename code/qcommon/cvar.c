@@ -1131,7 +1131,8 @@ void Cvar_EnumHelp(helpSearchCallback_t callback, const char* pattern) {
 }
 
 void Cvar_PrintFirstHelpLine(const cvar_t* var, printf_t print) {
-    const qboolean integral = var->minString ? (!strchr(var->minString, '.') && !strchr(var->maxString, '.'))
+    const qboolean integral = var->minString ? (!strchr(var->minString, '.') && !strchr(var->maxString, '.') &&
+                                                !strchr(var->resetString, '.') && !Cvar_BuiltInDecimal(var->name))
                                              : var->integral;
 
     print(S_COLOR_CVAR "%s" S_COLOR_WHITE " <", var->name);

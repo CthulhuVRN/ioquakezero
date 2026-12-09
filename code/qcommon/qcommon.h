@@ -386,6 +386,7 @@ void Cvar_EnumHelp(helpSearchCallback_t callback, const char* pattern);
 const char* Cmd_BuiltInHelp(const char* cmd_name);
 
 const char* Cvar_BuiltInHelp(const char* var_name);
+qboolean Cvar_BuiltInDecimal(const char* var_name);
 void Cvar_PrintFirstHelpLine(const cvar_t* var, printf_t print);
 void Cvar_PrintFlags(const cvar_t* var, printf_t print);
 

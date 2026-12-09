@@ -1653,6 +1653,22 @@ static const cvarHelp_t cvarHelp[] = {
     {"web_browserActive", "set by the game: 1 while the in-game web page is open"},
 };
 
+static const char* const cvarDecimal[] = {
+    "cg_crosshairDotAlpha",
+    "cg_crosshairInnerAlpha",
+    "cg_crosshairOuterAlpha",
+    "cg_crosshairOutlineAlpha",
+    "cg_drawTeamOverlayOpacity",
+    "cg_enemyCrosshairNamesOpacity",
+    "cg_kickScale",
+    "cg_playerLean",
+    "cg_railImpactScale",
+    "cg_teammateCrosshairNamesOpacity",
+    "cg_trueLightning",
+    "s_announcerVolume",
+    "s_playSoundVolume",
+};
+
 #define HELP_HASH_SIZE 1024
 
 static int helpHash[HELP_HASH_SIZE];
@@ -1712,4 +1728,15 @@ const char* Cvar_BuiltInHelp(const char* var_name) {
     family[len] = '#';
     family[len + 1] = '\0';
     return Cvar_HelpLookup(family);
+}
+
+qboolean Cvar_BuiltInDecimal(const char* var_name) {
+    int i;
+
+    for (i = 0; i < (int)ARRAY_LEN(cvarDecimal); i++) {
+        if (!Q_stricmp(cvarDecimal[i], var_name)) {
+            return qtrue;
+        }
+    }
+    return qfalse;
 }
