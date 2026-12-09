@@ -3389,7 +3389,9 @@ static void CG_DrawTimeout(void) {
 
 	if (cg.time - cgs.pauseSoundTime >= 1000) {
 		cgs.pauseSoundTime = cg.time;
-		CG_PlayCountdownSound(sec);
+		if (sec != 0 || cg.warmup <= 0 || !BG_IsRoundBasedGameType(cgs.gametype)) {
+			CG_PlayCountdownSound(sec);
+		}
 	}
 }
 
