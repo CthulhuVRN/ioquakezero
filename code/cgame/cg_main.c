@@ -3599,7 +3599,10 @@ void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum) {
         int weapon;
 
         for (weapon = WP_GAUNTLET; weapon < WP_NUM_WEAPONS; weapon++) {
+            qboolean listed = cg_weapons[weapon].listed;
+
             CG_RegisterWeapon(weapon);
+            cg_weapons[weapon].listed = listed;
         }
     }
 

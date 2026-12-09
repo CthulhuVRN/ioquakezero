@@ -498,6 +498,8 @@ typedef struct weaponInfo_s {
     sfxHandle_t readySound;
     sfxHandle_t firingSound;
     sfxHandle_t pullSound;
+
+    qboolean listed;
 } weaponInfo_t;
 
 typedef struct {

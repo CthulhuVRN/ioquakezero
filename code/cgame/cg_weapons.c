@@ -767,7 +767,7 @@ static const char* const cg_ospLightningShaders[NUM_OSP_LIGHTNING_STYLES] = {
     "lightningBoltNew4", "lightningBoltNew5", "lightningBoltNew6", "lightningBoltNew7",
 };
 
-void CG_RegisterWeapon(int weaponNum) {
+static void CG_LoadWeapon(int weaponNum) {
     weaponInfo_t* weaponInfo;
     gitem_t *item, *ammo;
     char path[MAX_QPATH];
@@ -1006,6 +1006,13 @@ void CG_RegisterWeapon(int weaponNum) {
             MAKERGB(weaponInfo->flashDlightColor, 1, 1, 1);
             weaponInfo->flashSound[0] = trap_S_RegisterSound("sound/weapons/rocket/rocklf1a.ogg", qfalse);
             break;
+    }
+}
+
+void CG_RegisterWeapon(int weaponNum) {
+    CG_LoadWeapon(weaponNum);
+    if (cg_weapons[weaponNum].registered) {
+        cg_weapons[weaponNum].listed = qtrue;
     }
 }
 
@@ -1873,7 +1880,7 @@ void CG_DrawWeaponBar(void) {
     for (i = WP_MACHINEGUN; i < WP_NUM_WEAPONS; i++) {
         if (bits & (1 << i)) {
             count++;
-        } else if (cg_drawFullWeaponBar.integer && cg_weapons[i].weaponIcon && !isSpectating) {
+        } else if (cg_drawFullWeaponBar.integer && cg_weapons[i].listed && cg_weapons[i].weaponIcon && !isSpectating) {
             count++;
         }
     }
@@ -1922,10 +1929,9 @@ void CG_DrawWeaponBar(void) {
         hasWeapon = (bits & (1 << i)) != 0;
 
         if (!hasWeapon) {
-            if (!cg_drawFullWeaponBar.integer || isSpectating) {
+            if (!cg_drawFullWeaponBar.integer || isSpectating || !cg_weapons[i].listed) {
                 continue;
             }
-            CG_RegisterWeapon(i);
             icon = cg_weapons[i].weaponIcon;
             if (!icon) {
                 continue;
