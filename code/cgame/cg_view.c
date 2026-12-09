@@ -530,10 +530,9 @@ static int CG_CalcFov(void) {
                 }
             }
         } else {
-            if (f <= 1.0 && cg_zoomScaling.integer) {
+            cg.fovTarget = (int)fov_x;
+            if (f < 1.0f && cg_zoomScaling.integer) {
                 fov_x = zoomFov + f * (fov_x - zoomFov);
-            } else {
-                cg.fovTarget = (int)fov_x;
             }
         }
     }
