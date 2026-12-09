@@ -48,17 +48,8 @@ Los pull requests son bienvenidos. Cada aporte se revisa manualmente antes de in
 
 ### Durante el desarrollo
 
-- Los cambios deben respetar el comportamiento original de Quake Live. Las nuevas funcionalidades que lo modifiquen deben ser opcionales y estar desactivadas por defecto.
-- Se debe mantener la compatibilidad con los servidores originales de Quake Live y los servidores de ioquakezero.
-- Respeta la estructura, las convenciones y el estilo del código existente.
-- No añadas comentarios al código fuente, salvo las cabeceras de licencia correspondientes a archivos nuevos. El CI comprueba este requisito en cada pull request.
-- Toda cvar o comando nuevo debe incluir su correspondiente descripción de ayuda, accesible mediante `help`.
-- No incluyas archivos ni recursos originales de Quake Live, incluyendo `pak00.pk3` o cualquier archivo extraído de él. Los recursos propios de ioquakezero deben incorporarse en `content/pak01`.
-- No modifiques directamente las librerías de terceros, como `code/SDL3`, `code/curl` o `code/zlib`.
-- Ten en cuenta la compatibilidad entre Windows, Linux y macOS, así como entre OpenGL 1, OpenGL 2 y Vulkan cuando corresponda.
-- El CI realiza una compilación en Linux para cada pull request. Si desarrollas en Windows, procura que tus cambios también sean compatibles con GCC y Clang.
-
-Las instrucciones de compilación están disponibles en el README del repositorio.
+- No incluyas archivos ni recursos originales de Quake Live, como `pak00.pk3` o cualquier archivo extraído de él.
+- Prueba tus cambios antes de enviar el pull request. Las instrucciones de compilación están disponibles en el README del repositorio.
 
 ### Al abrir el pull request
 
@@ -144,17 +135,8 @@ Pull requests are welcome. Every contribution is reviewed manually before being 
 
 ### While working on your contribution
 
-- Changes must respect the original Quake Live behaviour. New features that alter it must be optional and disabled by default.
-- Compatibility with both original Quake Live servers and ioquakezero servers must be maintained.
-- Follow the existing code structure, conventions and coding style.
-- Do not add source code comments, except for the required license headers in new files. CI checks this requirement on every pull request.
-- Every new cvar or command must include its corresponding help description, accessible through `help`.
-- Do not include original Quake Live files or assets, including `pak00.pk3` or anything extracted from it. Assets created for ioquakezero belong in `content/pak01`.
-- Do not directly modify third-party libraries, such as `code/SDL3`, `code/curl` or `code/zlib`.
-- Keep Windows, Linux and macOS compatibility in mind, as well as OpenGL 1, OpenGL 2 and Vulkan compatibility where applicable.
-- CI runs a Linux build for every pull request. If you're developing on Windows, make sure your changes are also compatible with GCC and Clang.
-
-Build instructions are available in the repository's README.
+- Do not include original Quake Live files or assets, such as `pak00.pk3` or anything extracted from it.
+- Test your changes before submitting your pull request. Build instructions are available in the repository's README.
 
 ### When opening your pull request
 
