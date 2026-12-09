@@ -8178,6 +8178,9 @@ static void vk_reflex_sleep( void )
 	if ( maxFps < 30 ) {
 		maxFps = 0;
 	}
+	if ( maxFps && ri.Cvar_VariableIntegerValue( "com_preciseFrameTiming" ) ) {
+		maxFps = 0;
+	}
 
 	if ( vk.latencyModeSet != r_lowLatency->integer || vk.latencyMaxFps != maxFps ) {
 		mode.sType = VK_STRUCTURE_TYPE_LATENCY_SLEEP_MODE_INFO_NV;
