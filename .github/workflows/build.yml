@@ -341,7 +341,7 @@ jobs:
       run: |
         foreach ($path in @(
           "staging/engine/SDL3.dll",
-          "staging/engine/ioquakelive.exe",
+          "staging/engine/ioquakelive.${{ matrix.arch }}.exe",
           "staging/libs/cgame${{ matrix.arch }}.dll",
           "staging/libs/qagame${{ matrix.arch }}.dll",
           "staging/libs/ui${{ matrix.arch }}.dll"
