@@ -1420,8 +1420,16 @@ Add after `package`. Use the current `prerelease`/`release` steps from `git show
           aws s3 cp "$f" "$DEST/$(basename "$f")" \
             --endpoint-url "$R2_ENDPOINT" --only-show-errors
         done
-        aws s3 cp "$DEST/files.txt" files-existing.txt \
-          --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null || : > files-existing.txt
+        if aws s3 cp "$DEST/files.txt" files-existing.txt \
+             --endpoint-url "$R2_ENDPOINT" --only-show-errors 2> files-existing.err; then
+          :
+        elif grep -qE '404|NoSuchKey|Not Found' files-existing.err; then
+          : > files-existing.txt
+        else
+          cat files-existing.err >&2
+          echo "::error::could not read the existing $DEST/files.txt"
+          exit 1
+        fi
         { cat game-files/files.txt files-existing.txt; } \
           | LC_ALL=C sort -s -k1,1 | awk '!seen[$1]++' > files-merged.txt
         aws s3 cp files-merged.txt "$DEST/files.txt" \
