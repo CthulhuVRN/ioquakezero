@@ -487,7 +487,7 @@ git commit -m "herramientas: comprobar listados de release completos"
 
 **Interfaces:**
 - Consumes: `code/tools/check_release_files.py`, the versioned R2 `files.txt` for each candidate tag.
-- Produces: `release-latest.json` / `release-beta.json` are replaced only when the versioned R2 `files.txt` lists all six engine zips, or when the event is `release: deleted`.
+- Produces: `release-latest.json` / `release-beta.json` are replaced only when the versioned R2 `files.txt` lists all six engine zips, including for `release: deleted` events (final-review ruling).
 
 - [ ] **Step 1: Add checkout and event-action context**
 
@@ -499,7 +499,7 @@ Add a checkout step as the first step of the `mirror` job:
         persist-credentials: false
 ```
 
-Add `EVENT_ACTION: ${{ github.event.action }}` to the existing `Upload the release data` step env.
+The final implementation adds `set -euo pipefail` to the step and does not need an event-action variable: deletion events are gated like any other release.
 
 - [ ] **Step 2: Fetch to `.new.json` and check before replacing**
 
@@ -512,16 +512,14 @@ The release jobs upload `game-files/` (engine zips plus `files.txt`) to `s3://io
         promote() {
           local json="$1" label="$2" tag final
           tag=$(jq -r 'if type == "array" then .[0].tag_name else .tag_name end' "$json")
-          if [ "$EVENT_ACTION" != "deleted" ]; then
-            if ! aws s3 cp "s3://ioquakelive/$tag/files.txt" "$json.files.txt" \
-                 --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null; then
-              echo "::warning::$label release $tag has no versioned files.txt; keeping the previous pointer"
-              return 0
-            fi
-            if ! python3 code/tools/check_release_files.py "$json.files.txt"; then
-              echo "::warning::$label release $tag is incomplete; keeping the previous pointer"
-              return 0
-            fi
+          if ! aws s3 cp "s3://ioquakelive/$tag/files.txt" "$json.files.txt" \
+               --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null; then
+            echo "::warning::$label release $tag has no versioned files.txt; keeping the previous pointer"
+            return 0
+          fi
+          if ! python3 code/tools/check_release_files.py "$json.files.txt"; then
+            echo "::warning::$label release $tag is incomplete; keeping the previous pointer"
+            return 0
           fi
           final="${json%.new.json}.json"
           mv "$json" "$final"
