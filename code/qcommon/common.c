@@ -2106,7 +2106,7 @@ void Com_Init(char* commandLine) {
 #ifdef __EMSCRIPTEN__
     com_maxfps = Cvar_Get("com_maxfps", "0", CVAR_ARCHIVE);
 #else
-    com_maxfps = Cvar_GetRange("com_maxfps", "250", "0", "", CVAR_ARCHIVE | CVAR_USERSAVE);
+    com_maxfps = Cvar_GetRange("com_maxfps", "500", "0", "", CVAR_ARCHIVE | CVAR_USERSAVE);
 #endif
     com_priority = Cvar_Get("com_priority", "0", CVAR_ARCHIVE | CVAR_USERSAVE);
     Cvar_CheckRange(com_priority, 0, 2, qtrue);
