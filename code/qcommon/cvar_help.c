@@ -1561,6 +1561,9 @@ static const cvarHelp_t cvarHelp[] = {
                          "the chat history and the chat behind the scoreboard come and go the same way"},
     {"ch_chatLines", "lines of chat shown with " HC("ch_animateScroll")},
     {"cg_zoomAnimationTime", "milliseconds the zoom takes to go in or out, up to 500"},
+    {"cl_gametypeConfig", "automatically executes the corresponding game mode config when loading a map, "
+                          "if the file exists in baseq3: ffa.cfg, duel.cfg, race.cfg, tdm.cfg, ca.cfg, ctf.cfg, "
+                          "1f.cfg, ob.cfg, har.cfg, ft.cfg, dom.cfg, ad.cfg or rr.cfg"},
     {"cg_drawCgaz", "displays a bar below the crosshair showing the angles at which speed can be gained while "
                     "strafing. grey indicates no gain, green indicates speed gain, bright green marks the optimal "
                     "angle and yellow indicates speed gain at wider angles. follows the server's movement rules"},

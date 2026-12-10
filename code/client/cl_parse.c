@@ -333,6 +333,27 @@ static void CL_ParseServerInfo(void) {
                sizeof(clc.sv_dlURL));
 }
 
+static void CL_ExecGametypeConfig(void) {
+    static const char* const names[] = {"ffa", "duel", "race", "tdm", "ca", "ctf", "1f", "ob", "har", "ft", "dom", "ad", "rr"};
+    const char* info;
+    char name[MAX_QPATH];
+    int gametype;
+
+    if (!cl_gametypeConfig->integer) {
+        return;
+    }
+    info = cl.gameState.stringData + cl.gameState.stringOffsets[CS_SERVERINFO];
+    gametype = atoi(Info_ValueForKey(info, "g_gametype"));
+    if (gametype < 0 || gametype >= (int)ARRAY_LEN(names)) {
+        return;
+    }
+    Com_sprintf(name, sizeof(name), "%s.cfg", names[gametype]);
+    if (FS_ReadFile(name, NULL) <= 0) {
+        return;
+    }
+    Cbuf_AddText(va("exec %s\n", name));
+}
+
 void CL_ParseGamestate(msg_t* msg) {
     int i;
     entityState_t* es;
@@ -431,6 +452,8 @@ void CL_ParseGamestate(msg_t* msg) {
     }
 
     CL_WarmPlayersChanged();
+
+    CL_ExecGametypeConfig();
 
     if (!workshop) {
         CL_DownloadsComplete();

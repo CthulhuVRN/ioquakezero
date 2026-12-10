@@ -337,6 +337,7 @@ extern cvar_t* cl_inGameVideo;
 
 extern cvar_t* cl_lanForcePackets;
 extern cvar_t* cl_autoRecordDemo;
+extern cvar_t* cl_gametypeConfig;
 extern cvar_t* cl_matchAlerts;
 
 void CL_Init(void);
