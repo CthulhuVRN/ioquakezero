@@ -244,6 +244,9 @@ git commit -m "herramientas: mapear el zip macOS x86_64"
 
 **Files:**
 - Modify: `make-macosx-app.sh`
+- Modify: `Makefile` (Darwin `LDFLAGS`)
+
+**Plan amendment (review round 1):** `install_name_tool -add_rpath` needs spare Mach-O header space, and ld's default padding is too small once SDL3.pc already contributes an rpath. Add `-Wl,-headerpad_max_install_names` to the Darwin `LDFLAGS` block so both rpaths land; the bundle verification also asserts `LC_RPATH` entries, not only `otool -L` dependencies.
 
 **Interfaces:**
 - Consumes: `build/release-darwin-${ARCH}/` with `ioquakelive.${ARCH}`, renderers, `libSDL3.0.dylib`, `libMoltenVK.dylib`, optional `baseq3/pak01.pk3`, optional `MoltenVK-LICENSE.txt`, optional `SDL3-LICENSE.txt`.
@@ -275,6 +278,12 @@ PY
 Expected: `AssertionError: require_arch`.
 
 - [ ] **Step 3: Implement the hardening**
+
+In `Makefile`, in the Darwin `LDFLAGS` block, add:
+
+```make
+  LDFLAGS += -Wl,-headerpad_max_install_names
+```
 
 In `make-macosx-app.sh`:
 
@@ -1077,6 +1086,14 @@ while IFS= read -r -d '' f; do
   if otool -L "$f" | grep -E '/opt/homebrew|/usr/local'; then
     echo "::error::$f has a Homebrew dependency"; exit 1
   fi
+  case "$f" in
+    "$APP/Contents/MacOS/"*)
+      otool -l "$f" | grep -q '@executable_path/../Frameworks' \
+        || { echo "::error::$f is missing the @executable_path rpath"; exit 1; }
+      otool -l "$f" | grep -q '@loader_path/../Frameworks' \
+        || { echo "::error::$f is missing the @loader_path rpath"; exit 1; }
+      ;;
+  esac
 done < <(find "$APP" -type f -print0)
 shasum -a 256 "$APP/Contents/MacOS/ioquakelive"
 IOQUAKELIVE_LAUNCHER=1 "$APP/Contents/MacOS/ioquakelive" --version | tee version.txt
