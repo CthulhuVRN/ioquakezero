@@ -17,6 +17,7 @@ jobs:
   mirror:
     name: Mirror the release data to R2
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
@@ -25,7 +26,6 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
-        EVENT_ACTION: ${{ github.event.action }}
         AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
         AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
@@ -33,6 +33,7 @@ jobs:
         AWS_REQUEST_CHECKSUM_CALCULATION: when_required
         AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
       run: |
+        set -euo pipefail
         if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ENDPOINT" ]; then
           echo "::error::the R2 secrets are missing"
           exit 1
@@ -44,23 +45,26 @@ jobs:
         LATEST_TAG=$(jq -r .tag_name release-latest.new.json)
         BETA_TAG=$(jq -r '.[0].tag_name' release-beta.new.json)
         TO_UPLOAD=()
+        UPLOADED=""
+        KEPT=""
         promote() {
           local json="$1" label="$2" tag final
           tag=$(jq -r 'if type == "array" then .[0].tag_name else .tag_name end' "$json")
-          if [ "$EVENT_ACTION" != "deleted" ]; then
-            if ! aws s3 cp "s3://ioquakelive/$tag/files.txt" "$json.files.txt" \
-                 --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null; then
-              echo "::warning::$label release $tag has no versioned files.txt; keeping the previous pointer"
-              return 0
-            fi
-            if ! python3 code/tools/check_release_files.py "$json.files.txt"; then
-              echo "::warning::$label release $tag is incomplete; keeping the previous pointer"
-              return 0
-            fi
+          if ! aws s3 cp "s3://ioquakelive/$tag/files.txt" "$json.files.txt" \
+               --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null; then
+            echo "::warning::$label release $tag has no versioned files.txt; keeping the previous pointer"
+            KEPT="$KEPT $label"
+            return 0
+          fi
+          if ! python3 code/tools/check_release_files.py "$json.files.txt"; then
+            echo "::warning::$label release $tag is incomplete; keeping the previous pointer"
+            KEPT="$KEPT $label"
+            return 0
           fi
           final="${json%.new.json}.json"
           mv "$json" "$final"
           TO_UPLOAD+=("$final")
+          UPLOADED="$UPLOADED $label"
         }
         promote release-latest.new.json latest
         promote release-beta.new.json beta
@@ -77,3 +81,13 @@ jobs:
           aws s3 cp temporada.txt "s3://ioquakelive/launcher/temporada.txt" --endpoint-url "$R2_ENDPOINT" --content-type text/plain --cache-control "max-age=300" --only-show-errors
           echo "temporada.txt creado en auto"
         fi
+        echo "MIRROR_UPLOADED=${UPLOADED# }" >> "$GITHUB_ENV"
+        echo "MIRROR_KEPT=${KEPT# }" >> "$GITHUB_ENV"
+    - name: Write summary
+      if: always()
+      run: |
+        {
+          echo "## Mirror pointers"
+          echo "- Uploaded: ${MIRROR_UPLOADED:-none}"
+          echo "- Kept: ${MIRROR_KEPT:-none}"
+        } >> "$GITHUB_STEP_SUMMARY"

@@ -76,10 +76,11 @@ Si Microsoft Defender detecta algún archivo como una amenaza, revisa el detalle
 
 ## Cómo se publica cada versión
 
-- Todas las versiones de ioquakezero se compilan mediante [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), directamente desde el código fuente de este repositorio y en entornos de compilación limpios. Cada push a `main` y cada pull request compila Linux (x86_64 y arm64), Windows (x64 y ARM64) y macOS (arm64 y x86_64).
+- Todas las versiones de ioquakezero se compilan mediante [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), directamente desde el código fuente de este repositorio y en entornos de compilación limpios. Cada push a `main` y cada pull request contra `main` compila Linux (x86_64 y arm64), Windows (x64 y ARM64) y macOS (arm64 y x86_64).
 - Una ejecución manual permite elegir qué sistemas compilar con las opciones `linux`, `windows`, `macos` y `publish`, todas activadas por defecto, y exige seleccionar al menos uno de los tres sistemas. Si `publish` está activo, la ejecución publica en `v${PRODUCT_VERSION}` todo lo que se haya compilado; basta con que se produzca al menos un motor.
-- Si una plataforma falla, no bloquea a las demás: se publican los artefactos que sí se compilaron. Una versión parcial publica sus instaladores y sus archivos versionados en R2, pero no actualiza los punteros `launcher/release-latest.json` ni `launcher/release-beta.json`, de modo que las instalaciones existentes no pasan a una versión que no incluye su plataforma.
-- Una publicación posterior de la misma versión añade las plataformas nuevas sin eliminar las que ya estaban listadas.
+- Si una plataforma falla, no bloquea a las demás: se publican los artefactos que sí se compilaron. Los punteros `launcher/release-latest.json` y `launcher/release-beta.json` solo avanzan cuando el `files.txt` versionado de la versión contiene los seis zips de motor, es decir, cuando la versión está completa; una versión parcial publica sus instaladores y sus archivos versionados en R2, pero mantiene los punteros anteriores, de modo que las instalaciones existentes no pasan a una versión que no incluye su plataforma.
+- Una publicación posterior de la misma versión añade las plataformas nuevas sin eliminar las que ya estaban listadas, siempre que la etiqueta `v${PRODUCT_VERSION}` apunte al mismo commit; si la etiqueta apunta a otro commit, la publicación falla.
+- Los enlaces `releases/latest/download/...` de la sección «Cómo jugar» apuntan siempre a la última versión estable publicada. Si una versión estable se publica incompleta, esos enlaces pueden devolver 404 hasta que la versión esté completa.
 - macOS se publica como dos aplicaciones independientes, `ioquakelive-macos-arm64.zip` e `ioquakelive-macos-x86_64.zip`, cada una con SDL3 y MoltenVK incluidos.
 - Los instaladores cuentan con una certificación de procedencia de GitHub que permite verificar de qué compilación provienen. Puedes comprobarlo utilizando [GitHub CLI](https://cli.github.com/):
 
@@ -312,10 +313,11 @@ If Microsoft Defender flags a file as a threat, check the details of the detecti
 
 ## How each version is published
 
-- Every version of ioquakezero is built with [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), straight from the source code in this repository and in clean build environments. Every push to `main` and every pull request builds Linux (x86_64 and arm64), Windows (x64 and ARM64), and macOS (arm64 and x86_64).
+- Every version of ioquakezero is built with [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), straight from the source code in this repository and in clean build environments. Every push to `main` and every pull request against `main` builds Linux (x86_64 and arm64), Windows (x64 and ARM64), and macOS (arm64 and x86_64).
 - A manual run lets you choose which systems to build with the `linux`, `windows`, `macos`, and `publish` options, all enabled by default, and requires at least one of the three systems. When `publish` is enabled, the run publishes everything it built at `v${PRODUCT_VERSION}`; one engine is enough.
-- A failed platform does not block the others: the artifacts that did build are published. A partial release publishes its installers and its versioned R2 files, but it does not advance the `launcher/release-latest.json` or `launcher/release-beta.json` pointers, so existing installs are not moved to a version that lacks their platform.
-- A later publish for the same version adds the new platforms without removing the ones already listed.
+- A failed platform does not block the others: the artifacts that did build are published. The `launcher/release-latest.json` and `launcher/release-beta.json` pointers advance only when the version's `files.txt` lists all six engine zips — that is, when the release is complete. A partial release publishes its installers and its versioned R2 files, but keeps the previous pointers, so existing installs are not moved to a version that lacks their platform.
+- A later publish for the same version adds the new platforms without removing the ones already listed, provided the `v${PRODUCT_VERSION}` tag points at the same commit; if the tag points at another commit, the publish fails.
+- The `releases/latest/download/...` links in "How to play" always target the latest stable release. If a stable release is published incomplete, those links can return 404 until the version is complete.
 - macOS is published as two separate apps, `ioquakelive-macos-arm64.zip` and `ioquakelive-macos-x86_64.zip`, each with SDL3 and MoltenVK embedded.
 - The installers come with a GitHub provenance attestation that lets you verify which build they come from. You can check it with [GitHub CLI](https://cli.github.com/):
 

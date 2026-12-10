@@ -130,23 +130,11 @@ jobs:
         import build_release_zips
         import place_launcher
         channel = 'preview' if '-' in os.environ['VERSION'] else 'latest'
-        keys = ['macos-x86_64']
-        stage = 'stage'
-        place_launcher.fetch_assets(
-            stage,
-            place_launcher.launcher_version(os.environ['VERSION'], channel),
-            keys,
-        )
-        place_launcher.place(
-            stage,
-            'engines',
-            place_launcher.license_text(stage),
-            keys,
-        )
-        os.replace(
-            'stage/ioquakelive-setup-macos-x86_64.zip',
-            'out/ioquakezero-setup-macos-x86_64.zip',
-        )
+        place_launcher.ASSETS = {'macos-x86_64': 'ioquakelive-setup-macos-x86_64.zip'}
+        place_launcher.ENGINES = {'macos-x86_64': 'engine-macos-x86_64'}
+        place_launcher.fetch_assets('stage', place_launcher.launcher_version(os.environ['VERSION'], channel))
+        place_launcher.place('stage', 'engines', place_launcher.license_text('stage'))
+        os.replace('stage/ioquakelive-setup-macos-x86_64.zip', 'out/ioquakezero-setup-macos-x86_64.zip')
         build_release_zips.build_one('engines/engine-macos-x86_64', 'shared', 'out/ioquakelive-macos-x86_64.zip', False, os.environ['VERSION'])
         EOF
         unzip -l out/ioquakezero-setup-macos-x86_64.zip

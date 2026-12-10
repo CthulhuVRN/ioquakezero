@@ -31,6 +31,17 @@ class CheckReleaseFilesTest(unittest.TestCase):
         text += 'ioquakelive-setup-macos.zip 1 x\n\n'
         self.assertEqual(check_release_files.missing_files(text), [])
 
+    def test_required_matches_release_zip_mapping(self):
+        import build_release_zips
+        self.assertEqual(
+            set(check_release_files.REQUIRED),
+            set(build_release_zips.PLATFORM_OUT.values()),
+        )
+
+    def test_crlf_listing(self):
+        text = self.listing(check_release_files.REQUIRED).replace('\n', '\r\n')
+        self.assertEqual(check_release_files.missing_files(text), [])
+
 
 if __name__ == '__main__':
     unittest.main()

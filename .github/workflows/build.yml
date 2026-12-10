@@ -30,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -118,12 +118,28 @@ jobs:
     name: Validate manual inputs
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - name: Require at least one OS
       if: ${{ !inputs.linux && !inputs.windows && !inputs.macos }}
       run: |
         echo "::error::select at least one of linux, windows, macos"
         exit 1
+    - name: Write summary
+      if: always()
+      env:
+        LINUX: ${{ inputs.linux }}
+        WINDOWS: ${{ inputs.windows }}
+        MACOS: ${{ inputs.macos }}
+        PUBLISH: ${{ inputs.publish }}
+      run: |
+        {
+          echo "## Manual inputs"
+          echo "- Linux: \`$LINUX\`"
+          echo "- Windows: \`$WINDOWS\`"
+          echo "- macOS: \`$MACOS\`"
+          echo "- Publish: \`$PUBLISH\`"
+        } >> "$GITHUB_STEP_SUMMARY"
 
   linux:
     name: Linux ${{ matrix.arch }}
@@ -223,8 +239,10 @@ jobs:
     - name: Write summary
       if: always()
       run: |
+        CC_VERSION=$(cc --version | head -1 || true)
         {
           echo "## Linux ${BIN_ARCH} artifacts"
+          echo "- Compiler: \`${CC_VERSION:-unknown}\`"
           for dir in staging/engine staging/libs; do
             if [ -d "$dir" ]; then
               echo "### $dir"
@@ -321,7 +339,15 @@ jobs:
     - name: Verify Windows artifacts
       shell: pwsh
       run: |
-        if (-not (Test-Path "staging/engine/SDL3.dll")) { throw "SDL3.dll missing" }
+        foreach ($path in @(
+          "staging/engine/SDL3.dll",
+          "staging/engine/ioquakelive.exe",
+          "staging/libs/cgame${{ matrix.arch }}.dll",
+          "staging/libs/qagame${{ matrix.arch }}.dll",
+          "staging/libs/ui${{ matrix.arch }}.dll"
+        )) {
+          if (-not (Test-Path $path)) { throw "$path missing" }
+        }
         Get-ChildItem staging/engine, staging/libs | ForEach-Object {
           "{0} {1}" -f $_.Name, $_.Length
         }
@@ -530,8 +556,10 @@ jobs:
           echo "::add-mask::$KEY"
           printf '#define IOQL_BUILD_KEY "%s"\n' "$KEY" > code/qcommon/official_key.h
         fi
-    - name: Install pkgconf
-      run: command -v pkgconf >/dev/null || brew install pkgconf
+    - name: Install pkgconf and NASM
+      run: |
+        command -v pkgconf >/dev/null || brew install pkgconf
+        command -v nasm >/dev/null || brew install nasm
     - name: Build SDL3 from submodule
       run: |
         cmake -S code/SDL3 -B build/SDL3 \
@@ -671,14 +699,13 @@ jobs:
         python-version: '3.x'
     - name: Download game libraries
       uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-      continue-on-error: true
       with:
         pattern: libs-*
         path: iobin-stage
         merge-multiple: true
     - name: Require at least one library
       run: |
-        find iobin-stage -type f | head -1 | grep -q . || {
+        [ -n "$(find iobin-stage -type f -print -quit)" ] || {
           echo "::error::no libs-* artifacts were produced"
           exit 1
         }
@@ -858,6 +885,11 @@ jobs:
                  "$APP/Contents/Frameworks/libMoltenVK.dylib"; do
           test -f "$f"
         done
+        for f in "$APP/Contents/MacOS/opengl2arm64.dylib" \
+                 "$APP/Contents/MacOS/opengl1arm64.dylib" \
+                 "$APP/Contents/MacOS/vulkanarm64.dylib"; do
+          test -f "$f"
+        done
         while IFS= read -r -d '' f; do
           case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
           lipo -archs "$f" | grep -qw arm64
@@ -866,9 +898,9 @@ jobs:
           fi
           case "$f" in
             "$APP/Contents/MacOS/"*)
-              otool -l "$f" | grep -q '@executable_path/../Frameworks' \
+              grep -q '@executable_path/../Frameworks' < <(otool -l "$f") \
                 || { echo "::error::$f is missing the @executable_path rpath"; exit 1; }
-              otool -l "$f" | grep -q '@loader_path/../Frameworks' \
+              grep -q '@loader_path/../Frameworks' < <(otool -l "$f") \
                 || { echo "::error::$f is missing the @loader_path rpath"; exit 1; }
               ;;
           esac
@@ -1123,6 +1155,11 @@ jobs:
                  "$APP/Contents/Frameworks/libMoltenVK.dylib"; do
           test -f "$f"
         done
+        for f in "$APP/Contents/MacOS/opengl2x86_64.dylib" \
+                 "$APP/Contents/MacOS/opengl1x86_64.dylib" \
+                 "$APP/Contents/MacOS/vulkanx86_64.dylib"; do
+          test -f "$f"
+        done
         while IFS= read -r -d '' f; do
           case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
           lipo -archs "$f" | grep -qw x86_64
@@ -1131,9 +1168,9 @@ jobs:
           fi
           case "$f" in
             "$APP/Contents/MacOS/"*)
-              otool -l "$f" | grep -q '@executable_path/../Frameworks' \
+              grep -q '@executable_path/../Frameworks' < <(otool -l "$f") \
                 || { echo "::error::$f is missing the @executable_path rpath"; exit 1; }
-              otool -l "$f" | grep -q '@loader_path/../Frameworks' \
+              grep -q '@loader_path/../Frameworks' < <(otool -l "$f") \
                 || { echo "::error::$f is missing the @loader_path rpath"; exit 1; }
               ;;
           esac
@@ -1261,14 +1298,13 @@ jobs:
       with:
         python-version: '3.x'
     - name: Download engine artifacts
-      continue-on-error: true
       uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
       with:
         pattern: engine-*
         path: engines
     - name: Require at least one engine
       run: |
-        find engines -mindepth 1 -maxdepth 1 -type d | grep -q . || {
+        [ -n "$(find engines -mindepth 1 -maxdepth 1 -type d -print -quit)" ] || {
           echo "::error::no engine artifacts were produced"
           exit 1
         }
@@ -1328,6 +1364,10 @@ jobs:
           --engines engines \
           --output files \
           --version "$VERSION"
+        compgen -G 'files/*.zip' > /dev/null || {
+          echo "::error::no release zips were produced"
+          exit 1
+        }
         (cd files && for f in *.zip; do
           echo "$f $(stat -c%s "$f") $(sha256sum "$f" | cut -d' ' -f1)"
         done > files.txt)
@@ -1401,6 +1441,7 @@ jobs:
     needs: [meta, package]
     if: ${{ needs.meta.outputs.should_publish == 'true' && needs.package.result == 'success' && needs.meta.outputs.is_prerelease == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: preview
       url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.meta.outputs.tag }}
@@ -1486,12 +1527,26 @@ jobs:
         body: |
           **Platforms built in this run:** ${{ needs.package.outputs.built || 'none' }}
           **Platforms not built in this run:** ${{ needs.package.outputs.missing || 'none' }}
+    - name: Write summary
+      if: always()
+      env:
+        TAG: ${{ needs.meta.outputs.tag }}
+        BUILT: ${{ needs.package.outputs.built }}
+        MISSING: ${{ needs.package.outputs.missing }}
+      run: |
+        {
+          echo "## Pre-release"
+          echo "- Tag: \`$TAG\`"
+          echo "- Platforms built: ${BUILT:-none}"
+          echo "- Platforms missing: ${MISSING:-none}"
+        } >> "$GITHUB_STEP_SUMMARY"
 
   release:
     name: Create Release
     needs: [meta, package]
     if: ${{ needs.meta.outputs.should_publish == 'true' && needs.package.result == 'success' && needs.meta.outputs.is_prerelease == 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: production
       url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.meta.outputs.tag }}
@@ -1577,6 +1632,19 @@ jobs:
         body: |
           **Platforms built in this run:** ${{ needs.package.outputs.built || 'none' }}
           **Platforms not built in this run:** ${{ needs.package.outputs.missing || 'none' }}
+    - name: Write summary
+      if: always()
+      env:
+        TAG: ${{ needs.meta.outputs.tag }}
+        BUILT: ${{ needs.package.outputs.built }}
+        MISSING: ${{ needs.package.outputs.missing }}
+      run: |
+        {
+          echo "## Release"
+          echo "- Tag: \`$TAG\`"
+          echo "- Platforms built: ${BUILT:-none}"
+          echo "- Platforms missing: ${MISSING:-none}"
+        } >> "$GITHUB_STEP_SUMMARY"
 
   mirror:
     name: Mirror the release data
