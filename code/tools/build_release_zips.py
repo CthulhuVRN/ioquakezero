@@ -9,6 +9,7 @@ PLATFORM_OUT = {
     'engine-windows-x64':   'ioquakelive-windows-x64.zip',
     'engine-windows-arm64': 'ioquakelive-windows-arm64.zip',
     'engine-macos-arm64':   'ioquakelive-macos-arm64.zip',
+    'engine-macos-x86_64':  'ioquakelive-macos-x86_64.zip',
 }
 
 LAYER_SHARED = {
@@ -17,6 +18,7 @@ LAYER_SHARED = {
     'engine-windows-x64':   True,
     'engine-windows-arm64': True,
     'engine-macos-arm64':   False,
+    'engine-macos-x86_64':  False,
 }
 
 ROOT_KEEP = ('baseq3', 'ioquakelive-launcher', 'ioquakelive-launcher.exe', 'ioquakelive-launcher.app')
