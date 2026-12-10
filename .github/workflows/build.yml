@@ -1395,3 +1395,176 @@ jobs:
             fi
           done
         } >> "$GITHUB_STEP_SUMMARY"
+
+  prerelease:
+    name: Create Pre-release
+    needs: [meta, package]
+    if: ${{ needs.meta.outputs.should_publish == 'true' && needs.package.result == 'success' && needs.meta.outputs.is_prerelease == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.meta.outputs.tag }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - name: Ensure the tag points at this commit
+      env:
+        TAG: ${{ needs.meta.outputs.tag }}
+      run: |
+        set -euo pipefail
+        HEAD_SHA=$(git rev-parse HEAD)
+        REMOTE_SHA=$(git ls-remote --tags origin "refs/tags/$TAG^{}" | awk '{print $1}')
+        if [ -z "$REMOTE_SHA" ]; then
+          REMOTE_SHA=$(git ls-remote --tags origin "refs/tags/$TAG" | awk '{print $1}')
+        fi
+        if [ -n "$REMOTE_SHA" ]; then
+          if [ "$REMOTE_SHA" != "$HEAD_SHA" ]; then
+            echo "::error::tag $TAG already exists at $REMOTE_SHA, not $HEAD_SHA"
+            exit 1
+          fi
+          echo "tag $TAG already points at HEAD"
+        else
+          git tag "$TAG" "$HEAD_SHA"
+          git push origin "$TAG"
+        fi
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: game-files
+        path: game-files
+    - name: Upload the game files
+      env:
+        AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+        AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        AWS_DEFAULT_REGION: auto
+        AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+        AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        VERSION: ${{ needs.meta.outputs.version }}
+      run: |
+        if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ENDPOINT" ]; then
+          echo "::error::the R2 secrets are missing"
+          exit 1
+        fi
+        DEST="s3://ioquakelive/v${VERSION}"
+        for f in game-files/*.zip; do
+          aws s3 cp "$f" "$DEST/$(basename "$f")" \
+            --endpoint-url "$R2_ENDPOINT" --only-show-errors
+        done
+        aws s3 cp "$DEST/files.txt" files-existing.txt \
+          --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null || : > files-existing.txt
+        { cat game-files/files.txt files-existing.txt; } \
+          | LC_ALL=C sort -s -k1,1 | awk '!seen[$1]++' > files-merged.txt
+        aws s3 cp files-merged.txt "$DEST/files.txt" \
+          --endpoint-url "$R2_ENDPOINT" --content-type text/plain --only-show-errors
+        aws s3 sync content/videos/ "s3://ioquakelive/videos/" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: release-zips
+        path: artifacts
+    - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+      with:
+        subject-path: 'artifacts/*'
+    - name: Create Pre-release
+      uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
+      with:
+        tag_name: ${{ needs.meta.outputs.tag }}
+        name: ${{ needs.meta.outputs.version }} (experimental)
+        files: artifacts/*
+        prerelease: true
+        body: |
+          **Platforms built in this run:** ${{ needs.package.outputs.built || 'none' }}
+          **Platforms not built in this run:** ${{ needs.package.outputs.missing || 'none' }}
+
+  release:
+    name: Create Release
+    needs: [meta, package]
+    if: ${{ needs.meta.outputs.should_publish == 'true' && needs.package.result == 'success' && needs.meta.outputs.is_prerelease == 'false' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.meta.outputs.tag }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - name: Ensure the tag points at this commit
+      env:
+        TAG: ${{ needs.meta.outputs.tag }}
+      run: |
+        set -euo pipefail
+        HEAD_SHA=$(git rev-parse HEAD)
+        REMOTE_SHA=$(git ls-remote --tags origin "refs/tags/$TAG^{}" | awk '{print $1}')
+        if [ -z "$REMOTE_SHA" ]; then
+          REMOTE_SHA=$(git ls-remote --tags origin "refs/tags/$TAG" | awk '{print $1}')
+        fi
+        if [ -n "$REMOTE_SHA" ]; then
+          if [ "$REMOTE_SHA" != "$HEAD_SHA" ]; then
+            echo "::error::tag $TAG already exists at $REMOTE_SHA, not $HEAD_SHA"
+            exit 1
+          fi
+          echo "tag $TAG already points at HEAD"
+        else
+          git tag "$TAG" "$HEAD_SHA"
+          git push origin "$TAG"
+        fi
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: game-files
+        path: game-files
+    - name: Upload the game files
+      env:
+        AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+        AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        AWS_DEFAULT_REGION: auto
+        AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+        AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        VERSION: ${{ needs.meta.outputs.version }}
+      run: |
+        if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ENDPOINT" ]; then
+          echo "::error::the R2 secrets are missing"
+          exit 1
+        fi
+        DEST="s3://ioquakelive/v${VERSION}"
+        for f in game-files/*.zip; do
+          aws s3 cp "$f" "$DEST/$(basename "$f")" \
+            --endpoint-url "$R2_ENDPOINT" --only-show-errors
+        done
+        aws s3 cp "$DEST/files.txt" files-existing.txt \
+          --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null || : > files-existing.txt
+        { cat game-files/files.txt files-existing.txt; } \
+          | LC_ALL=C sort -s -k1,1 | awk '!seen[$1]++' > files-merged.txt
+        aws s3 cp files-merged.txt "$DEST/files.txt" \
+          --endpoint-url "$R2_ENDPOINT" --content-type text/plain --only-show-errors
+        aws s3 sync content/videos/ "s3://ioquakelive/videos/" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: release-zips
+        path: artifacts
+    - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+      with:
+        subject-path: 'artifacts/*'
+    - name: Create Release
+      uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
+      with:
+        tag_name: ${{ needs.meta.outputs.tag }}
+        name: ${{ needs.meta.outputs.version }}
+        files: artifacts/*
+        generate_release_notes: true
+        body: |
+          **Platforms built in this run:** ${{ needs.package.outputs.built || 'none' }}
+          **Platforms not built in this run:** ${{ needs.package.outputs.missing || 'none' }}
+
+  mirror:
+    name: Mirror the release data
+    needs: [package, prerelease, release]
+    if: ${{ always() && !cancelled() && needs.package.result == 'success' && needs.package.outputs.complete == 'true' && (needs.prerelease.result == 'success' || needs.release.result == 'success') }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mirror.yml
+    secrets: inherit
