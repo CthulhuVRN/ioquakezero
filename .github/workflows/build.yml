@@ -1242,3 +1242,156 @@ jobs:
             echo "- Artifact: not staged"
           fi
         } >> "$GITHUB_STEP_SUMMARY"
+
+  package:
+    name: Package release artifacts
+    needs: [meta, validate, linux, windows, macos-arm64, macos-x86_64, shared-pk3, macos-bundle-arm64, macos-bundle-x86_64]
+    if: ${{ always() && !cancelled() && needs.meta.result == 'success' && needs.validate.result != 'failure' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'release:') || startsWith(github.event.head_commit.message, 'prerelease:')))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      complete: ${{ steps.status.outputs.complete }}
+      built: ${{ steps.status.outputs.built }}
+      missing: ${{ steps.status.outputs.missing }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      with:
+        python-version: '3.x'
+    - name: Download engine artifacts
+      continue-on-error: true
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        pattern: engine-*
+        path: engines
+    - name: Require at least one engine
+      run: |
+        find engines -mindepth 1 -maxdepth 1 -type d | grep -q . || {
+          echo "::error::no engine artifacts were produced"
+          exit 1
+        }
+    - name: Unpack engine tarballs
+      run: |
+        set -euo pipefail
+        while IFS= read -r -d '' tar; do
+          tar -xf "$tar" -C "$(dirname "$tar")"
+          rm "$tar"
+        done < <(find engines -name '*.tar' -print0)
+        find engines -maxdepth 2 -type f | sort
+    - name: Download shared pk3s
+      if: ${{ needs.shared-pk3.result == 'success' }}
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        pattern: '*-pk3'
+        path: shared/baseq3
+        merge-multiple: true
+    - name: Download libs for the pk3 fallback
+      if: ${{ needs.shared-pk3.result != 'success' }}
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        pattern: libs-*
+        path: iobin-stage
+        merge-multiple: true
+    - name: Rebuild the shared pk3s
+      if: ${{ needs.shared-pk3.result != 'success' }}
+      run: |
+        mkdir -p shared/baseq3
+        python3 code/tools/make_deterministic_pk3.py \
+          --input iobin-stage --output shared/baseq3/iobin.pk3
+        python3 code/tools/make_deterministic_pk3.py \
+          --input content/pak01 --output shared/baseq3/pak01.pk3
+    - name: Verify shared pk3s
+      run: |
+        test -f shared/baseq3/iobin.pk3
+        test -f shared/baseq3/pak01.pk3
+        sha256sum shared/baseq3/*.pk3
+    - name: Place the launcher
+      env:
+        VERSION: ${{ needs.meta.outputs.version }}
+        IS_PRE: ${{ needs.meta.outputs.is_prerelease }}
+      run: |
+        CHANNEL=latest
+        if [ "$IS_PRE" = "true" ]; then CHANNEL=preview; fi
+        python code/tools/place_launcher.py \
+          --engines engines \
+          --output release \
+          --version "$VERSION" \
+          --channel "$CHANNEL"
+    - name: Build per-platform release zips
+      env:
+        VERSION: ${{ needs.meta.outputs.version }}
+      run: |
+        python code/tools/build_release_zips.py \
+          --shared shared \
+          --engines engines \
+          --output files \
+          --version "$VERSION"
+        (cd files && for f in *.zip; do
+          echo "$f $(stat -c%s "$f") $(sha256sum "$f" | cut -d' ' -f1)"
+        done > files.txt)
+        case "$VERSION" in
+          3.0.0|3.0.0-*|3.0.1) cp files/*.zip release/ ;;
+        esac
+        ls -la release/ files/
+        cat files/files.txt
+        sha256sum release/*
+    - name: Compute built and missing platforms
+      id: status
+      run: |
+        set -euo pipefail
+        ALL="engine-linux-x86_64 engine-linux-arm64 engine-windows-x64 engine-windows-arm64 engine-macos-arm64 engine-macos-x86_64"
+        BUILT_RAW=""
+        MISSING_RAW=""
+        for e in $ALL; do
+          if [ -d "engines/$e" ]; then
+            BUILT_RAW="$BUILT_RAW $e"
+          else
+            MISSING_RAW="$MISSING_RAW $e"
+          fi
+        done
+        BUILT=$(printf '%s' "$BUILT_RAW" | sed 's/^ *//; s/ /, /g')
+        MISSING=$(printf '%s' "$MISSING_RAW" | sed 's/^ *//; s/ /, /g')
+        if [ -z "$MISSING" ]; then
+          echo "complete=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "complete=false" >> "$GITHUB_OUTPUT"
+        fi
+        echo "built=$BUILT" >> "$GITHUB_OUTPUT"
+        echo "missing=$MISSING" >> "$GITHUB_OUTPUT"
+        [ -z "$MISSING" ] || echo "::warning::missing engines: $MISSING"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: release-zips
+        path: release/
+        retention-days: 2
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: game-files
+        path: files/
+        retention-days: 2
+    - name: Write summary
+      if: always()
+      env:
+        COMPLETE: ${{ steps.status.outputs.complete }}
+        BUILT: ${{ steps.status.outputs.built }}
+        MISSING: ${{ steps.status.outputs.missing }}
+      run: |
+        {
+          echo "## Package release artifacts"
+          echo "- Complete: \`${COMPLETE:-unknown}\`"
+          echo "- Built: ${BUILT:-none}"
+          echo "- Missing: ${MISSING:-none}"
+          for dir in release files; do
+            echo "### $dir"
+            if [ -d "$dir" ] && compgen -G "$dir/*" > /dev/null; then
+              for f in "$dir"/*; do
+                [ -f "$f" ] || continue
+                echo "- \`$(basename "$f")\`: $(stat -c%s "$f") bytes, sha256 \`$(sha256sum "$f" | cut -d' ' -f1)\`"
+              done
+            else
+              echo "no files"
+            fi
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
