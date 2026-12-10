@@ -237,3 +237,119 @@ jobs:
             fi
           done
         } >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: Windows ${{ matrix.platform }}
+    needs: [meta]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.windows }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            dir: x64
+            arch: x86_64
+          - platform: ARM64
+            dir: arm64
+            arch: arm64
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        submodules: recursive
+    - name: Official build key
+      if: ${{ needs.meta.outputs.should_publish == 'true' }}
+      shell: bash
+      env:
+        OFFICIAL_MASTER: ${{ secrets.IOQL_OFFICIAL_MASTER }}
+      run: |
+        if [ -n "$OFFICIAL_MASTER" ]; then
+          VERSION=$(sed -n 's/^#define PRODUCT_VERSION "\(.*\)"/\1/p' code/qcommon/q_shared.h)
+          KEY=$(printf '%s' "$VERSION" | openssl dgst -sha256 -hmac "$OFFICIAL_MASTER" -r | cut -d' ' -f1)
+          echo "::add-mask::$KEY"
+          printf '#define IOQL_BUILD_KEY "%s"\n' "$KEY" > code/qcommon/official_key.h
+        fi
+    - name: Add MSBuild to PATH
+      uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce
+    - name: Build SDL3 for ARM64
+      if: matrix.platform == 'ARM64'
+      shell: pwsh
+      run: ./code/tools/Build-SDL3.ps1
+    - name: Install NASM
+      if: matrix.platform == 'x64'
+      run: choco install nasm -y --no-progress
+    - name: FFmpeg revision
+      id: ffmpeg
+      shell: bash
+      run: echo "sha=$(git rev-parse HEAD:code/ffmpeg)" >> "$GITHUB_OUTPUT"
+    - name: Cache FFmpeg
+      id: ffmpeg-cache
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: code/libs/ffmpeg/${{ matrix.platform == 'x64' && 'win64' || 'winarm64' }}
+        key: ffmpeg-windows-${{ matrix.platform }}-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh', 'code/tools/Build-FFmpeg.ps1') }}
+    - name: Set up MSYS2
+      if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+      id: msys2
+      uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c
+      with:
+        msystem: MSYS
+        update: false
+        install: make diffutils
+    - name: Build FFmpeg
+      if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+      shell: pwsh
+      env:
+        MSYS2_DIR: ${{ steps.msys2.outputs.msys2-location }}
+      run: ./code/tools/Build-FFmpeg.ps1 -Platform ${{ matrix.platform }} -Msys "$env:MSYS2_DIR"
+    - name: Build Solution
+      env:
+        NASM: C:\Program Files\NASM\nasm.exe
+      run: msbuild misc/msvc/ioquakelive.sln /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:PlatformToolset=v145 /m
+    - name: Stage build outputs
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force -Path staging/libs   | Out-Null
+        New-Item -ItemType Directory -Force -Path staging/engine | Out-Null
+        Copy-Item build/Release/${{ matrix.dir }}/baseq3/cgame${{ matrix.arch }}.dll  staging/libs/
+        Copy-Item build/Release/${{ matrix.dir }}/baseq3/qagame${{ matrix.arch }}.dll staging/libs/
+        Copy-Item build/Release/${{ matrix.dir }}/baseq3/ui${{ matrix.arch }}.dll     staging/libs/
+        Copy-Item build/Release/${{ matrix.dir }}/*.exe staging/engine/
+        Copy-Item build/Release/${{ matrix.dir }}/*.dll staging/engine/
+    - name: Verify Windows artifacts
+      shell: pwsh
+      run: |
+        if (-not (Test-Path "staging/engine/SDL3.dll")) { throw "SDL3.dll missing" }
+        Get-ChildItem staging/engine, staging/libs | ForEach-Object {
+          "{0} {1}" -f $_.Name, $_.Length
+        }
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: libs-windows-${{ matrix.dir }}
+        path: staging/libs/
+        retention-days: 2
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: engine-windows-${{ matrix.dir }}
+        path: staging/engine/
+        retention-days: 2
+    - name: Write summary
+      if: always()
+      shell: pwsh
+      run: |
+        "## Windows ${{ matrix.platform }} artifacts" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        foreach ($dir in @("staging/engine", "staging/libs")) {
+          if (Test-Path $dir) {
+            "### $dir" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            $files = Get-ChildItem $dir -ErrorAction SilentlyContinue
+            if ($files) {
+              $files | ForEach-Object {
+                "- {0} ({1} bytes)" -f $_.Name, $_.Length
+              } | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            } else {
+              "no files" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            }
+          }
+        }
