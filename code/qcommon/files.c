@@ -984,6 +984,22 @@ long FS_FOpenFileReadDir(const char* filename, searchpath_t* search, fileHandle_
 	return -1;
 }
 
+static qboolean FS_IsLocalConfig(const char* filename) {
+	static const char* const modes[] = {"ffa.cfg", "duel.cfg", "race.cfg", "tdm.cfg", "ca.cfg", "ctf.cfg", "1f.cfg",
+	                                    "ob.cfg", "har.cfg", "ft.cfg", "dom.cfg", "ad.cfg", "rr.cfg"};
+	int i;
+
+	if (!strcmp(filename, "autoexec.cfg") || !strcmp(filename, QZCONFIG_CFG) || !strcmp(filename, "server.cfg")) {
+		return qtrue;
+	}
+	for (i = 0; i < (int)ARRAY_LEN(modes); i++) {
+		if (!Q_stricmp(filename, modes[i])) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
 long FS_FOpenFileRead(const char* filename, fileHandle_t* file, qboolean uniqueFILE) {
 	searchpath_t* search;
 	long len;
@@ -992,8 +1008,7 @@ long FS_FOpenFileRead(const char* filename, fileHandle_t* file, qboolean uniqueF
 	if (!fs_searchpaths)
 		Com_Error(ERR_FATAL, "Filesystem call made without initialization");
 
-	isLocalConfig = !strcmp(filename, "autoexec.cfg") || !strcmp(filename, QZCONFIG_CFG) ||
-	                !strcmp(filename, "server.cfg");
+	isLocalConfig = FS_IsLocalConfig(filename);
 	for (search = fs_searchpaths; search; search = search->next) {
 		if (isLocalConfig && search->pack)
 			continue;
