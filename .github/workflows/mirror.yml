@@ -18,10 +18,14 @@ jobs:
     name: Mirror the release data to R2
     runs-on: ubuntu-latest
     steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
     - name: Upload the release data
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
+        EVENT_ACTION: ${{ github.event.action }}
         AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
         AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
@@ -33,14 +37,41 @@ jobs:
           echo "::error::the R2 secrets are missing"
           exit 1
         fi
-        gh api "repos/${REPO}/releases/latest" > release-latest.json
-        gh api "repos/${REPO}/releases?per_page=10" | jq '[map(select(.draft | not))[0]]' > release-beta.json
-        jq -e '.tag_name | test("^v[0-9]")' release-latest.json > /dev/null
-        jq -e '.[0].tag_name | test("^v[0-9]")' release-beta.json > /dev/null
-        for f in release-latest.json release-beta.json; do
-          aws s3 cp "$f" "s3://ioquakelive/launcher/$f" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control "max-age=300" --only-show-errors
-        done
-        echo "estable: $(jq -r .tag_name release-latest.json), con previews: $(jq -r '.[0].tag_name' release-beta.json)"
+        gh api "repos/${REPO}/releases/latest" > release-latest.new.json
+        gh api "repos/${REPO}/releases?per_page=10" | jq '[map(select(.draft | not))[0]]' > release-beta.new.json
+        jq -e '.tag_name | test("^v[0-9]")' release-latest.new.json > /dev/null
+        jq -e '.[0].tag_name | test("^v[0-9]")' release-beta.new.json > /dev/null
+        LATEST_TAG=$(jq -r .tag_name release-latest.new.json)
+        BETA_TAG=$(jq -r '.[0].tag_name' release-beta.new.json)
+        TO_UPLOAD=()
+        promote() {
+          local json="$1" label="$2" tag final
+          tag=$(jq -r 'if type == "array" then .[0].tag_name else .tag_name end' "$json")
+          if [ "$EVENT_ACTION" != "deleted" ]; then
+            if ! aws s3 cp "s3://ioquakelive/$tag/files.txt" "$json.files.txt" \
+                 --endpoint-url "$R2_ENDPOINT" --only-show-errors 2>/dev/null; then
+              echo "::warning::$label release $tag has no versioned files.txt; keeping the previous pointer"
+              return 0
+            fi
+            if ! python3 code/tools/check_release_files.py "$json.files.txt"; then
+              echo "::warning::$label release $tag is incomplete; keeping the previous pointer"
+              return 0
+            fi
+          fi
+          final="${json%.new.json}.json"
+          mv "$json" "$final"
+          TO_UPLOAD+=("$final")
+        }
+        promote release-latest.new.json latest
+        promote release-beta.new.json beta
+        if [ ${#TO_UPLOAD[@]} -gt 0 ]; then
+          for f in "${TO_UPLOAD[@]}"; do
+            aws s3 cp "$f" "s3://ioquakelive/launcher/$f" \
+              --endpoint-url "$R2_ENDPOINT" --content-type application/json \
+              --cache-control "max-age=300" --only-show-errors
+          done
+        fi
+        echo "estable: ${LATEST_TAG}, con previews: ${BETA_TAG}"
         if ! aws s3api head-object --bucket ioquakelive --key launcher/temporada.txt --endpoint-url "$R2_ENDPOINT" > /dev/null 2>&1; then
           printf 'auto\n' > temporada.txt
           aws s3 cp temporada.txt "s3://ioquakelive/launcher/temporada.txt" --endpoint-url "$R2_ENDPOINT" --content-type text/plain --cache-control "max-age=300" --only-show-errors
