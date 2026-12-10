@@ -977,3 +977,268 @@ jobs:
             echo "- Artifact: not staged"
           fi
         } >> "$GITHUB_STEP_SUMMARY"
+
+  macos-bundle-x86_64:
+    name: macOS x86_64 bundle
+    needs: [meta, shared-pk3, macos-x86_64]
+    if: ${{ always() && !cancelled() && needs.shared-pk3.result == 'success' && needs.macos-x86_64.result == 'success' }}
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      with:
+        python-version: '3.x'
+    - name: Download raw macOS x86_64 engines
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: raw-macos-x86_64
+        path: raw-macos-x86_64
+    - name: Unpack raw engines into the build tree
+      run: |
+        set -euo pipefail
+        mkdir -p build/release-darwin-x86_64/baseq3
+        tar -xf raw-macos-x86_64/raw-macos-x86_64.tar -C build/release-darwin-x86_64
+        ls -l build/release-darwin-x86_64/
+    - name: Download iobin.pk3
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: iobin-pk3
+        path: shared/baseq3
+    - name: Download pak01.pk3
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: pak01-pk3
+        path: shared/baseq3
+    - name: Stage shared pk3s
+      run: |
+        set -euo pipefail
+        cp shared/baseq3/*.pk3 build/release-darwin-x86_64/baseq3/
+        shasum -a 256 shared/baseq3/iobin.pk3 shared/baseq3/pak01.pk3
+    - name: Fetch MoltenVK
+      run: |
+        set -euo pipefail
+        curl -fsSL -o MoltenVK-macos.tar \
+          "https://github.com/KhronosGroup/MoltenVK/releases/download/${MOLTENVK_VERSION}/MoltenVK-macos.tar"
+        echo "${MOLTENVK_SHA256}  MoltenVK-macos.tar" | shasum -a 256 -c -
+        tar -xf MoltenVK-macos.tar \
+          MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib MoltenVK/LICENSE
+        cp MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib \
+          build/release-darwin-x86_64/libMoltenVK.dylib
+        cp MoltenVK/LICENSE build/release-darwin-x86_64/MoltenVK-LICENSE.txt
+    - name: Import signing certificate
+      if: ${{ needs.meta.outputs.should_publish == 'true' && env.CERT_B64 != '' }}
+      env:
+        CERT_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        CERT_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+        KC_PWD:   ${{ secrets.MACOS_KEYCHAIN_PWD }}
+      run: |
+        set -euo pipefail
+        echo "$CERT_B64" | base64 -d > cert.p12
+        security create-keychain -p "$KC_PWD" build.keychain
+        security default-keychain -s build.keychain
+        security list-keychains -d user -s build.keychain login.keychain
+        security unlock-keychain -p "$KC_PWD" build.keychain
+        security set-keychain-settings -lut 21600 build.keychain
+        security import cert.p12 -k build.keychain -P "$CERT_PWD" \
+          -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple:,codesign: \
+          -s -k "$KC_PWD" build.keychain >/dev/null
+        rm cert.p12
+        IDENTITIES="$(security find-identity -v -p codesigning)"
+        echo "Available codesigning identities:"
+        echo "$IDENTITIES"
+        IDENTITY="$(echo "$IDENTITIES" \
+          | sed -nE 's/.*"(Developer ID Application: [^"]+)".*/\1/p' \
+          | head -1)"
+        if [ -z "$IDENTITY" ]; then
+          echo "ERROR: no Developer ID Application identity found in keychain search list" >&2
+          exit 1
+        fi
+        echo "IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+    - name: Create app bundle
+      run: |
+        set -euo pipefail
+        chmod +x make-macosx-app.sh
+        PREBUILT_IOBIN_PK3="$GITHUB_WORKSPACE/shared/baseq3/iobin.pk3" \
+          ./make-macosx-app.sh release x86_64
+    - name: Sign app bundle
+      env:
+        CERT_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        SHOULD_PUBLISH: ${{ needs.meta.outputs.should_publish }}
+      run: |
+        set -euo pipefail
+        APP=build/release-darwin-x86_64/ioquakelive.app
+        # make-macosx-app.sh runs install_name_tool, which invalidates the
+        # linker's ad-hoc signatures, so sign only after bundling.
+        if [ "$SHOULD_PUBLISH" = "true" ] && [ -n "$CERT_B64" ]; then
+          if [ -z "${IDENTITY:-}" ]; then
+            echo "::error::Developer ID signing requested but IDENTITY is not set" >&2
+            exit 1
+          fi
+          echo "SIGNING_MODE=Developer ID" >> "$GITHUB_ENV"
+          echo "Signing with: $IDENTITY"
+
+          find "$APP" -type f \( -name "*.dylib" -o -name "*.so" \) -print0 \
+            | while IFS= read -r -d '' lib; do
+                codesign --force --options runtime --timestamp \
+                  --sign "$IDENTITY" "$lib"
+              done
+
+          find "$APP/Contents/MacOS" -type f -print0 \
+            | while IFS= read -r -d '' bin; do
+                if file "$bin" | grep -q 'Mach-O'; then
+                  codesign --force --options runtime --timestamp \
+                    --sign "$IDENTITY" "$bin"
+                fi
+              done
+
+          codesign --force --options runtime --timestamp \
+            --sign "$IDENTITY" "$APP"
+          codesign --verify --strict --verbose=2 "$APP"
+        else
+          echo "SIGNING_MODE=ad-hoc" >> "$GITHUB_ENV"
+          echo "No Developer ID certificate; signing ad-hoc"
+
+          find "$APP" -type f \( -name '*.dylib' -o -name '*.so' \) -print0 |
+            while IFS= read -r -d '' lib; do codesign --force --sign - "$lib"; done
+
+          find "$APP/Contents/MacOS" -type f -print0 |
+            while IFS= read -r -d '' bin; do
+              if file "$bin" | grep -q 'Mach-O'; then codesign --force --sign - "$bin"; fi
+            done
+
+          codesign --force --sign - "$APP"
+        fi
+    - name: Verify signed app bundle
+      run: |
+        set -euo pipefail
+        APP=build/release-darwin-x86_64/ioquakelive.app
+        codesign --verify --strict --verbose=2 "$APP"
+        for f in "$APP/Contents/Resources/baseq3/iobin.pk3" \
+                 "$APP/Contents/Resources/baseq3/pak01.pk3" \
+                 "$APP/Contents/Frameworks/libSDL3.0.dylib" \
+                 "$APP/Contents/Frameworks/libMoltenVK.dylib"; do
+          test -f "$f"
+        done
+        while IFS= read -r -d '' f; do
+          case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
+          lipo -archs "$f" | grep -qw x86_64
+          if otool -L "$f" | grep -E '/opt/homebrew|/usr/local'; then
+            echo "::error::$f has a Homebrew dependency"; exit 1
+          fi
+          case "$f" in
+            "$APP/Contents/MacOS/"*)
+              otool -l "$f" | grep -q '@executable_path/../Frameworks' \
+                || { echo "::error::$f is missing the @executable_path rpath"; exit 1; }
+              otool -l "$f" | grep -q '@loader_path/../Frameworks' \
+                || { echo "::error::$f is missing the @loader_path rpath"; exit 1; }
+              ;;
+          esac
+        done < <(find "$APP" -type f -print0)
+        shasum -a 256 "$APP/Contents/MacOS/ioquakelive"
+        IOQUAKELIVE_LAUNCHER=1 "$APP/Contents/MacOS/ioquakelive" --version | tee version.txt
+        grep -qF "${{ needs.meta.outputs.version }}" version.txt
+    - name: Notarize and staple
+      if: ${{ needs.meta.outputs.should_publish == 'true' && env.CERT_B64 != '' }}
+      env:
+        CERT_B64:   ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        KEY_ID:     ${{ secrets.MACOS_NOTARY_KEY_ID }}
+        KEY_ISSUER: ${{ secrets.MACOS_NOTARY_KEY_ISSUER }}
+        KEY_P8:     ${{ secrets.MACOS_NOTARY_KEY_P8 }}
+      run: |
+        set -euo pipefail
+        echo "$KEY_P8" | base64 -d > AuthKey.p8
+        APP=build/release-darwin-x86_64/ioquakelive.app
+        ditto -c -k --keepParent "$APP" ioquakelive-notarise.zip
+
+        SUBMIT_OUT="$(xcrun notarytool submit ioquakelive-notarise.zip \
+          --key AuthKey.p8 --key-id "$KEY_ID" --issuer "$KEY_ISSUER" \
+          --wait 2>&1 | tee /dev/stderr)"
+        SUBMIT_ID="$(echo "$SUBMIT_OUT" | awk '/^  id:/ {print $2; exit}')"
+        STATUS="$(echo "$SUBMIT_OUT" | awk '/^  status:/ {print $2; exit}')"
+        echo "submission id: $SUBMIT_ID"
+        echo "status:        $STATUS"
+
+        if [ -n "$SUBMIT_ID" ]; then
+          echo "----- notarisation log -----"
+          xcrun notarytool log "$SUBMIT_ID" \
+            --key AuthKey.p8 --key-id "$KEY_ID" --issuer "$KEY_ISSUER" || true
+          echo "----- end notarisation log -----"
+        fi
+
+        rm -f AuthKey.p8 ioquakelive-notarise.zip
+
+        if [ "$STATUS" != "Accepted" ]; then
+          echo "ERROR: notarisation status was '$STATUS', expected 'Accepted'" >&2
+          exit 1
+        fi
+
+        xcrun stapler staple "$APP"
+        xcrun stapler validate "$APP"
+        echo "SIGNING_MODE=Developer ID + notarized" >> "$GITHUB_ENV"
+    - name: Stage and verify the app tarball
+      run: |
+        set -euo pipefail
+        mkdir -p staging/engine
+        tar -C build/release-darwin-x86_64 -cf staging/engine/ioquakelive.app.tar ioquakelive.app
+        for pk3 in iobin.pk3 pak01.pk3; do
+          tar -tf staging/engine/ioquakelive.app.tar \
+            "ioquakelive.app/Contents/Resources/baseq3/$pk3" >/dev/null
+        done
+        shasum -a 256 staging/engine/ioquakelive.app.tar
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: engine-macos-x86_64
+        path: staging/engine/
+        retention-days: 2
+    - name: Write summary
+      if: always()
+      run: |
+        APP=build/release-darwin-x86_64/ioquakelive.app
+        {
+          echo "## macOS x86_64 bundle"
+          echo "- Architecture: \`x86_64\`"
+          echo "- Signing mode: \`${SIGNING_MODE:-unknown}\`"
+          if [ -d "$APP" ]; then
+            echo "- Size: $(du -sh "$APP" | awk '{print $1}')"
+            echo "- SHA256:"
+            echo '```'
+            shasum -a 256 "$APP/Contents/MacOS/ioquakelive" 2>/dev/null \
+              || echo "client binary missing"
+            echo '```'
+            echo "- lipo -info:"
+            echo '```'
+            find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+              case "$(file -b "$f")" in
+                *Mach-O*) lipo -info "$f" ;;
+              esac
+            done
+            echo '```'
+            DEPS="$(find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+              case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
+              otool -L "$f" | grep -E '/opt/homebrew|/usr/local' | sed "s|^|$f: |" || true
+            done)"
+            if [ -z "$DEPS" ]; then
+              echo "- Homebrew dependencies: none"
+            else
+              echo "- Homebrew dependencies: FOUND"
+              echo '```'
+              printf '%s\n' "$DEPS"
+              echo '```'
+            fi
+          else
+            echo "- App bundle: missing (the job failed before bundling)"
+          fi
+          if [ -f staging/engine/ioquakelive.app.tar ]; then
+            echo "- Artifact: \`staging/engine/ioquakelive.app.tar\` ($(du -h staging/engine/ioquakelive.app.tar | awk '{print $1}'))"
+            echo "- Artifact SHA256:"
+            echo '```'
+            shasum -a 256 staging/engine/ioquakelive.app.tar
+            echo '```'
+          else
+            echo "- Artifact: not staged"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
