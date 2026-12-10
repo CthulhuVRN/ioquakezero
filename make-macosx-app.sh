@@ -8,6 +8,20 @@ fi
 
 TARGET_NAME="$1"
 ARCH="${2:-$(uname -m)}"
+
+require_arch() {
+	local file="$1"
+	local archs
+	archs=$(lipo -archs "$file" 2>/dev/null) || {
+		echo "ERROR: cannot read architectures from $file" >&2
+		exit 1
+	}
+	case " $archs " in
+		*" $ARCH "*) ;;
+		*) echo "ERROR: $file does not contain $ARCH (found: $archs)" >&2; exit 1 ;;
+	esac
+}
+
 OBJROOT="build"
 BUILT_PRODUCTS_DIR="${OBJROOT}/${TARGET_NAME}-darwin-${ARCH}"
 
@@ -21,7 +35,6 @@ WRAPPER_NAME="${PRODUCT_NAME}.app"
 CONTENTS="${BUILT_PRODUCTS_DIR}/${WRAPPER_NAME}/Contents"
 MACOS="${CONTENTS}/MacOS"
 RESOURCES="${CONTENTS}/Resources"
-BASEDIR="baseq3"
 
 CLIENT="${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.${ARCH}"
 if [ ! -f "${CLIENT}" ]; then
@@ -29,20 +42,27 @@ if [ ! -f "${CLIENT}" ]; then
 	exit 1
 fi
 
+rm -rf "${BUILT_PRODUCTS_DIR:?}/${WRAPPER_NAME}"
+MACOSX_VERSION_MIN="${MACOSX_VERSION_MIN:-11.0}"
+
 echo "Creating ${WRAPPER_NAME} for ${ARCH}..."
 
 mkdir -p "${MACOS}"
 mkdir -p "${RESOURCES}"
 
+require_arch "${CLIENT}"
 cp "${CLIENT}" "${MACOS}/${PRODUCT_NAME}"
 
 if [ -f "${BUILT_PRODUCTS_DIR}/opengl2${ARCH}.dylib" ]; then
+	require_arch "${BUILT_PRODUCTS_DIR}/opengl2${ARCH}.dylib"
 	cp "${BUILT_PRODUCTS_DIR}/opengl2${ARCH}.dylib" "${MACOS}/opengl2${ARCH}.dylib"
 fi
 if [ -f "${BUILT_PRODUCTS_DIR}/opengl1${ARCH}.dylib" ]; then
+	require_arch "${BUILT_PRODUCTS_DIR}/opengl1${ARCH}.dylib"
 	cp "${BUILT_PRODUCTS_DIR}/opengl1${ARCH}.dylib" "${MACOS}/opengl1${ARCH}.dylib"
 fi
 if [ -f "${BUILT_PRODUCTS_DIR}/vulkan${ARCH}.dylib" ]; then
+	require_arch "${BUILT_PRODUCTS_DIR}/vulkan${ARCH}.dylib"
 	cp "${BUILT_PRODUCTS_DIR}/vulkan${ARCH}.dylib" "${MACOS}/vulkan${ARCH}.dylib"
 fi
 
@@ -134,6 +154,7 @@ for bin in \
     "${MACOS}/vulkan${ARCH}.dylib"; do
     [ -f "$bin" ] || continue
     install_name_tool -add_rpath "@executable_path/../Frameworks" "$bin" 2>/dev/null || true
+    install_name_tool -add_rpath "@loader_path/../Frameworks" "$bin" 2>/dev/null || true
     rewrite_homebrew_deps "$bin"
 done
 echo "Done bundling Homebrew dependencies."
@@ -142,12 +163,22 @@ if [ -f "${BUILT_PRODUCTS_DIR}/libSDL3.0.dylib" ]; then
     bundle_dep "${BUILT_PRODUCTS_DIR}/libSDL3.0.dylib"
 fi
 
-if [ -f "${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib" ]; then
-	cp "${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib" "${FRAMEWORKS}/libMoltenVK.dylib"
-	chmod 755 "${FRAMEWORKS}/libMoltenVK.dylib"
-	if [ -f "${BUILT_PRODUCTS_DIR}/MoltenVK-LICENSE.txt" ]; then
-		cp "${BUILT_PRODUCTS_DIR}/MoltenVK-LICENSE.txt" "${CONTENTS}/Resources/MoltenVK-LICENSE.txt"
-	fi
+if [ -f "${BUILT_PRODUCTS_DIR}/SDL3-LICENSE.txt" ]; then
+	cp "${BUILT_PRODUCTS_DIR}/SDL3-LICENSE.txt" "${RESOURCES}/SDL3-LICENSE.txt"
+elif [ -f "code/SDL3/LICENSE.txt" ]; then
+	cp "code/SDL3/LICENSE.txt" "${RESOURCES}/SDL3-LICENSE.txt"
+fi
+
+if [ ! -f "${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib" ]; then
+	echo "ERROR: libMoltenVK.dylib not found in ${BUILT_PRODUCTS_DIR}." >&2
+	echo "       Fetch MoltenVK and place the dylib there before bundling." >&2
+	exit 1
+fi
+
+cp "${BUILT_PRODUCTS_DIR}/libMoltenVK.dylib" "${FRAMEWORKS}/libMoltenVK.dylib"
+chmod 755 "${FRAMEWORKS}/libMoltenVK.dylib"
+if [ -f "${BUILT_PRODUCTS_DIR}/MoltenVK-LICENSE.txt" ]; then
+	cp "${BUILT_PRODUCTS_DIR}/MoltenVK-LICENSE.txt" "${CONTENTS}/Resources/MoltenVK-LICENSE.txt"
 fi
 
 if [ ! -f "${FRAMEWORKS}/libSDL3.0.dylib" ]; then
@@ -183,7 +214,8 @@ fi
 
 echo -n "APPLQLIV" > "${CONTENTS}/PkgInfo"
 
-VERSION=$(grep '^VERSION=' Makefile 2>/dev/null | head -1 | sed 's/VERSION=//')
+VERSION=$(sed -n 's/^#define PRODUCT_VERSION "\(.*\)"/\1/p' code/qcommon/q_shared.h 2>/dev/null | head -1)
+[ -z "$VERSION" ] && VERSION=$(grep '^VERSION=' Makefile 2>/dev/null | head -1 | sed 's/^VERSION=//')
 [ -z "$VERSION" ] && VERSION=$(git describe --always 2>/dev/null || echo "dev")
 
 cat > "${CONTENTS}/Info.plist" << PLIST
@@ -212,7 +244,7 @@ cat > "${CONTENTS}/Info.plist" << PLIST
     <key>CGDisableCoalescedUpdates</key>
     <true/>
     <key>LSMinimumSystemVersion</key>
-    <string>11.0</string>
+    <string>${MACOSX_VERSION_MIN}</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSRequiresAquaSystemAppearance</key>
