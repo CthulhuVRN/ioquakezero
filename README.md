@@ -76,7 +76,11 @@ Si Microsoft Defender detecta algún archivo como una amenaza, revisa el detalle
 
 ## Cómo se publica cada versión
 
-- Todas las versiones de ioquakezero se compilan mediante [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), directamente desde el código fuente de este repositorio y en entornos de compilación limpios.
+- Todas las versiones de ioquakezero se compilan mediante [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), directamente desde el código fuente de este repositorio y en entornos de compilación limpios. Cada push a `main` y cada pull request compila Linux (x86_64 y arm64), Windows (x64 y ARM64) y macOS (arm64 y x86_64).
+- Una ejecución manual permite elegir qué sistemas compilar con las opciones `linux`, `windows`, `macos` y `publish`, todas activadas por defecto, y exige seleccionar al menos uno de los tres sistemas. Si `publish` está activo, la ejecución publica en `v${PRODUCT_VERSION}` todo lo que se haya compilado; basta con que se produzca al menos un motor.
+- Si una plataforma falla, no bloquea a las demás: se publican los artefactos que sí se compilaron. Una versión parcial publica sus instaladores y sus archivos versionados en R2, pero no actualiza los punteros `launcher/release-latest.json` ni `launcher/release-beta.json`, de modo que las instalaciones existentes no pasan a una versión que no incluye su plataforma.
+- Una publicación posterior de la misma versión añade las plataformas nuevas sin eliminar las que ya estaban listadas.
+- macOS se publica como dos aplicaciones independientes, `ioquakelive-macos-arm64.zip` e `ioquakelive-macos-x86_64.zip`, cada una con SDL3 y MoltenVK incluidos.
 - Los instaladores cuentan con una certificación de procedencia de GitHub que permite verificar de qué compilación provienen. Puedes comprobarlo utilizando [GitHub CLI](https://cli.github.com/):
 
   ```bash
@@ -197,9 +201,9 @@ Para equipos Mac con procesador Intel, reemplaza `arm64` por `x86_64` en todos l
 
 Los binarios se generan en `build/release-darwin-arm64/` o `build/release-darwin-x86_64/`, dependiendo de la arquitectura.
 
-El paquete `.app`, incluyendo MoltenVK para Vulkan, se genera siguiendo los pasos de nuestro workflow de compilación.
+El pipeline genera dos aplicaciones `.app` independientes, una por arquitectura, cada una con SDL3 y MoltenVK incluidos. Los artefactos publicados son `ioquakelive-macos-arm64.zip` e `ioquakelive-macos-x86_64.zip`.
 
-Los comandos de compilación y empaquetado de cada plataforma están en [`build.yml`](.github/workflows/build.yml) y [`macos-intel.yml`](.github/workflows/macos-intel.yml).
+Los comandos de compilación y empaquetado de cada plataforma están en [`build.yml`](.github/workflows/build.yml). El workflow [`macos-intel.yml`](.github/workflows/macos-intel.yml) es solo una herramienta manual de recuperación para reparar o añadir el asset Intel de una versión ya publicada; el camino normal de publicación es `build.yml`.
 
 El launcher se desarrolla en un repositorio privado independiente y se distribuye junto con las versiones oficiales de ioquakezero. El código fuente del juego sigue siendo público.
 
@@ -308,7 +312,11 @@ If Microsoft Defender flags a file as a threat, check the details of the detecti
 
 ## How each version is published
 
-- Every version of ioquakezero is built with [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), straight from the source code in this repository and in clean build environments.
+- Every version of ioquakezero is built with [GitHub Actions](https://github.com/foressssst/ioquakezero/actions), straight from the source code in this repository and in clean build environments. Every push to `main` and every pull request builds Linux (x86_64 and arm64), Windows (x64 and ARM64), and macOS (arm64 and x86_64).
+- A manual run lets you choose which systems to build with the `linux`, `windows`, `macos`, and `publish` options, all enabled by default, and requires at least one of the three systems. When `publish` is enabled, the run publishes everything it built at `v${PRODUCT_VERSION}`; one engine is enough.
+- A failed platform does not block the others: the artifacts that did build are published. A partial release publishes its installers and its versioned R2 files, but it does not advance the `launcher/release-latest.json` or `launcher/release-beta.json` pointers, so existing installs are not moved to a version that lacks their platform.
+- A later publish for the same version adds the new platforms without removing the ones already listed.
+- macOS is published as two separate apps, `ioquakelive-macos-arm64.zip` and `ioquakelive-macos-x86_64.zip`, each with SDL3 and MoltenVK embedded.
 - The installers come with a GitHub provenance attestation that lets you verify which build they come from. You can check it with [GitHub CLI](https://cli.github.com/):
 
   ```bash
@@ -429,9 +437,9 @@ For Macs with an Intel processor, replace `arm64` with `x86_64` in every command
 
 The binaries are placed in `build/release-darwin-arm64/` or `build/release-darwin-x86_64/`, depending on the architecture.
 
-The `.app` bundle, including MoltenVK for Vulkan, is built following the steps in our build workflow.
+The pipeline builds two separate `.app` bundles, one per architecture, each with SDL3 and MoltenVK embedded. The published assets are `ioquakelive-macos-arm64.zip` and `ioquakelive-macos-x86_64.zip`.
 
-Platform-specific build and packaging commands are available in [`build.yml`](.github/workflows/build.yml) and [`macos-intel.yml`](.github/workflows/macos-intel.yml).
+Platform-specific build and packaging commands are available in [`build.yml`](.github/workflows/build.yml). [`macos-intel.yml`](.github/workflows/macos-intel.yml) is only a manual recovery tool for repairing or adding the Intel asset of an already-published release; the normal publishing path is `build.yml`.
 
 The launcher is developed in a separate private repository and distributed with official ioquakezero releases. The game's source code remains public.
 
