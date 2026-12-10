@@ -498,7 +498,10 @@ jobs:
                  "build/release-darwin-${ARCH}/vulkan${ARCH}.dylib" \
                  "build/release-darwin-${ARCH}/libSDL3.0.dylib"; do
           test -f "$f"
-          lipo -archs "$f" | grep -qw "$ARCH"
+          case " $(lipo -archs "$f") " in
+            *" $ARCH "*) ;;
+            *) echo "::error::$f does not contain $ARCH"; exit 1 ;;
+          esac
         done
         otool -L "build/release-darwin-${ARCH}/ioquakelive.${ARCH}" | grep -q '@rpath/libSDL3.0.dylib'
         shasum -a 256 build/release-darwin-${ARCH}/ioquakelive.${ARCH}
@@ -651,7 +654,10 @@ jobs:
                  "build/release-darwin-${ARCH}/vulkan${ARCH}.dylib" \
                  "build/release-darwin-${ARCH}/libSDL3.0.dylib"; do
           test -f "$f"
-          lipo -archs "$f" | grep -qw "$ARCH"
+          case " $(lipo -archs "$f") " in
+            *" $ARCH "*) ;;
+            *) echo "::error::$f does not contain $ARCH"; exit 1 ;;
+          esac
         done
         otool -L "build/release-darwin-${ARCH}/ioquakelive.${ARCH}" | grep -q '@rpath/libSDL3.0.dylib'
         shasum -a 256 build/release-darwin-${ARCH}/ioquakelive.${ARCH}
@@ -892,7 +898,10 @@ jobs:
         done
         while IFS= read -r -d '' f; do
           case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
-          lipo -archs "$f" | grep -qw arm64
+          case " $(lipo -archs "$f") " in
+            *" arm64 "*) ;;
+            *) echo "::error::$f does not contain arm64"; exit 1 ;;
+          esac
           if otool -L "$f" | grep -E '/opt/homebrew|/usr/local'; then
             echo "::error::$f has a Homebrew dependency"; exit 1
           fi
@@ -1162,7 +1171,10 @@ jobs:
         done
         while IFS= read -r -d '' f; do
           case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
-          lipo -archs "$f" | grep -qw x86_64
+          case " $(lipo -archs "$f") " in
+            *" x86_64 "*) ;;
+            *) echo "::error::$f does not contain x86_64"; exit 1 ;;
+          esac
           if otool -L "$f" | grep -E '/opt/homebrew|/usr/local'; then
             echo "::error::$f has a Homebrew dependency"; exit 1
           fi
