@@ -439,7 +439,9 @@ version/tag/R2/attestation logic, with these changes:
   existing release in place (clobbering assets). If the tag exists at a
   different commit, it fails before uploading anything.
 - R2 upload, provenance attestation, and release creation/update are the same
-  for pushes and manual publishing runs.
+  for pushes and manual publishing runs. A repeat publish for the same tag
+  merges its engine zips into the existing versioned `files.txt` instead of
+  dropping platforms published by an earlier run.
 - Release notes and the job summary list the platforms that were built and
   the platforms that were missing, so a partial release is explicit.
 - `mirror` advances the launcher pointers only when the release is complete:
@@ -514,7 +516,8 @@ The script stays per-arch (no lipo). Targeted changes:
 
 ## Verification
 
-- `actionlint` on all workflows (including expression checking).
+- `actionlint -shellcheck=` on all workflows (workflow syntax and expression
+  checking); `shellcheck` the standalone script separately.
 - `shellcheck make-macosx-app.sh`.
 - `python3 -m py_compile code/tools/build_release_zips.py
   code/tools/place_launcher.py`.
@@ -539,14 +542,15 @@ The script stays per-arch (no lipo). Targeted changes:
   signatures and notarization.
 - Inspect a macOS bundle with `lipo -archs`, `otool -L`, and
   `codesign --verify`.
-- Run `actionlint` on `macos-intel.yml` after its mappings are adjusted, and
+- Run `actionlint -shellcheck=` on `macos-intel.yml` after its mappings are adjusted, and
   confirm a backfill run still updates the R2 listing and the release asset.
 
 ## Risks
 
 - Partial releases may leave some platforms without assets. The package
   summary and release body name the missing platforms, and the versioned
-  `files.txt` only contains the produced files. To keep existing installs from
+  `files.txt` only contains the produced files for a new tag; repeated
+  publishes merge into the existing listing. To keep existing installs from
   being pointed at an incomplete update, `mirror` advances the launcher
   JSON pointers only for a release that contains all six engine targets.
 - Building all OSes on every PR increases CI minutes. Mitigation: FFmpeg
