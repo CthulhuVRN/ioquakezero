@@ -17,6 +17,7 @@ ASSETS = {
     'linux-x86_64': 'ioquakelive-setup-linux-x86_64.tar.gz',
     'linux-arm64':  'ioquakelive-setup-linux-arm64.tar.gz',
     'macos-arm64':  'ioquakelive-setup-macos.zip',
+    'macos-x86_64': 'ioquakelive-setup-macos-x86_64.zip',
 }
 
 LICENSE_NAME = 'ioquakelive-launcher-OFL.txt'
@@ -28,6 +29,7 @@ ENGINES = {
     'linux-x86_64': 'engine-linux-x86_64',
     'linux-arm64':  'engine-linux-arm64',
     'macos-arm64':  'engine-macos-arm64',
+    'macos-x86_64': 'engine-macos-x86_64',
 }
 
 
@@ -54,7 +56,14 @@ def launcher_version(version, channel):
         raise SystemExit(f'no launcher for {version} and no {channel}.txt on R2 ({e.code})')
 
 
-def fetch_assets(stage, version):
+def asset_keys(engines):
+    return [key for key in ASSETS
+            if os.path.isdir(os.path.join(engines, ENGINES[key]))]
+
+
+def fetch_assets(stage, version, keys=None):
+    if keys is None:
+        keys = list(ASSETS)
     root = f'{FILES_ROOT}/launcher/v{version}'
     listed = {}
     for line in get(f'{root}/files.txt').decode('utf-8').splitlines():
@@ -62,7 +71,7 @@ def fetch_assets(stage, version):
         if len(parts) == 3:
             listed[parts[0]] = (int(parts[1]), parts[2])
     os.makedirs(stage, exist_ok=True)
-    for name in list(ASSETS.values()) + [LICENSE_NAME]:
+    for name in [ASSETS[key] for key in keys] + [LICENSE_NAME]:
         if name not in listed:
             raise SystemExit(f'launcher {version} does not list {name}')
         data = get(f'{root}/{name}')
@@ -80,8 +89,11 @@ def license_text(stage):
         return f.read()
 
 
-def place(stage, engines, text):
-    for key, name in ASSETS.items():
+def place(stage, engines, text, keys=None):
+    if keys is None:
+        keys = list(ASSETS)
+    for key in keys:
+        name = ASSETS[key]
         dest = os.path.join(engines, ENGINES[key])
         if not os.path.isdir(dest):
             print(f'  no {ENGINES[key]}, skipping')
@@ -127,13 +139,18 @@ def main():
     ap.add_argument('--channel', choices=['latest', 'preview'], required=True)
     args = ap.parse_args()
 
+    keys = asset_keys(args.engines)
+    if not keys:
+        raise SystemExit(f'no recognised engine directories found under {args.engines}')
+
     os.makedirs(args.output, exist_ok=True)
     stage = os.path.join(args.output, '.launcher')
     if os.path.isdir(stage):
         shutil.rmtree(stage)
-    fetch_assets(stage, launcher_version(args.version, args.channel))
-    place(stage, args.engines, license_text(stage))
-    for name in ASSETS.values():
+    fetch_assets(stage, launcher_version(args.version, args.channel), keys)
+    place(stage, args.engines, license_text(stage), keys)
+    for key in keys:
+        name = ASSETS[key]
         out = os.path.join(args.output, published(name))
         shutil.move(os.path.join(stage, name), out)
         print(f'  {published(name)} ({os.path.getsize(out)} bytes)')
