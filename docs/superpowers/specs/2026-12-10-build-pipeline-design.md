@@ -1,7 +1,7 @@
 # Build pipeline rewrite: all-OS autobuild with selectable manual runs
 
 Date: 2026-12-10
-Status: proposed
+Status: approved
 
 ## Intent
 
