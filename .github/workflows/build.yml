@@ -124,3 +124,116 @@ jobs:
       run: |
         echo "::error::select at least one of linux, windows, macos"
         exit 1
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    needs: [meta]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.linux }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    env:
+      BIN_ARCH: ${{ matrix.arch }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        submodules: recursive
+    - name: Official build key
+      if: ${{ needs.meta.outputs.should_publish == 'true' }}
+      shell: bash
+      env:
+        OFFICIAL_MASTER: ${{ secrets.IOQL_OFFICIAL_MASTER }}
+      run: |
+        if [ -n "$OFFICIAL_MASTER" ]; then
+          VERSION=$(sed -n 's/^#define PRODUCT_VERSION "\(.*\)"/\1/p' code/qcommon/q_shared.h)
+          KEY=$(printf '%s' "$VERSION" | openssl dgst -sha256 -hmac "$OFFICIAL_MASTER" -r | cut -d' ' -f1)
+          echo "::add-mask::$KEY"
+          printf '#define IOQL_BUILD_KEY "%s"\n' "$KEY" > code/qcommon/official_key.h
+        fi
+    - name: Install Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake ninja-build nasm \
+          libfreetype-dev libogg-dev libvorbis-dev \
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+          libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev \
+          libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev \
+          libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev libibus-1.0-dev
+    - name: Build SDL3 from submodule
+      run: |
+        cmake -S code/SDL3 -B build/SDL3 -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/sdl3-local" -DCMAKE_INSTALL_LIBDIR=lib \
+          -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF
+        cmake --build build/SDL3
+        cmake --install build/SDL3
+    - name: FFmpeg revision
+      id: ffmpeg
+      run: echo "sha=$(git rev-parse HEAD:code/ffmpeg)" >> "$GITHUB_OUTPUT"
+    - name: Cache FFmpeg
+      id: ffmpeg-cache
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: code/libs/ffmpeg/linux-${{ matrix.arch }}
+        key: ffmpeg-linux-${{ matrix.arch }}-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh') }}
+    - name: Build FFmpeg
+      if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+      run: JOBS=$(nproc) sh code/tools/build-ffmpeg.sh code/libs/ffmpeg/linux-${{ matrix.arch }} --enable-pic
+    - name: Compile
+      run: |
+        export PKG_CONFIG_PATH="$GITHUB_WORKSPACE/sdl3-local/lib/pkgconfig"
+        make release -j$(nproc)
+    - name: Stage build outputs
+      run: |
+        mkdir -p staging/libs staging/engine
+        cp build/release-linux-$BIN_ARCH/baseq3/cgame$BIN_ARCH.so  staging/libs/
+        cp build/release-linux-$BIN_ARCH/baseq3/qagame$BIN_ARCH.so staging/libs/
+        cp build/release-linux-$BIN_ARCH/baseq3/ui$BIN_ARCH.so     staging/libs/
+        cp -L "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.so.0" build/release-linux-$BIN_ARCH/
+        tar -C build/release-linux-$BIN_ARCH -cf staging/engine/linux-$BIN_ARCH.tar \
+          ioquakelive.$BIN_ARCH ioquakelive-vulkan.$BIN_ARCH opengl2$BIN_ARCH.so opengl1$BIN_ARCH.so vulkan$BIN_ARCH.so libSDL3.so.0
+    - name: Verify Linux artifacts
+      run: |
+        set -euo pipefail
+        test -f "build/release-linux-${ARCH}/ioquakelive.${ARCH}"
+        test -f "build/release-linux-${ARCH}/libSDL3.so.0"
+        test -f staging/libs/cgame${ARCH}.so
+        test -f staging/libs/qagame${ARCH}.so
+        test -f staging/libs/ui${ARCH}.so
+        sha256sum staging/engine/* staging/libs/*
+      env:
+        ARCH: ${{ matrix.arch }}
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: libs-linux-${{ matrix.arch }}
+        path: staging/libs/
+        retention-days: 2
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: engine-linux-${{ matrix.arch }}
+        path: staging/engine/
+        retention-days: 2
+    - name: Write summary
+      if: always()
+      run: |
+        {
+          echo "## Linux ${BIN_ARCH} artifacts"
+          for dir in staging/engine staging/libs; do
+            if [ -d "$dir" ]; then
+              echo "### $dir"
+              ls -lh "$dir"
+              if compgen -G "$dir/*" > /dev/null; then
+                sha256sum "$dir"/*
+              else
+                echo "no files"
+              fi
+            fi
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
