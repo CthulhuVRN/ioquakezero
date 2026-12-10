@@ -353,3 +353,305 @@ jobs:
             }
           }
         }
+
+  macos-arm64:
+    name: macOS arm64
+    needs: [meta]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.macos }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      ARCH: arm64
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        submodules: recursive
+    - name: Official build key
+      if: ${{ needs.meta.outputs.should_publish == 'true' }}
+      shell: bash
+      env:
+        OFFICIAL_MASTER: ${{ secrets.IOQL_OFFICIAL_MASTER }}
+      run: |
+        if [ -n "$OFFICIAL_MASTER" ]; then
+          VERSION=$(sed -n 's/^#define PRODUCT_VERSION "\(.*\)"/\1/p' code/qcommon/q_shared.h)
+          KEY=$(printf '%s' "$VERSION" | openssl dgst -sha256 -hmac "$OFFICIAL_MASTER" -r | cut -d' ' -f1)
+          echo "::add-mask::$KEY"
+          printf '#define IOQL_BUILD_KEY "%s"\n' "$KEY" > code/qcommon/official_key.h
+        fi
+    - name: Install pkgconf
+      run: command -v pkgconf >/dev/null || brew install pkgconf
+    - name: Build SDL3 from submodule
+      run: |
+        cmake -S code/SDL3 -B build/SDL3 \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_OSX_ARCHITECTURES=$ARCH \
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/sdl3-local" \
+          -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF
+        cmake --build build/SDL3 -j"$(sysctl -n hw.logicalcpu)"
+        cmake --install build/SDL3
+        install_name_tool -id @rpath/libSDL3.0.dylib \
+          "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.0.dylib"
+        codesign -f -s - "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.0.dylib"
+    - name: FFmpeg revision
+      id: ffmpeg
+      run: echo "sha=$(git rev-parse HEAD:code/ffmpeg)" >> "$GITHUB_OUTPUT"
+    - name: Cache FFmpeg
+      id: ffmpeg-cache
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: code/libs/ffmpeg/darwin-${{ env.ARCH }}
+        key: ffmpeg-darwin-${{ env.ARCH }}-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh') }}
+    - name: Build FFmpeg
+      if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+      run: JOBS=$(sysctl -n hw.logicalcpu) sh code/tools/build-ffmpeg.sh code/libs/ffmpeg/darwin-$ARCH --extra-cflags=-mmacosx-version-min=11.0 --extra-ldflags=-mmacosx-version-min=11.0
+    - name: Compile
+      run: |
+        export PKG_CONFIG_PATH="$GITHUB_WORKSPACE/sdl3-local/lib/pkgconfig"
+        make release USE_LOCAL_HEADERS=0 ARCH=$ARCH MACOSX_VERSION_MIN=11.0 -j$(sysctl -n hw.logicalcpu)
+    - name: Import signing certificate
+      if: ${{ needs.meta.outputs.should_publish == 'true' && env.CERT_B64 != '' }}
+      env:
+        CERT_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        CERT_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+        KC_PWD:   ${{ secrets.MACOS_KEYCHAIN_PWD }}
+      run: |
+        set -euo pipefail
+        echo "$CERT_B64" | base64 -d > cert.p12
+        security create-keychain -p "$KC_PWD" build.keychain
+        security default-keychain -s build.keychain
+        security list-keychains -d user -s build.keychain login.keychain
+        security unlock-keychain -p "$KC_PWD" build.keychain
+        security set-keychain-settings -lut 21600 build.keychain
+        security import cert.p12 -k build.keychain -P "$CERT_PWD" \
+          -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple:,codesign: \
+          -s -k "$KC_PWD" build.keychain >/dev/null
+        rm cert.p12
+        IDENTITIES="$(security find-identity -v -p codesigning)"
+        echo "Available codesigning identities:"
+        echo "$IDENTITIES"
+        IDENTITY="$(echo "$IDENTITIES" \
+          | sed -nE 's/.*"(Developer ID Application: [^"]+)".*/\1/p' \
+          | head -1)"
+        if [ -z "$IDENTITY" ]; then
+          echo "ERROR: no Developer ID Application identity found in keychain search list" >&2
+          exit 1
+        fi
+        echo "IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+    - name: Sign game dylibs
+      if: ${{ needs.meta.outputs.should_publish == 'true' && env.CERT_B64 != '' }}
+      env:
+        CERT_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      run: |
+        set -euo pipefail
+        for dylib in build/release-darwin-$ARCH/baseq3/cgame$ARCH.dylib \
+                     build/release-darwin-$ARCH/baseq3/qagame$ARCH.dylib \
+                     build/release-darwin-$ARCH/baseq3/ui$ARCH.dylib; do
+          codesign --force --options runtime --timestamp \
+            --sign "$IDENTITY" "$dylib"
+          codesign --verify --strict --verbose=2 "$dylib"
+        done
+    - name: Stage build outputs
+      run: |
+        mkdir -p staging/libs staging/engine-raw
+        cp build/release-darwin-$ARCH/baseq3/cgame$ARCH.dylib  staging/libs/
+        cp build/release-darwin-$ARCH/baseq3/qagame$ARCH.dylib staging/libs/
+        cp build/release-darwin-$ARCH/baseq3/ui$ARCH.dylib     staging/libs/
+        cp -L "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.0.dylib" build/release-darwin-$ARCH/
+        cp code/SDL3/LICENSE.txt build/release-darwin-$ARCH/SDL3-LICENSE.txt
+        tar -C build/release-darwin-$ARCH -cf staging/engine-raw/raw-macos-$ARCH.tar \
+          ioquakelive.$ARCH opengl2$ARCH.dylib opengl1$ARCH.dylib vulkan$ARCH.dylib libSDL3.0.dylib SDL3-LICENSE.txt
+    - name: Verify macOS build
+      run: |
+        set -euo pipefail
+        for f in "build/release-darwin-${ARCH}/ioquakelive.${ARCH}" \
+                 "build/release-darwin-${ARCH}/opengl2${ARCH}.dylib" \
+                 "build/release-darwin-${ARCH}/opengl1${ARCH}.dylib" \
+                 "build/release-darwin-${ARCH}/vulkan${ARCH}.dylib" \
+                 "build/release-darwin-${ARCH}/libSDL3.0.dylib"; do
+          test -f "$f"
+          lipo -archs "$f" | grep -qw "$ARCH"
+        done
+        otool -L "build/release-darwin-${ARCH}/ioquakelive.${ARCH}" | grep -q '@rpath/libSDL3.0.dylib'
+        shasum -a 256 build/release-darwin-${ARCH}/ioquakelive.${ARCH}
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: libs-macos-${{ env.ARCH }}
+        path: staging/libs/
+        retention-days: 2
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: raw-macos-${{ env.ARCH }}
+        path: staging/engine-raw/
+        retention-days: 2
+    - name: Write summary
+      if: always()
+      run: |
+        {
+          echo "## macOS ${ARCH} artifacts"
+          echo "- Architecture: \`$ARCH\`"
+          for dir in staging/libs staging/engine-raw; do
+            if [ -d "$dir" ]; then
+              echo "### $dir"
+              ls -lh "$dir"
+              if compgen -G "$dir/*" > /dev/null; then
+                shasum -a 256 "$dir"/*
+              else
+                echo "no files"
+              fi
+            fi
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
+
+  macos-x86_64:
+    name: macOS x86_64
+    needs: [meta]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.macos }}
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    env:
+      ARCH: x86_64
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        submodules: recursive
+    - name: Official build key
+      if: ${{ needs.meta.outputs.should_publish == 'true' }}
+      shell: bash
+      env:
+        OFFICIAL_MASTER: ${{ secrets.IOQL_OFFICIAL_MASTER }}
+      run: |
+        if [ -n "$OFFICIAL_MASTER" ]; then
+          VERSION=$(sed -n 's/^#define PRODUCT_VERSION "\(.*\)"/\1/p' code/qcommon/q_shared.h)
+          KEY=$(printf '%s' "$VERSION" | openssl dgst -sha256 -hmac "$OFFICIAL_MASTER" -r | cut -d' ' -f1)
+          echo "::add-mask::$KEY"
+          printf '#define IOQL_BUILD_KEY "%s"\n' "$KEY" > code/qcommon/official_key.h
+        fi
+    - name: Install pkgconf
+      run: command -v pkgconf >/dev/null || brew install pkgconf
+    - name: Build SDL3 from submodule
+      run: |
+        cmake -S code/SDL3 -B build/SDL3 \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_OSX_ARCHITECTURES=$ARCH \
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/sdl3-local" \
+          -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF
+        cmake --build build/SDL3 -j"$(sysctl -n hw.logicalcpu)"
+        cmake --install build/SDL3
+        install_name_tool -id @rpath/libSDL3.0.dylib \
+          "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.0.dylib"
+        codesign -f -s - "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.0.dylib"
+    - name: FFmpeg revision
+      id: ffmpeg
+      run: echo "sha=$(git rev-parse HEAD:code/ffmpeg)" >> "$GITHUB_OUTPUT"
+    - name: Cache FFmpeg
+      id: ffmpeg-cache
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: code/libs/ffmpeg/darwin-${{ env.ARCH }}
+        key: ffmpeg-darwin-${{ env.ARCH }}-${{ steps.ffmpeg.outputs.sha }}-${{ hashFiles('code/tools/build-ffmpeg.sh') }}
+    - name: Build FFmpeg
+      if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+      run: JOBS=$(sysctl -n hw.logicalcpu) sh code/tools/build-ffmpeg.sh code/libs/ffmpeg/darwin-$ARCH --extra-cflags=-mmacosx-version-min=11.0 --extra-ldflags=-mmacosx-version-min=11.0
+    - name: Compile
+      run: |
+        export PKG_CONFIG_PATH="$GITHUB_WORKSPACE/sdl3-local/lib/pkgconfig"
+        make release USE_LOCAL_HEADERS=0 ARCH=$ARCH MACOSX_VERSION_MIN=11.0 -j$(sysctl -n hw.logicalcpu)
+    - name: Import signing certificate
+      if: ${{ needs.meta.outputs.should_publish == 'true' && env.CERT_B64 != '' }}
+      env:
+        CERT_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        CERT_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+        KC_PWD:   ${{ secrets.MACOS_KEYCHAIN_PWD }}
+      run: |
+        set -euo pipefail
+        echo "$CERT_B64" | base64 -d > cert.p12
+        security create-keychain -p "$KC_PWD" build.keychain
+        security default-keychain -s build.keychain
+        security list-keychains -d user -s build.keychain login.keychain
+        security unlock-keychain -p "$KC_PWD" build.keychain
+        security set-keychain-settings -lut 21600 build.keychain
+        security import cert.p12 -k build.keychain -P "$CERT_PWD" \
+          -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple:,codesign: \
+          -s -k "$KC_PWD" build.keychain >/dev/null
+        rm cert.p12
+        IDENTITIES="$(security find-identity -v -p codesigning)"
+        echo "Available codesigning identities:"
+        echo "$IDENTITIES"
+        IDENTITY="$(echo "$IDENTITIES" \
+          | sed -nE 's/.*"(Developer ID Application: [^"]+)".*/\1/p' \
+          | head -1)"
+        if [ -z "$IDENTITY" ]; then
+          echo "ERROR: no Developer ID Application identity found in keychain search list" >&2
+          exit 1
+        fi
+        echo "IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+    - name: Sign game dylibs
+      if: ${{ needs.meta.outputs.should_publish == 'true' && env.CERT_B64 != '' }}
+      env:
+        CERT_B64: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      run: |
+        set -euo pipefail
+        for dylib in build/release-darwin-$ARCH/baseq3/cgame$ARCH.dylib \
+                     build/release-darwin-$ARCH/baseq3/qagame$ARCH.dylib \
+                     build/release-darwin-$ARCH/baseq3/ui$ARCH.dylib; do
+          codesign --force --options runtime --timestamp \
+            --sign "$IDENTITY" "$dylib"
+          codesign --verify --strict --verbose=2 "$dylib"
+        done
+    - name: Stage build outputs
+      run: |
+        mkdir -p staging/libs staging/engine-raw
+        cp build/release-darwin-$ARCH/baseq3/cgame$ARCH.dylib  staging/libs/
+        cp build/release-darwin-$ARCH/baseq3/qagame$ARCH.dylib staging/libs/
+        cp build/release-darwin-$ARCH/baseq3/ui$ARCH.dylib     staging/libs/
+        cp -L "$GITHUB_WORKSPACE/sdl3-local/lib/libSDL3.0.dylib" build/release-darwin-$ARCH/
+        cp code/SDL3/LICENSE.txt build/release-darwin-$ARCH/SDL3-LICENSE.txt
+        tar -C build/release-darwin-$ARCH -cf staging/engine-raw/raw-macos-$ARCH.tar \
+          ioquakelive.$ARCH opengl2$ARCH.dylib opengl1$ARCH.dylib vulkan$ARCH.dylib libSDL3.0.dylib SDL3-LICENSE.txt
+    - name: Verify macOS build
+      run: |
+        set -euo pipefail
+        for f in "build/release-darwin-${ARCH}/ioquakelive.${ARCH}" \
+                 "build/release-darwin-${ARCH}/opengl2${ARCH}.dylib" \
+                 "build/release-darwin-${ARCH}/opengl1${ARCH}.dylib" \
+                 "build/release-darwin-${ARCH}/vulkan${ARCH}.dylib" \
+                 "build/release-darwin-${ARCH}/libSDL3.0.dylib"; do
+          test -f "$f"
+          lipo -archs "$f" | grep -qw "$ARCH"
+        done
+        otool -L "build/release-darwin-${ARCH}/ioquakelive.${ARCH}" | grep -q '@rpath/libSDL3.0.dylib'
+        shasum -a 256 build/release-darwin-${ARCH}/ioquakelive.${ARCH}
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: libs-macos-${{ env.ARCH }}
+        path: staging/libs/
+        retention-days: 2
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: raw-macos-${{ env.ARCH }}
+        path: staging/engine-raw/
+        retention-days: 2
+    - name: Write summary
+      if: always()
+      run: |
+        {
+          echo "## macOS ${ARCH} artifacts"
+          echo "- Architecture: \`$ARCH\`"
+          for dir in staging/libs staging/engine-raw; do
+            if [ -d "$dir" ]; then
+              echo "### $dir"
+              ls -lh "$dir"
+              if compgen -G "$dir/*" > /dev/null; then
+                shasum -a 256 "$dir"/*
+              else
+                echo "no files"
+              fi
+            fi
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
