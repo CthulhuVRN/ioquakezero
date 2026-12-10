@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "cg_local.h"
+#include "../game/bg_local.h"
 
 #include "../ui/ui_shared.h"
 #include "../qcommon/crosshair.h"
@@ -1154,6 +1155,158 @@ static void CG_DrawSpeedometer(void) {
 
 	trap_R_SetColor(NULL);
 	CG_SetWidescreen(WIDESCREEN_STRETCH);
+}
+
+static void CG_CgazFill(float a1, float a2, float half, float y, float h, const vec4_t color) {
+	float cx, scale, k, lo, hi, x1, x2;
+	int i;
+
+	cx = cg.refdef.x + cg.refdef.width * 0.5f;
+	scale = cg.refdef.width * 0.5f / tan(half);
+	for (i = -1; i <= 1; i++) {
+		k = (float)i * 2.0f * (float)M_PI;
+		lo = a1 + k;
+		hi = a2 + k;
+		if (hi <= -half || lo >= half || hi <= lo) {
+			continue;
+		}
+		if (lo < -half) {
+			lo = -half;
+		}
+		if (hi > half) {
+			hi = half;
+		}
+		x1 = cx - tan(hi) * scale;
+		x2 = cx - tan(lo) * scale;
+		trap_R_SetColor(color);
+		trap_R_DrawStretchPic(x1, y, x2 - x1, h, 0, 0, 0, 0, cgs.media.whiteShader);
+	}
+}
+
+static float CG_CgazAcos(float c) {
+	if (c > 1.0f) {
+		c = 1.0f;
+	} else if (c < -1.0f) {
+		c = -1.0f;
+	}
+	return acos(c);
+}
+
+static void CG_DrawCgaz(void) {
+	static const vec4_t deadColor = {0.25f, 0.25f, 0.25f, 0.5f};
+	static const vec4_t slowColor = {0.0f, 1.0f, 0.25f, 0.5f};
+	static const vec4_t bestColor = {0.0f, 1.0f, 0.25f, 1.0f};
+	static const vec4_t turnColor = {1.0f, 1.0f, 0.0f, 0.5f};
+	const playerState_t* ps = &cg.predictedPlayerState;
+	usercmd_t cmd, prev;
+	float fmove, smove, umove, most, total, speed, wishspeed, accel, stopAccel, dt, add;
+	float tmin, topt, tmax, delta, half, y, h, line;
+	int cur;
+
+	if (!cg_drawCgaz.integer || !cg.snap || CG_SplitActive()) {
+		return;
+	}
+	if (ps->pm_type != PM_NORMAL || ps->stats[STAT_HEALTH] <= 0 || ps->speed <= 0) {
+		return;
+	}
+	speed = sqrt(ps->velocity[0] * ps->velocity[0] + ps->velocity[1] * ps->velocity[1]);
+	if (speed < 1.0f) {
+		return;
+	}
+
+	dt = cg.frametime * 0.001f;
+	if (!(cg.snap->ps.pm_flags & PMF_FOLLOW) && !cg.demoPlayback) {
+		cur = trap_GetCurrentCmdNumber();
+		trap_GetUserCmd(cur, &cmd);
+		fmove = cmd.forwardmove;
+		smove = cmd.rightmove;
+		umove = cmd.upmove;
+		if (trap_GetUserCmd(cur - 1, &prev) && cmd.serverTime > prev.serverTime) {
+			dt = (cmd.serverTime - prev.serverTime) * 0.001f;
+		}
+	} else {
+		fmove = cg.snap->ps.forwardmove;
+		smove = cg.snap->ps.rightmove;
+		umove = cg.snap->ps.upmove;
+	}
+	if (dt < 0.001f) {
+		dt = 0.001f;
+	} else if (dt > 0.066f) {
+		dt = 0.066f;
+	}
+	if (fmove == 0.0f && smove == 0.0f) {
+		fmove = 127.0f;
+	}
+
+	most = fabs(fmove);
+	if (fabs(smove) > most) {
+		most = fabs(smove);
+	}
+	if (fabs(umove) > most) {
+		most = fabs(umove);
+	}
+	total = sqrt(fmove * fmove + smove * smove + umove * umove);
+	wishspeed = sqrt(fmove * fmove + smove * smove) * (float)ps->speed * most / (127.0f * total);
+
+	if (ps->groundEntityNum == ENTITYNUM_NONE) {
+		accel = pm_airAccel;
+		stopAccel = accel;
+		if (ps->pm_flags & PMF_PROMODE) {
+			stopAccel = pm_airStopAccel;
+			if (fmove == 0.0f) {
+				if (wishspeed > pm_wishSpeed) {
+					wishspeed = pm_wishSpeed;
+				}
+				accel = pm_strafeAccel;
+				stopAccel = accel;
+			}
+		}
+	} else {
+		if ((ps->pm_flags & PMF_DUCKED) && wishspeed > ps->speed * pm_duckScale) {
+			wishspeed = ps->speed * pm_duckScale;
+		}
+		accel = pm_walkAccel;
+		stopAccel = accel;
+	}
+	if (wishspeed <= 0.0f) {
+		return;
+	}
+
+	add = accel * wishspeed * dt;
+	tmin = speed > wishspeed ? CG_CgazAcos(wishspeed / speed) : 0.0f;
+	topt = CG_CgazAcos((wishspeed - add) / speed);
+	if (topt < tmin) {
+		topt = tmin;
+	}
+	tmax = CG_CgazAcos(-add / (2.0f * speed));
+	if (tmax > (float)M_PI * 0.5f && stopAccel != accel) {
+		tmax = CG_CgazAcos(-(stopAccel * wishspeed * dt) / (2.0f * speed));
+	}
+	if (tmax < topt) {
+		tmax = topt;
+	}
+
+	delta = DEG2RAD(AngleNormalize180(RAD2DEG(atan2(ps->velocity[1], ps->velocity[0]))
+		- cg.refdefViewAngles[YAW] - RAD2DEG(atan2(-smove, fmove))));
+	half = DEG2RAD(cg.refdef.fov_x * 0.5f);
+	if (half <= 0.0f || half >= (float)M_PI * 0.5f) {
+		return;
+	}
+	y = cg.refdef.y + cg.refdef.height * (cg_cgazY.value / 480.0f);
+	h = cg.refdef.height * (cg_cgazHeight.value / 480.0f);
+	if (h < 1.0f) {
+		h = 1.0f;
+	}
+	line = (float)M_PI / 1800.0f * cg.refdef.fov_x / 90.0f;
+
+	CG_CgazFill(delta - tmin, delta + tmin, half, y, h, deadColor);
+	CG_CgazFill(delta + tmin, delta + topt, half, y, h, slowColor);
+	CG_CgazFill(delta - topt, delta - tmin, half, y, h, slowColor);
+	CG_CgazFill(delta + topt, delta + tmax, half, y, h, turnColor);
+	CG_CgazFill(delta - tmax, delta - topt, half, y, h, turnColor);
+	CG_CgazFill(delta + topt - line, delta + topt + line, half, y, h, bestColor);
+	CG_CgazFill(delta - topt - line, delta - topt + line, half, y, h, bestColor);
+	trap_R_SetColor(NULL);
 }
 
 static float CG_DrawLocalTime(float y) {
@@ -4178,6 +4331,8 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 			if (stereoFrame == STEREO_CENTER)
 				CG_DrawCrosshair();
 
+			CG_DrawCgaz();
+
 			CG_SetWidescreen(WIDESCREEN_CENTER);
 			CG_DrawCrosshairNames();
 			CG_SetWidescreen(WIDESCREEN_STRETCH);
@@ -4205,6 +4360,8 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 
 			if (stereoFrame == STEREO_CENTER)
 				CG_DrawCrosshair();
+
+			CG_DrawCgaz();
 
 			CG_SetWidescreen(WIDESCREEN_CENTER);
 			CG_DrawCrosshairNames();

@@ -221,6 +221,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_HUD, "Draw Lagometer", "cg_lagometer", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_lagometer, 3, "Display a network performance graph to monitor ping and packet loss.", 0},
     {ST_TAB_HUD, "Draw Rewards", "cg_drawrewards", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Display reward notifications when you receive a medal, such as 'Impressive'.", 0},
     {ST_TAB_HUD, "Draw Speedometer", "cg_speedometer", ST_SELECT, 0.0f, 4.0f, 0.0f, stOpts_cg_speedometer, 4, "Display the rate in which your player is moving in units per second (ups).", 0},
+    {ST_TAB_HUD, "Strafe Helper", "cg_drawcgaz", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Shows the angles at which you can gain speed while strafing. Grey means no gain, green means speed gain, bright green marks the optimal angle, and yellow indicates that you can still gain speed at wider angles.", 0},
     {ST_TAB_HUD, "Crosshair", "cg_drawcrosshair", ST_CROSSHAIR, 0.0f, 0.0f, 0.0f, NULL, 0, "Click on 'Crosshair Style' to cycle through available crosshair options.", 1},
     {ST_TAB_HUD, "Crosshair Color by Health", "cg_crosshairhealth", ST_BOOL, 0.0f, 0.0f, 0.0f, NULL, 0, "Crosshair color dictated by your health value to warn you when you become weak.", 1},
     {ST_TAB_HUD, "Crosshair Size", "cg_crosshairsize", ST_RANGE, 8.0f, 128.0f, 8.0f, NULL, 0, "Choose between small, medium and large crosshairs.", 1},

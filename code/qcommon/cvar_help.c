@@ -1561,6 +1561,11 @@ static const cvarHelp_t cvarHelp[] = {
                          "the chat history and the chat behind the scoreboard come and go the same way"},
     {"ch_chatLines", "lines of chat shown with " HC("ch_animateScroll")},
     {"cg_zoomAnimationTime", "milliseconds the zoom takes to go in or out, up to 500"},
+    {"cg_drawCgaz", "displays a bar below the crosshair showing the angles at which speed can be gained while "
+                    "strafing. grey indicates no gain, green indicates speed gain, bright green marks the optimal "
+                    "angle and yellow indicates speed gain at wider angles. follows the server's movement rules"},
+    {"cg_cgazY", "vertical position of the CGaz bar in virtual 480p coordinates"},
+    {"cg_cgazHeight", "height of the CGaz bar in virtual 480p coordinates"},
     {"cg_drawBrightWeapons", "draws weapons as flat, bright shapes; add the values\n"
                              HV("1") "Your own\n"
                              HV("2") "Teammates'\n"
