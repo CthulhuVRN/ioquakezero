@@ -993,10 +993,12 @@ jobs:
               esac
             done
             echo '```'
-            DEPS="$(find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+            DEPS=""
+            while IFS= read -r -d '' f; do
               case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
-              otool -L "$f" | grep -E '/opt/homebrew|/usr/local' | sed "s|^|$f: |" || true
-            done)"
+              FOUND=$(otool -L "$f" | grep -E '/opt/homebrew|/usr/local' | sed "s|^|$f: |" || true)
+              DEPS="${DEPS}${FOUND}"
+            done < <(find "$APP" -type f -print0)
             if [ -z "$DEPS" ]; then
               echo "- Homebrew dependencies: none"
             else
@@ -1266,10 +1268,12 @@ jobs:
               esac
             done
             echo '```'
-            DEPS="$(find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+            DEPS=""
+            while IFS= read -r -d '' f; do
               case "$(file -b "$f")" in *Mach-O*) ;; *) continue ;; esac
-              otool -L "$f" | grep -E '/opt/homebrew|/usr/local' | sed "s|^|$f: |" || true
-            done)"
+              FOUND=$(otool -L "$f" | grep -E '/opt/homebrew|/usr/local' | sed "s|^|$f: |" || true)
+              DEPS="${DEPS}${FOUND}"
+            done < <(find "$APP" -type f -print0)
             if [ -z "$DEPS" ]; then
               echo "- Homebrew dependencies: none"
             else
